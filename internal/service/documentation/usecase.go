@@ -36,6 +36,7 @@ type Usecase struct {
 	*base.Port
 	projectRepo db.RepositoryInterface[domain.Project]
 	docWatcher  *watcher.FileWatcher
+	refreshMu   sync.RWMutex
 	onRefresh   RefreshListener
 }
 
@@ -59,12 +60,17 @@ func NewUsecase(lg logger.Logger, database *bbolt.DB) *Usecase {
 }
 
 func (u *Usecase) SetOnRefresh(listener RefreshListener) {
+	u.refreshMu.Lock()
+	defer u.refreshMu.Unlock()
 	u.onRefresh = listener
 }
 
 func (u *Usecase) NotifyChanges(_ []byte) {
-	if u.onRefresh != nil {
-		u.onRefresh(true)
+	u.refreshMu.RLock()
+	listener := u.onRefresh
+	u.refreshMu.RUnlock()
+	if listener != nil {
+		listener(true)
 	}
 }
 
@@ -132,11 +138,10 @@ func (u *Usecase) CreateFolder(ctx context.Context, req CreateFolderRequest) (Do
 }
 
 func (u *Usecase) GetContent(ctx context.Context, id string) (DocumentResponse, error) {
-	rootPath, absPath, relID, err := u.resolveExistingFile(ctx, id)
+	_, absPath, relID, err := u.resolveExistingFile(ctx, id)
 	if err != nil {
 		return DocumentResponse{}, err
 	}
-	_ = rootPath
 
 	content, err := u.readAndWatchFile(absPath)
 	if err != nil {
@@ -613,7 +618,10 @@ func (u *Usecase) moveFileToDir(rootPath, srcAbs, targetDir string) (string, str
 		}
 	}
 
-	content, _ := os.ReadFile(dstAbs)
+	content, err := os.ReadFile(dstAbs)
+	if err != nil {
+		return "", "", nil, u.ErrHandler.ErrorReturn(err)
+	}
 	newRelID, _ := filepath.Rel(rootPath, dstAbs)
 	return newRelID, dstAbs, content, nil
 }

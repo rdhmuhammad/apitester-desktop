@@ -301,12 +301,6 @@ type UpdateCollectionRequest struct {
 	Path string `json:"path"`
 }
 
-type WriteCollectionRequest struct {
-	StartPos int    `json:"startPos"`
-	EndPost  int    `json:"endPost"`
-	Content  string `json:"content"`
-}
-
 type CollectionVar struct {
 	ID         string `json:"id"`
 	Key        string `json:"key"`

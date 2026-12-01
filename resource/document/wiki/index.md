@@ -43,6 +43,7 @@ This index lists the maintained knowledge pages for the API Tester codebase. Rep
 ## Decisions
 
 - [[decisions/index]] - Technical decisions recorded for the codebase.
+- [[decisions/go-runtime-electron-ipc-and-grpc-migration]] - Proposed design, blockers, priorities, per-phase goals, and timeline for Electron-spawned Go child process, gRPC IPC, Extism scripts, and Go request runtime.
 - [[decisions/desktop-production-build]] - Windows packaging pipeline with in-place upgrades, optional data purge, and shared runtime backend-port configuration.
 - [[decisions/github-release-updates]] - Version-tag releases with empty notes, direct GitHub update checks, verified installer download, and Windows upgrade flow.
 - [[decisions/self-signed-windows-release-signing]] - Temporary self-signed PFX preparation, configured GitHub secrets, draft-safe release verification, and remaining owner checklist.

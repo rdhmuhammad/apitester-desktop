@@ -105,7 +105,7 @@ func (u *Usecase) UpdateProjectByID(ctx context.Context, id string, req UpdatePr
 		return ProjectResponse{}, err
 	}
 
-	ApplyProjectUpdate(project, req)
+	project.Update(req.Name, req.Path)
 	if err := u.projectRepo.Update(ctx, id, project); err != nil {
 		return ProjectResponse{}, u.errHandler.ErrorReturn(err)
 	}
@@ -236,7 +236,7 @@ func (u *Usecase) discoverAndSaveCollections(ctx context.Context, projectID, roo
 			}
 			return nil
 		}
-		if !strings.EqualFold(filepath.Ext(d.Name()), ".json") {
+		if strings.HasPrefix(d.Name(), ".") || !strings.EqualFold(filepath.Ext(d.Name()), ".json") {
 			return nil
 		}
 
@@ -276,7 +276,7 @@ func (u *Usecase) prepareDiscoveredCollection(ctx context.Context, projectID, fi
 		return domain.Collection{}, false, err
 	}
 
-	now := time.Now()
+	now := time.Now().UTC()
 	collection := domain.Collection{
 		ID:           uuid.NewString(),
 		ProjectID:    projectID,
@@ -303,7 +303,9 @@ func (u *Usecase) deleteProjectCollections(ctx context.Context, projectID string
 			continue
 		}
 		if c.TestSuiteID != "" {
-			_ = u.testSuiteRepo.Delete(ctx, c.TestSuiteID)
+			if err := u.testSuiteRepo.Delete(ctx, c.TestSuiteID); err != nil {
+				return err
+			}
 		}
 		if err := u.collectionRepo.Delete(ctx, c.ID); err != nil {
 			return err
@@ -337,7 +339,7 @@ func shouldSkipDir(name string) bool {
 }
 
 func newProjectEntity(req OpenProjectRequest) domain.Project {
-	now := time.Now()
+	now := time.Now().UTC()
 	return domain.Project{
 		ID:         uuid.NewString(),
 		Name:       req.ProjectName(),

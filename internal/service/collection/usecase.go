@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -31,12 +32,15 @@ type RefreshListener func(refresh bool)
 
 type Usecase struct {
 	*base.Port
-	projectRepo    db.RepositoryInterface[domain.Project]
-	testSuiteRepo  db.RepositoryInterface[domain.TestSuite]
-	onRefresh      RefreshListener
+	projectRepo   db.RepositoryInterface[domain.Project]
+	testSuiteRepo db.RepositoryInterface[domain.TestSuite]
+	refreshMu     sync.RWMutex
+	onRefresh     RefreshListener
 }
 
 func (u *Usecase) SetOnRefresh(listener RefreshListener) {
+	u.refreshMu.Lock()
+	defer u.refreshMu.Unlock()
 	u.onRefresh = listener
 }
 
@@ -84,8 +88,11 @@ func (u *Usecase) NotifyChanges(data []byte) {
 	}
 
 	if latest == nil || latest.NewHash != currentHash {
-		if u.onRefresh != nil {
-			u.onRefresh(true)
+		u.refreshMu.RLock()
+		listener := u.onRefresh
+		u.refreshMu.RUnlock()
+		if listener != nil {
+			listener(true)
 		}
 	}
 }
@@ -146,7 +153,7 @@ func (u *Usecase) rescanProjectCollections(ctx context.Context, project *domain.
 			}
 			return nil
 		}
-		if !strings.EqualFold(filepath.Ext(d.Name()), ".json") {
+		if strings.HasPrefix(d.Name(), ".") || !strings.EqualFold(filepath.Ext(d.Name()), ".json") {
 			return nil
 		}
 
@@ -171,10 +178,12 @@ func (u *Usecase) rescanProjectCollections(ctx context.Context, project *domain.
 		docs.PrepareCreate()
 		updatedContent, mErr := json.MarshalIndent(docs, "", "  ")
 		if mErr == nil {
-			_ = os.WriteFile(path, updatedContent, 0644)
+			if wErr := os.WriteFile(path, updatedContent, 0644); wErr != nil {
+				_ = u.ErrHandler.ErrorReturn(wErr)
+			}
 		}
 
-		now := time.Now()
+		now := time.Now().UTC()
 		newCol := domain.Collection{
 			ID:           uuid.NewString(),
 			ProjectID:    project.ID,
@@ -185,7 +194,9 @@ func (u *Usecase) rescanProjectCollections(ctx context.Context, project *domain.
 			UpdatedAt:   now,
 			TestSuiteID: uuid.NewString(),
 		}
-		_ = u.CollectionRepo.Create(ctx, newCol.ID, &newCol)
+		if cErr := u.CollectionRepo.Create(ctx, newCol.ID, &newCol); cErr != nil {
+			_ = u.ErrHandler.ErrorReturn(cErr)
+		}
 		return nil
 	})
 	if err != nil {
@@ -196,8 +207,12 @@ func (u *Usecase) rescanProjectCollections(ctx context.Context, project *domain.
 		norm := normalizeCollectionPath(c.Path)
 		if !foundPaths[norm] && strings.TrimSpace(c.Path) != "" {
 			if _, statErr := os.Stat(c.Path); os.IsNotExist(statErr) {
-				_ = u.deleteModules(ctx, &c)
-				_ = u.CollectionRepo.Delete(ctx, c.ID)
+				if dErr := u.deleteModules(ctx, &c); dErr != nil {
+					_ = u.ErrHandler.ErrorReturn(dErr)
+				}
+				if dErr := u.CollectionRepo.Delete(ctx, c.ID); dErr != nil {
+					_ = u.ErrHandler.ErrorReturn(dErr)
+				}
 			}
 		}
 	}
@@ -232,14 +247,6 @@ func (u *Usecase) selectedProject(ctx context.Context) (*domain.Project, error) 
 		}
 	}
 	return nil, nil
-}
-
-func (u *Usecase) selectedProjectID(ctx context.Context) (string, error) {
-	p, err := u.selectedProject(ctx)
-	if err != nil || p == nil {
-		return "", err
-	}
-	return p.ID, nil
 }
 
 func filterCollectionsByProject(all []domain.Collection, projectID string) []domain.Collection {
@@ -283,10 +290,10 @@ func (u *Usecase) UpdateCollectionByID(ctx context.Context, id string, req Updat
 	}
 
 	if collection == nil {
-		return domain.Collection{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("Collection not found"))
+		return domain.Collection{}, localerror.InvalidData("Collection not found")
 	}
 
-	updateCollectionFields(collection, req)
+	collection.Update(req.Name, req.Path)
 
 	if err := u.updateModulePaths(ctx, collection); err != nil {
 		return domain.Collection{}, u.ErrHandler.ErrorReturn(err)
@@ -349,7 +356,7 @@ func (u *Usecase) SelectCollection(ctx context.Context, id string) (domain.Colle
 func (u *Usecase) GetActiveCollection(ctx context.Context) (ActiveCollectionResponse, error) {
 	selected := u.FindSelectedCollection(ctx)
 	if selected == nil {
-		return ActiveCollectionResponse{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("No active collection"))
+		return ActiveCollectionResponse{}, localerror.InvalidData("No active collection")
 	}
 
 	fileBytes, err := os.ReadFile(selected.Path)
@@ -360,7 +367,7 @@ func (u *Usecase) GetActiveCollection(ctx context.Context) (ActiveCollectionResp
 	content := strings.TrimPrefix(string(fileBytes), "\uFEFF")
 	var docsContent DocsContent
 	if err := json.Unmarshal([]byte(content), &docsContent); err != nil {
-		return ActiveCollectionResponse{}, u.ErrHandler.ErrorReturn(err)
+		return ActiveCollectionResponse{}, localerror.InvalidData("Invalid collection.json file")
 	}
 
 	return ActiveCollectionResponse{
@@ -380,7 +387,7 @@ func (u *Usecase) GetActiveCollection(ctx context.Context) (ActiveCollectionResp
 func (u *Usecase) GetVariables(ctx context.Context) ([]CollectionVar, error) {
 	selected := u.FindSelectedCollection(ctx)
 	if selected == nil {
-		return nil, u.ErrHandler.ErrorReturn(localerror.InvalidData("No active collection"))
+		return nil, localerror.InvalidData("No active collection")
 	}
 
 	fileBytes, err := os.ReadFile(selected.Path)
@@ -391,7 +398,7 @@ func (u *Usecase) GetVariables(ctx context.Context) ([]CollectionVar, error) {
 	content := strings.TrimPrefix(string(fileBytes), "\uFEFF")
 	var docsContent DocsContent
 	if err := json.Unmarshal([]byte(content), &docsContent); err != nil {
-		return nil, u.ErrHandler.ErrorReturn(err)
+		return nil, localerror.InvalidData("Invalid collection.json file")
 	}
 
 	docsContent.PrepareVariables()
@@ -465,7 +472,7 @@ func (u *Usecase) ResolveVariable(ctx context.Context, key string) (string, erro
 func (u *Usecase) GetPreScript(ctx context.Context) (string, error) {
 	selected := u.FindSelectedCollection(ctx)
 	if selected == nil {
-		return "", u.ErrHandler.ErrorReturn(localerror.InvalidData("No active collection"))
+		return "", localerror.InvalidData("No active collection")
 	}
 
 	fileBytes, err := os.ReadFile(selected.Path)
@@ -476,7 +483,7 @@ func (u *Usecase) GetPreScript(ctx context.Context) (string, error) {
 	content := strings.TrimPrefix(string(fileBytes), "\uFEFF")
 	var docsContent DocsContent
 	if err := json.Unmarshal([]byte(content), &docsContent); err != nil {
-		return "", u.ErrHandler.ErrorReturn(err)
+		return "", localerror.InvalidData("Invalid collection.json file")
 	}
 
 	return docsContent.ExtractPreScript(), nil
@@ -485,7 +492,7 @@ func (u *Usecase) GetPreScript(ctx context.Context) (string, error) {
 func (u *Usecase) GetAuth(ctx context.Context) (*CollectionAuth, error) {
 	selected := u.FindSelectedCollection(ctx)
 	if selected == nil {
-		return nil, u.ErrHandler.ErrorReturn(localerror.InvalidData("No active collection"))
+		return nil, localerror.InvalidData("No active collection")
 	}
 
 	fileBytes, err := os.ReadFile(selected.Path)
@@ -496,7 +503,7 @@ func (u *Usecase) GetAuth(ctx context.Context) (*CollectionAuth, error) {
 	content := strings.TrimPrefix(string(fileBytes), "\uFEFF")
 	var docsContent DocsContent
 	if err := json.Unmarshal([]byte(content), &docsContent); err != nil {
-		return nil, u.ErrHandler.ErrorReturn(err)
+		return nil, localerror.InvalidData("Invalid collection.json file")
 	}
 
 	return docsContent.Auth, nil
@@ -505,11 +512,11 @@ func (u *Usecase) GetAuth(ctx context.Context) (*CollectionAuth, error) {
 func (u *Usecase) UpdateAuth(ctx context.Context, req UpdateCollectionAuthRequest) (*CollectionAuth, error) {
 	selected := u.FindSelectedCollection(ctx)
 	if selected == nil {
-		return nil, u.ErrHandler.ErrorReturn(localerror.InvalidData("No active collection"))
+		return nil, localerror.InvalidData("No active collection")
 	}
 
 	var newAuth *CollectionAuth
-	saved, err := u.Update(ctx, selected.ID, "", "update_collection_auth", "auth", func(oldContent []byte) (any, any, []byte, error) {
+	_, err := u.Update(ctx, selected.ID, "", "update_collection_auth", "auth", func(oldContent []byte) (any, any, []byte, error) {
 		var docs DocsContent
 		if err := json.Unmarshal(oldContent, &docs); err != nil {
 			return nil, nil, nil, localerror.InvalidData("Invalid collection.json file")
@@ -529,15 +536,13 @@ func (u *Usecase) UpdateAuth(ctx context.Context, req UpdateCollectionAuthReques
 		return nil, u.ErrHandler.ErrorReturn(err)
 	}
 
-	u.NotifyWatcher(selected.Path, saved)
-
 	return newAuth, nil
 }
 
 func (u *Usecase) UpdatePreScript(ctx context.Context, req UpdatePreScriptRequest) (UpdatePreScriptResponse, error) {
 	selected := u.FindSelectedCollection(ctx)
 	if selected == nil {
-		return UpdatePreScriptResponse{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("No active collection"))
+		return UpdatePreScriptResponse{}, localerror.InvalidData("No active collection")
 	}
 
 	var newScript EventScript
@@ -560,8 +565,6 @@ func (u *Usecase) UpdatePreScript(ctx context.Context, req UpdatePreScriptReques
 		return UpdatePreScriptResponse{}, u.ErrHandler.ErrorReturn(err)
 	}
 
-	u.NotifyWatcher(selected.Path, saved)
-
 	return UpdatePreScriptResponse{
 		Script:  strings.Join(newScript.Exec, "\n"),
 		Version: u.Version(saved),
@@ -570,12 +573,12 @@ func (u *Usecase) UpdatePreScript(ctx context.Context, req UpdatePreScriptReques
 
 func (u *Usecase) CreateVariable(ctx context.Context, req CreateVariableRequest) (CreateVariableResponse, error) {
 	if strings.TrimSpace(req.Key) == "" {
-		return CreateVariableResponse{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("Variable key is required"))
+		return CreateVariableResponse{}, localerror.InvalidData("Variable key is required")
 	}
 
 	selected := u.FindSelectedCollection(ctx)
 	if selected == nil {
-		return CreateVariableResponse{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("No active collection"))
+		return CreateVariableResponse{}, localerror.InvalidData("No active collection")
 	}
 
 	var newVar CollectionVar
@@ -601,8 +604,6 @@ func (u *Usecase) CreateVariable(ctx context.Context, req CreateVariableRequest)
 		return CreateVariableResponse{}, u.ErrHandler.ErrorReturn(err)
 	}
 
-	u.notifyWatcher(selected.Path, saved)
-
 	return CreateVariableResponse{
 		Variable: newVar,
 		Version:  u.Version(saved),
@@ -611,12 +612,12 @@ func (u *Usecase) CreateVariable(ctx context.Context, req CreateVariableRequest)
 
 func (u *Usecase) UpdateVariable(ctx context.Context, variableID string, req UpdateVariableRequest) (CreateVariableResponse, error) {
 	if strings.TrimSpace(variableID) == "" || strings.TrimSpace(req.Key) == "" {
-		return CreateVariableResponse{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("Variable ID and key are required"))
+		return CreateVariableResponse{}, localerror.InvalidData("Variable ID and key are required")
 	}
 
 	selected := u.FindSelectedCollection(ctx)
 	if selected == nil {
-		return CreateVariableResponse{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("No active collection"))
+		return CreateVariableResponse{}, localerror.InvalidData("No active collection")
 	}
 
 	var updatedVar CollectionVar
@@ -642,19 +643,17 @@ func (u *Usecase) UpdateVariable(ctx context.Context, variableID string, req Upd
 		return CreateVariableResponse{}, u.ErrHandler.ErrorReturn(err)
 	}
 
-	u.NotifyWatcher(selected.Path, saved)
-
 	return CreateVariableResponse{Variable: updatedVar, Version: u.Version(saved)}, nil
 }
 
 func (u *Usecase) DeleteVariable(ctx context.Context, variableID string) (CreateVariableResponse, error) {
 	if strings.TrimSpace(variableID) == "" {
-		return CreateVariableResponse{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("Variable ID is required"))
+		return CreateVariableResponse{}, localerror.InvalidData("Variable ID is required")
 	}
 
 	selected := u.FindSelectedCollection(ctx)
 	if selected == nil {
-		return CreateVariableResponse{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("No active collection"))
+		return CreateVariableResponse{}, localerror.InvalidData("No active collection")
 	}
 
 	var deleted CollectionVar
@@ -680,19 +679,17 @@ func (u *Usecase) DeleteVariable(ctx context.Context, variableID string) (Create
 		return CreateVariableResponse{}, u.ErrHandler.ErrorReturn(err)
 	}
 
-	u.NotifyWatcher(selected.Path, saved)
-
 	return CreateVariableResponse{Variable: deleted, Version: u.Version(saved)}, nil
 }
 
 func (u *Usecase) SelectBaseURL(ctx context.Context, req SelectBaseURLRequest) (SelectBaseURLResponse, error) {
 	if strings.TrimSpace(req.ID) == "" && strings.TrimSpace(req.Key) == "" && strings.TrimSpace(req.Value) == "" {
-		return SelectBaseURLResponse{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("Base URL ID, key, or value is required"))
+		return SelectBaseURLResponse{}, localerror.InvalidData("Base URL ID, key, or value is required")
 	}
 
 	selected := u.FindSelectedCollection(ctx)
 	if selected == nil {
-		return SelectBaseURLResponse{}, u.ErrHandler.ErrorReturn(localerror.InvalidData("No active collection"))
+		return SelectBaseURLResponse{}, localerror.InvalidData("No active collection")
 	}
 
 	var selectedVar CollectionVar
@@ -719,8 +716,6 @@ func (u *Usecase) SelectBaseURL(ctx context.Context, req SelectBaseURLRequest) (
 	if err != nil {
 		return SelectBaseURLResponse{}, u.ErrHandler.ErrorReturn(err)
 	}
-
-	u.notifyWatcher(selected.Path, saved)
 
 	return SelectBaseURLResponse{
 		Variable: selectedVar,
@@ -982,7 +977,7 @@ func removeCollectionFile(path string) error {
 }
 
 func (u *Usecase) newCollectionEntity(req CreateCollectionRequest, filePath string) domain.Collection {
-	now := time.Now()
+	now := time.Now().UTC()
 	return domain.Collection{
 		ID:           uuid.NewString(),
 		ProjectID:    req.ProjectID,
@@ -995,16 +990,6 @@ func (u *Usecase) newCollectionEntity(req CreateCollectionRequest, filePath stri
 	}
 }
 
-func updateCollectionFields(c *domain.Collection, req UpdateCollectionRequest) {
-	if req.Name != "" {
-		c.Name = req.Name
-	}
-	if req.Path != "" {
-		c.Path = req.Path
-	}
-	c.UpdatedAt = time.Now()
-}
-
 func (u *Usecase) updateModulePaths(ctx context.Context, collection *domain.Collection) error {
 	if collection.TestSuiteID != "" {
 		module, err := u.testSuiteRepo.View(ctx, collection.TestSuiteID)
@@ -1013,7 +998,7 @@ func (u *Usecase) updateModulePaths(ctx context.Context, collection *domain.Coll
 		}
 		if module != nil {
 			module.Path = filepath.Join(filepath.Dir(collection.Path), "tests")
-			module.UpdatedAt = time.Now()
+			module.UpdatedAt = time.Now().UTC()
 			if err := u.testSuiteRepo.Update(ctx, module.ID, module); err != nil {
 				return err
 			}
@@ -1064,10 +1049,6 @@ func (u *Usecase) markProjectSelected(ctx context.Context, projectID string) err
 		}
 	}
 	return nil
-}
-
-func (u *Usecase) notifyWatcher(path string, saved []byte) {
-	u.NotifyWatcher(path, saved)
 }
 
 // Struct methods for DocsContent

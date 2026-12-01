@@ -2,8 +2,6 @@ package restrequest
 
 import (
 	"context"
-	"fmt"
-	"log"
 	"strings"
 	"time"
 
@@ -12,6 +10,7 @@ import (
 	"github.com/rdhmuhammad/apitester/pkg/cio"
 	"github.com/rdhmuhammad/apitester/pkg/db"
 	"github.com/rdhmuhammad/apitester/pkg/elog"
+	"github.com/rdhmuhammad/apitester/pkg/localerror"
 	"github.com/rdhmuhammad/apitester/pkg/logger"
 	"github.com/rdhmuhammad/apitester/shared/base"
 	"github.com/zishang520/socket.io/servers/socket/v3"
@@ -37,9 +36,10 @@ type Usecase interface {
 type RequestSocket struct {
 	usecase        Usecase
 	collectionRepo db.RepositoryInterface[domain.Collection]
+	logger         logger.Logger
 }
 
-func NewRestRequestSocket(lg *logger.ReZero, dbBolt *bbolt.DB) *RequestSocket {
+func NewRestRequestSocket(lg logger.Logger, dbBolt *bbolt.DB) *RequestSocket {
 	collectionRepo, err := db.NewRepository[domain.Collection](dbBolt)
 	if err != nil {
 		elog.Panicf(elog.EIDGenericError, "failed to initialize collection repo for restrequest socket: %v", err)
@@ -47,6 +47,7 @@ func NewRestRequestSocket(lg *logger.ReZero, dbBolt *bbolt.DB) *RequestSocket {
 	return &RequestSocket{
 		usecase:        service.NewUsecase(lg, dbBolt),
 		collectionRepo: collectionRepo,
+		logger:         lg,
 	}
 }
 
@@ -62,9 +63,14 @@ func handleRequestAction[P cio.MessagePayload](
 	if !ok {
 		return
 	}
+	identity := getIdentity(payload)
+	if err := identity.DecodeErr(); err != nil {
+		s.emitError(client, event, err.Error())
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	collectionID, requestID := s.requestIDs(ctx, client, getIdentity(payload))
+	collectionID, requestID := s.requestIDs(ctx, client, identity)
 	if collectionID == "" || requestID == "" {
 		s.emitError(client, event, "Collection id and request id are required")
 		return
@@ -74,7 +80,7 @@ func handleRequestAction[P cio.MessagePayload](
 }
 
 func (s *RequestSocket) UpdateAuth(_ *cio.NS, client *socket.Socket, message cio.MessagePayload) {
-	handleRequestAction(s, client, message, RequestUpdateAuth,
+	handleRequestAction(s, client, message, RequestUpdateAuth.Name(),
 		func(p *RequestUpdateAuthPayload) RequestIdentity { return p.RequestIdentity },
 		func(ctx context.Context, cid, rid string, p *RequestUpdateAuthPayload) (service.RequestResponse, error) {
 			return s.usecase.UpdateAuth(ctx, cid, rid, p.UpdateAuthRequest)
@@ -177,16 +183,12 @@ func (s *RequestSocket) SavePostRequestScript(_ *cio.NS, client *socket.Socket, 
 		})
 }
 
-func (s *RequestSocket) SaveScript(ns *cio.NS, client *socket.Socket, message cio.MessagePayload) {
-	s.SavePostRequestScript(ns, client, message)
-}
-
 func (s *RequestSocket) OnSpace(ns cio.NSInitiate) {
 	ns("restrequest", nil).
 		Event(RequestUpdateUrl.Name(), &RequestUpdateURLPayload{}, s.UpdateURL).
 		Event(RequestEditPathVariable.Name(), &RequestEditPathVariablePayload{}, s.EditPathVariable).
 		Event(RequestUpdateHeaders.Name(), &RequestUpdateHeadersPayload{}, s.UpdateHeaders).
-		Event(RequestUpdateAuth, &RequestUpdateAuthPayload{}, s.UpdateAuth).
+		Event(RequestUpdateAuth.Name(), &RequestUpdateAuthPayload{}, s.UpdateAuth).
 		Event(RequestUpdateMethod.Name(), &RequestUpdateMethodPayload{}, s.UpdateMethod).
 		Event(RequestUpdateName.Name(), &RequestUpdateNamePayload{}, s.UpdateName).
 		Event(RequestUpdateQuery.Name(), &RequestUpdateQueryPayload{}, s.UpdateQuery).
@@ -196,7 +198,7 @@ func (s *RequestSocket) OnSpace(ns cio.NSInitiate) {
 		Event(RequestDelete.Name(), &RequestDeletePayload{}, s.Delete).
 		Event(RequestSaveResponse.Name(), &RequestSaveResponsePayload{}, s.SaveResponse).
 		Event(RequestSaveScript.Name(), &RequestSaveScriptPayload{}, s.SavePostRequestScript).
-		Event("request:save:post:request:script", &RequestSaveScriptPayload{}, s.SavePostRequestScript).
+		Event(RequestSavePostRequestScriptEvt.Name(), &RequestSaveScriptPayload{}, s.SavePostRequestScript).
 		Build()
 }
 
@@ -220,20 +222,25 @@ func (s *RequestSocket) requestIDs(ctx context.Context, client *socket.Socket, i
 
 func (s *RequestSocket) emitResult(client *socket.Socket, operation string, result service.RequestResponse, err error) {
 	if err != nil {
-		fmt.Println(err.Error())
+		if !localerror.IsInvalidData(err) && s.logger != nil {
+			s.logger.Error(err)
+		}
 		s.emitError(client, operation, err.Error())
 		return
 	}
-	log.Println(result)
-	_ = client.Emit(RequestSuccess.Name(), map[string]any{
+	if err := client.Emit(RequestSuccess.Name(), map[string]any{
 		"operation": operation,
 		"request":   result,
-	})
+	}); err != nil && s.logger != nil {
+		s.logger.Error(err)
+	}
 }
 
 func (s *RequestSocket) emitError(client *socket.Socket, operation, message string) {
-	_ = client.Emit(RequestError.Name(), map[string]string{
+	if err := client.Emit(RequestError.Name(), map[string]string{
 		"operation": operation,
 		"message":   message,
-	})
+	}); err != nil && s.logger != nil {
+		s.logger.Error(err)
+	}
 }

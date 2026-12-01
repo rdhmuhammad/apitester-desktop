@@ -13,30 +13,36 @@ func (receiver RequestEvent) Name() string {
 }
 
 const (
-	RequestUpdateUrl         RequestEvent = "request:update:url"
-	RequestUpdateHeaders     RequestEvent = "request:update:headers"
-	RequestUpdateAuthorization RequestEvent = "request:update:authorization"
-	RequestUpdateMethod      RequestEvent = "request:update:method"
-	RequestUpdateName        RequestEvent = "request:update:name"
-	RequestUpdateQuery       RequestEvent = "request:update:query"
-	RequestUpdateBodyJson    RequestEvent = "request:update:body:json"
-	RequestUpdateBodyFormdata RequestEvent = "request:update:body:formdata"
-	RequestUpdateScript      RequestEvent = "request:update:script"
-	RequestDelete            RequestEvent = "request:delete"
-	RequestSaveResponse      RequestEvent = "request:save:response"
-	RequestSaveScript        RequestEvent = "request:save:script"
-	RequestError             RequestEvent = "request:error"
-	RequestSuccess           RequestEvent = "request:success"
-	RequestEditPathVariable  RequestEvent = "request:edit:path:variable"
+	RequestUpdateUrl                RequestEvent = "request:update:url"
+	RequestUpdateHeaders            RequestEvent = "request:update:headers"
+	RequestUpdateAuth               RequestEvent = "request:update:auth"
+	RequestUpdateMethod             RequestEvent = "request:update:method"
+	RequestUpdateName               RequestEvent = "request:update:name"
+	RequestUpdateQuery              RequestEvent = "request:update:query"
+	RequestUpdateBodyJson           RequestEvent = "request:update:body:json"
+	RequestUpdateBodyFormdata       RequestEvent = "request:update:body:formdata"
+	RequestUpdateScript             RequestEvent = "request:update:script"
+	RequestDelete                   RequestEvent = "request:delete"
+	RequestSaveResponse             RequestEvent = "request:save:response"
+	RequestSaveScript               RequestEvent = "request:save:script"
+	RequestSavePostRequestScriptEvt RequestEvent = "request:save:post:request:script"
+	RequestError                    RequestEvent = "request:error"
+	RequestSuccess                  RequestEvent = "request:success"
+	RequestEditPathVariable         RequestEvent = "request:edit:path:variable"
 )
-
-const RequestSavePostRequestScript = RequestSaveScript
-const RequestUpdateAuth = "request:update:auth"
-const RequestUpdateAuthEvent = RequestUpdateAuth
 
 type RequestIdentity struct {
 	CollectionID string `json:"collectionId"`
 	RequestID    string `json:"requestId"`
+	decodeErr    error
+}
+
+func (r RequestIdentity) DecodeErr() error {
+	return r.decodeErr
+}
+
+func (r *RequestIdentity) setDecodeErr(err error) {
+	r.decodeErr = err
 }
 
 type RequestGetPayload struct {
@@ -56,11 +62,6 @@ type RequestEditPathVariablePayload struct {
 type RequestUpdateHeadersPayload struct {
 	RequestIdentity
 	service.UpdateHeadersRequest
-}
-
-type RequestUpdateAuthorizationPayload struct {
-	RequestIdentity
-	service.UpdateAuthorizationRequest
 }
 
 type RequestUpdateAuthPayload struct {
@@ -112,17 +113,22 @@ type RequestSaveScriptPayload struct {
 	service.SavePostRequestScriptRequest
 }
 
-type RequestSavePostRequestScriptPayload = RequestSaveScriptPayload
+type decodeErrorSetter interface {
+	setDecodeErr(error)
+}
 
-func decodeRequestPayload(msg []any, target any) {
-	if len(msg) == 0 {
+func decodeRequestPayload(msg []any, target decodeErrorSetter) {
+	if len(msg) == 0 || msg[0] == nil {
 		return
 	}
 	encoded, err := json.Marshal(msg[0])
 	if err != nil {
+		target.setDecodeErr(err)
 		return
 	}
-	_ = json.Unmarshal(encoded, target)
+	if err := json.Unmarshal(encoded, target); err != nil {
+		target.setDecodeErr(err)
+	}
 }
 
 func (p *RequestGetPayload) From(msg ...any) {
@@ -138,10 +144,6 @@ func (p *RequestEditPathVariablePayload) From(msg ...any) {
 }
 
 func (p *RequestUpdateHeadersPayload) From(msg ...any) {
-	decodeRequestPayload(msg, p)
-}
-
-func (p *RequestUpdateAuthorizationPayload) From(msg ...any) {
 	decodeRequestPayload(msg, p)
 }
 

@@ -7,6 +7,7 @@ import (
 
 	service "github.com/rdhmuhammad/apitester/internal/service/documentation"
 	"github.com/rdhmuhammad/apitester/pkg/cio"
+	"github.com/rdhmuhammad/apitester/pkg/localerror"
 	"github.com/rdhmuhammad/apitester/pkg/logger"
 	"github.com/zishang520/socket.io/servers/socket/v3"
 	"go.etcd.io/bbolt"
@@ -19,6 +20,7 @@ type Usecase interface {
 
 type DocumentationSocket struct {
 	usecase Usecase
+	logger  logger.Logger
 	space   *cio.NS
 }
 
@@ -26,6 +28,7 @@ func NewDocumentationSocket(lg logger.Logger, dbBolt *bbolt.DB) *DocumentationSo
 	uc := service.NewUsecase(lg, dbBolt)
 	s := &DocumentationSocket{
 		usecase: uc,
+		logger:  lg,
 	}
 	uc.SetOnRefresh(s.NotifyRefresh)
 	return s
@@ -33,7 +36,9 @@ func NewDocumentationSocket(lg logger.Logger, dbBolt *bbolt.DB) *DocumentationSo
 
 func (s *DocumentationSocket) NotifyRefresh(refresh bool) {
 	if s.space != nil {
-		_ = s.space.Emit(EventDocumentRefresh, refresh)
+		if err := s.space.Emit(EventDocumentRefresh, refresh); err != nil && s.logger != nil {
+			s.logger.Error(err)
+		}
 	}
 }
 
@@ -46,6 +51,10 @@ func (s *DocumentationSocket) EditContent(_ *cio.NS, client *socket.Socket, mess
 	if !ok {
 		return
 	}
+	if payload.decodeErr != nil {
+		s.emitError(client, EventDocumentContentEdit, payload.decodeErr.Error())
+		return
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -55,10 +64,7 @@ func (s *DocumentationSocket) EditContent(_ *cio.NS, client *socket.Socket, mess
 		docID = strings.TrimSpace(client.Handshake().Query.Query().Get("id"))
 	}
 	if docID == "" {
-		_ = client.Emit(EventDocumentError, map[string]string{
-			"operation": EventDocumentContentEdit,
-			"message":   "Document id is required",
-		})
+		s.emitError(client, EventDocumentContentEdit, "Document id is required")
 		return
 	}
 
@@ -66,17 +72,28 @@ func (s *DocumentationSocket) EditContent(_ *cio.NS, client *socket.Socket, mess
 	req.ID = docID
 	res, err := s.usecase.EditContent(ctx, req)
 	if err != nil {
-		_ = client.Emit(EventDocumentError, map[string]string{
-			"operation": EventDocumentContentEdit,
-			"message":   err.Error(),
-		})
+		if !localerror.IsInvalidData(err) && s.logger != nil {
+			s.logger.Error(err)
+		}
+		s.emitError(client, EventDocumentContentEdit, err.Error())
 		return
 	}
 
-	_ = client.Emit(EventDocumentSuccess, map[string]any{
+	if err := client.Emit(EventDocumentSuccess, map[string]any{
 		"operation": EventDocumentContentEdit,
 		"document":  res,
-	})
+	}); err != nil && s.logger != nil {
+		s.logger.Error(err)
+	}
+}
+
+func (s *DocumentationSocket) emitError(client *socket.Socket, operation, message string) {
+	if err := client.Emit(EventDocumentError, map[string]string{
+		"operation": operation,
+		"message":   message,
+	}); err != nil && s.logger != nil {
+		s.logger.Error(err)
+	}
 }
 
 func (s *DocumentationSocket) OnSpace(ns cio.NSInitiate) {

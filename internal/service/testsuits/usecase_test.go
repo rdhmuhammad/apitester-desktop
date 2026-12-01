@@ -26,13 +26,14 @@ func TestModulePathIsUsedForTestFiles(t *testing.T) {
 	}
 
 	u := &Usecase{testSuiteRepo: repo}
-	if err := u.WriteTest(module.ID, "scenario", TestFileContent{
+	ctx := context.Background()
+	if err := u.WriteTest(ctx, module.ID, "scenario", TestFileContent{
 		Name:  "scenario",
 		Steps: []TestStep{{Name: "request", Method: "GET", URL: "http://localhost"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.ReadTest(module.ID, "scenario"); err != nil {
+	if _, err := u.ReadTest(ctx, module.ID, "scenario"); err != nil {
 		t.Fatal(err)
 	}
 }

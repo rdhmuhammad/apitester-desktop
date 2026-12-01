@@ -12,6 +12,7 @@ import (
 var reqMethodRegex = regexp.MustCompile(`^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(.+)$`)
 var headerRegex = regexp.MustCompile(`^([a-zA-Z0-9_\-]+)\s*:\s*(.+)$`)
 var captureRegex = regexp.MustCompile(`^capture\s+([a-zA-Z0-9_$]+)\s*=\s*(.+)$`)
+var blockPattern = regexp.MustCompile(`(?m)^###\s+`)
 
 type httpParser struct{}
 
@@ -25,7 +26,6 @@ func (p *httpParser) parse(content string) []TestStep {
 		return []TestStep{}
 	}
 
-	blockPattern := regexp.MustCompile(`(?m)^###\s+`)
 	blocks := blockPattern.Split(content, -1)
 
 	var result []TestStep

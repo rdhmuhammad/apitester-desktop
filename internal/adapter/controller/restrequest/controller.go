@@ -2,6 +2,8 @@ package restrequest
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -33,7 +35,10 @@ func NewController(lg logger.Logger, database *bbolt.DB) Controller {
 
 func (ctrl Controller) CreateRequest(c *gin.Context) {
 	var req service.CreateRequestPayload
-	_ = c.ShouldBindJSON(&req)
+	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
+		c.JSON(http.StatusBadRequest, payload.DefaultErrorInvalidDataWithMessage(err.Error()))
+		return
+	}
 	res, err := ctrl.usecase.CreateRequest(c.Request.Context(), c.Param("collectionId"), req)
 	ctrl.respond(c, payload.NewSuccessResponse(res, "Request created"), err)
 }

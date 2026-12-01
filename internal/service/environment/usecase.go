@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/rdhmuhammad/apitester/internal/domain"
 	"github.com/rdhmuhammad/apitester/pkg/db"
@@ -15,6 +16,7 @@ import (
 )
 
 type Usecase struct {
+	mu             sync.Mutex
 	errHandler     localerror.HandleError
 	collectionRepo db.RepositoryInterface[domain.Collection]
 }
@@ -37,8 +39,11 @@ func envFilePath(collectionPath string) string {
 	return filepath.Join(filepath.Dir(collectionPath), "tests", envFileName)
 }
 
-func (u *Usecase) ReadEnvironments(id string) (ReadEnvironmentsResponse, error) {
-	collection, err := u.collectionRepo.View(context.Background(), id)
+func (u *Usecase) ReadEnvironments(ctx context.Context, id string) (ReadEnvironmentsResponse, error) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+
+	collection, err := u.collectionRepo.View(ctx, id)
 	if err != nil {
 		return ReadEnvironmentsResponse{}, u.errHandler.ErrorReturn(err)
 	}
@@ -81,8 +86,11 @@ func (u *Usecase) ReadEnvironments(id string) (ReadEnvironmentsResponse, error) 
 	return ReadEnvironmentsResponse{Environments: entries}, nil
 }
 
-func (u *Usecase) WriteEnvironments(id string, req WriteEnvironmentsRequest) error {
-	collection, err := u.collectionRepo.View(context.Background(), id)
+func (u *Usecase) WriteEnvironments(ctx context.Context, id string, req WriteEnvironmentsRequest) error {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+
+	collection, err := u.collectionRepo.View(ctx, id)
 	if err != nil {
 		return u.errHandler.ErrorReturn(err)
 	}
@@ -101,6 +109,9 @@ func (u *Usecase) WriteEnvironments(id string, req WriteEnvironmentsRequest) err
 	}
 
 	path := envFilePath(collection.Path)
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		return u.errHandler.ErrorReturn(err)
+	}
 	if err := os.WriteFile(path, data, 0644); err != nil {
 		return u.errHandler.ErrorReturn(err)
 	}

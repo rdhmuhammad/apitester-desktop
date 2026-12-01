@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
@@ -16,21 +17,38 @@ type FileWatcher struct {
 	watcher   *fsnotify.Watcher
 	State     *FileState
 	pathCh    chan string
+	done      chan struct{}
+	closeOnce sync.Once
+	closed    atomic.Bool
 	logger    logger.Logger
 	mu        sync.RWMutex
 	onChanges []func(data []byte)
 }
 
 var (
+	defaultMu      sync.Mutex
 	defaultWatcher *FileWatcher
-	defaultOnce    sync.Once
 )
 
 func Default(lg logger.Logger) *FileWatcher {
-	defaultOnce.Do(func() {
+	defaultMu.Lock()
+	defer defaultMu.Unlock()
+	if defaultWatcher == nil || defaultWatcher.closed.Load() {
 		defaultWatcher = New(lg)
-	})
+	}
 	return defaultWatcher
+}
+
+// CloseDefault closes the singleton default FileWatcher if it was initialized.
+func CloseDefault() error {
+	defaultMu.Lock()
+	fw := defaultWatcher
+	defaultWatcher = nil
+	defaultMu.Unlock()
+	if fw == nil {
+		return nil
+	}
+	return fw.Close()
 }
 
 func New(lg logger.Logger) *FileWatcher {
@@ -43,6 +61,7 @@ func New(lg logger.Logger) *FileWatcher {
 		watcher: w,
 		State:   &FileState{},
 		pathCh:  make(chan string, 1),
+		done:    make(chan struct{}),
 		logger:  lg,
 	}
 
@@ -52,20 +71,53 @@ func New(lg logger.Logger) *FileWatcher {
 }
 
 func (fw *FileWatcher) Watch(path string) {
-	fw.pathCh <- path
+	if fw == nil || path == "" || fw.closed.Load() {
+		return
+	}
+	select {
+	case fw.pathCh <- path:
+	case <-fw.done:
+	}
 }
 
 func (fw *FileWatcher) OnChanges(fun func(data []byte)) {
+	if fw == nil || fun == nil {
+		return
+	}
 	fw.mu.Lock()
 	defer fw.mu.Unlock()
 	fw.onChanges = append(fw.onChanges, fun)
 }
 
 func (fw *FileWatcher) Close() error {
-	if fw == nil || fw.watcher == nil {
+	if fw == nil {
 		return nil
 	}
-	return fw.watcher.Close()
+	var closeErr error
+	fw.closeOnce.Do(func() {
+		fw.closed.Store(true)
+		close(fw.done)
+		if fw.watcher != nil {
+			closeErr = fw.watcher.Close()
+		}
+	})
+	return closeErr
+}
+
+func (fw *FileWatcher) infof(format string, args ...any) {
+	if fw.logger != nil {
+		fw.logger.Infof(format, args...)
+		return
+	}
+	log.Printf(format, args...)
+}
+
+func (fw *FileWatcher) errorf(format string, args ...any) {
+	if fw.logger != nil {
+		fw.logger.Errorf(format, args...)
+		return
+	}
+	log.Printf(format, args...)
 }
 
 func (fw *FileWatcher) listen() {
@@ -73,20 +125,25 @@ func (fw *FileWatcher) listen() {
 
 	for {
 		select {
+		case <-fw.done:
+			return
 		case path := <-fw.pathCh:
+			if path == "" {
+				continue
+			}
 			if currentPath != "" {
-				fw.watcher.Remove(filepath.Dir(currentPath))
+				_ = fw.watcher.Remove(filepath.Dir(currentPath))
 			}
 			currentPath = path
 			if err := fw.watcher.Add(filepath.Dir(path)); err != nil {
-				log.Printf("error adding watch for %s: %v", path, err)
+				fw.errorf("error adding watch for %s: %v", path, err)
 				continue
 			}
-			log.Printf("watching file: %s", path)
+			fw.infof("watching file: %s", path)
 
 		case event, ok := <-fw.watcher.Events:
 			if !ok {
-				fw.logger.Infof("file watcher events channel closed")
+				fw.infof("file watcher events channel closed")
 				return
 			}
 			if currentPath == "" || filepath.Clean(event.Name) != filepath.Clean(currentPath) {
@@ -95,12 +152,12 @@ func (fw *FileWatcher) listen() {
 			if event.Has(fsnotify.Write) || event.Has(fsnotify.Create) {
 				data, err := os.ReadFile(currentPath)
 				if err != nil {
-					log.Printf("error reading file: %v", err)
+					fw.errorf("error reading file: %v", err)
 					continue
 				}
 				info, err := os.Stat(currentPath)
 				if err != nil {
-					log.Printf("error stating file: %v", err)
+					fw.errorf("error stating file: %v", err)
 					continue
 				}
 
@@ -120,14 +177,14 @@ func (fw *FileWatcher) listen() {
 				}
 
 				fw.State.Update(string(data), info.ModTime())
-				log.Printf("file changed: %s at %s", currentPath, info.ModTime().Format(time.RFC3339))
+				fw.infof("file changed: %s at %s", currentPath, info.ModTime().Format(time.RFC3339))
 			}
 
 		case err, ok := <-fw.watcher.Errors:
 			if !ok {
 				return
 			}
-			fw.logger.Errorf("watcher error: %v", err)
+			fw.errorf("watcher error: %v", err)
 		}
 	}
 }

@@ -74,9 +74,6 @@ func (s *collectionUsecaseStub) UpdateVariable(ctx context.Context, id string, r
 func (s *collectionUsecaseStub) DeleteVariable(ctx context.Context, id string) (service.CreateVariableResponse, error) {
 	return service.CreateVariableResponse{}, nil
 }
-func (s *collectionUsecaseStub) UploadCollection(ctx context.Context, id string, fileBytes []byte) error {
-	return nil
-}
 
 func (s *collectionUsecaseStub) GetAuth(ctx context.Context) (*service.CollectionAuth, error) {
 	return s.authToReturn, s.authErrToReturn

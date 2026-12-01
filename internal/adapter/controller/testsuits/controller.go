@@ -1,6 +1,7 @@
 package testsuits
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -12,10 +13,10 @@ import (
 )
 
 type Usecase interface {
-	ListTests(id string) ([]service.TestFileInfo, error)
-	ReadTest(id, name string) (service.TestFileContent, error)
-	WriteTest(id, name string, payload service.TestFileContent) error
-	DeleteTest(id, name string) error
+	ListTests(ctx context.Context, id string) ([]service.TestFileInfo, error)
+	ReadTest(ctx context.Context, id, name string) (service.TestFileContent, error)
+	WriteTest(ctx context.Context, id, name string, payload service.TestFileContent) error
+	DeleteTest(ctx context.Context, id, name string) error
 }
 
 type Controller struct {
@@ -28,12 +29,12 @@ func NewController(lg logger.Logger, database *bbolt.DB) Controller {
 }
 
 func (ctrl Controller) ListTests(c *gin.Context) {
-	res, err := ctrl.usecase.ListTests(c.Param("id"))
+	res, err := ctrl.usecase.ListTests(c.Request.Context(), c.Param("id"))
 	ctrl.mapper.NewResponse(c, payload.NewSuccessResponse(res, "Tests retrieved"), err)
 }
 
 func (ctrl Controller) ReadTest(c *gin.Context) {
-	res, err := ctrl.usecase.ReadTest(c.Param("id"), c.Param("name"))
+	res, err := ctrl.usecase.ReadTest(c.Request.Context(), c.Param("id"), c.Param("name"))
 	ctrl.mapper.NewResponse(c, payload.NewSuccessResponse(res, "Test retrieved"), err)
 }
 
@@ -43,12 +44,12 @@ func (ctrl Controller) WriteTest(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, payload.DefaultErrorInvalidDataWithMessage(err.Error()))
 		return
 	}
-	err := ctrl.usecase.WriteTest(c.Param("id"), c.Param("name"), req)
+	err := ctrl.usecase.WriteTest(c.Request.Context(), c.Param("id"), c.Param("name"), req)
 	ctrl.mapper.NewResponse(c, payload.NewSuccessResponseNoData("Test written successfully"), err)
 }
 
 func (ctrl Controller) DeleteTest(c *gin.Context) {
-	err := ctrl.usecase.DeleteTest(c.Param("id"), c.Param("name"))
+	err := ctrl.usecase.DeleteTest(c.Request.Context(), c.Param("id"), c.Param("name"))
 	ctrl.mapper.NewResponse(c, payload.NewSuccessResponseNoData("Test deleted successfully"), err)
 }
 

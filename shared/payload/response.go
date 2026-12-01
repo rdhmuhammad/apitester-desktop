@@ -14,12 +14,16 @@ type ErrorResponse struct {
 }
 
 func DefaultErrorResponseWithMessage(msg string, err error) *ErrorResponse {
+	errServer := ""
+	if err != nil {
+		errServer = err.Error()
+	}
 	return &ErrorResponse{
 		ResponseMeta: ResponseMeta{
 			Success:      false,
 			MessageTitle: "Oops, something went wrong.",
 			Message:      msg,
-			ErrorServer:  err.Error(),
+			ErrorServer:  errServer,
 		},
 		Data: nil,
 	}

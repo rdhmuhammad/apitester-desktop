@@ -13,7 +13,7 @@ import (
 
 type Usecase interface {
 	GetRequestTree(ctx context.Context) ([]tree.RequestTree, error)
-	GetTestSuiteTree(collectionID string) ([]tree.RequestTree, error)
+	GetTestSuiteTree(ctx context.Context, collectionID string) ([]tree.RequestTree, error)
 }
 
 type Controller struct {
@@ -34,7 +34,7 @@ func (ctrl Controller) GetRequestTree(c *gin.Context) {
 }
 
 func (ctrl Controller) GetTestSuiteTree(c *gin.Context) {
-	res, err := ctrl.usecase.GetTestSuiteTree(c.Param("collectionId"))
+	res, err := ctrl.usecase.GetTestSuiteTree(c.Request.Context(), c.Param("collectionId"))
 	ctrl.respond(c, payload.NewSuccessResponse(res, "Test suite tree retrieved"), err)
 }
 

@@ -2,8 +2,6 @@ package restrequest
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"net/url"
 	"strings"
@@ -46,7 +44,7 @@ func (u *Usecase) CreateRequest(ctx context.Context, collectionID string, opts .
 		return RequestResponse{}, u.ErrHandler.ErrorReturn(err)
 	}
 
-	return requestResponse(collection, updated, &item), nil
+	return u.requestResponse(updated, &item), nil
 }
 
 func (u *Usecase) CreateFolder(ctx context.Context, collectionID string, req CreateFolderPayload) (FolderResponse, error) {
@@ -102,7 +100,7 @@ func (u *Usecase) RenameItem(ctx context.Context, collectionID, itemID string, r
 }
 
 func (u *Usecase) Get(ctx context.Context, collectionID, requestID string) (RequestResponse, error) {
-	collection, docs, content, err := u.loadCollection(ctx, collectionID)
+	_, docs, content, err := u.loadCollection(ctx, collectionID)
 	if err != nil {
 		return RequestResponse{}, u.ErrHandler.ErrorReturn(err)
 	}
@@ -112,7 +110,7 @@ func (u *Usecase) Get(ctx context.Context, collectionID, requestID string) (Requ
 		return RequestResponse{}, localerror.InvalidData("Request not found")
 	}
 
-	return requestResponse(collection, content, item), nil
+	return u.requestResponse(content, item), nil
 }
 
 func (u *Usecase) UpdateURL(ctx context.Context, collectionID, requestID string, req UpdateURLRequest) (RequestResponse, error) {
@@ -462,7 +460,7 @@ func (u *Usecase) update(ctx context.Context, req updateReq) (RequestResponse, e
 
 	contentToSave, err := json.MarshalIndent(docs, "", "  ")
 	if err != nil {
-		return RequestResponse{}, err
+		return RequestResponse{}, u.ErrHandler.ErrorReturn(err)
 	}
 
 	newValue := req.NewValue
@@ -480,7 +478,7 @@ func (u *Usecase) update(ctx context.Context, req updateReq) (RequestResponse, e
 	}
 
 	item.Request.URL.OnlyEndpoint()
-	res := requestResponse(collection, updated, item)
+	res := u.requestResponse(updated, item)
 
 	return res, nil
 }
@@ -539,14 +537,6 @@ func (u *Usecase) loadCollection(ctx context.Context, id string) (*domain.Collec
 	}
 
 	return collection, &docs, content, nil
-}
-
-func (u *Usecase) saveCollection(ctx context.Context, collection *domain.Collection, docs *collectionService.DocsContent) ([]byte, error) {
-	content, err := json.MarshalIndent(docs, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return u.Port.SaveCollection(ctx, collection, content)
 }
 
 func (u *Usecase) saveAndRecord(
@@ -652,7 +642,9 @@ func findRequest(items []collectionService.CollectionItem, id string, auth ...*c
 						if !skipAuth {
 							resolveAuth(items[i].Response[j].OriginalRequest, auth[0])
 						}
-						items[i].Response[j].OriginalRequest.URL.OnlyEndpoint()
+						if items[i].Response[j].OriginalRequest != nil {
+							items[i].Response[j].OriginalRequest.URL.OnlyEndpoint()
+						}
 					}
 				}
 			}
@@ -752,7 +744,7 @@ func removeRequest(items []collectionService.CollectionItem, id string) ([]colle
 	return items, nil
 }
 
-func requestResponse(_ *domain.Collection, content []byte, item *collectionService.CollectionItem) RequestResponse {
+func (u *Usecase) requestResponse(content []byte, item *collectionService.CollectionItem) RequestResponse {
 	script := ""
 	preScript := ""
 	for _, event := range item.Event {
@@ -777,13 +769,8 @@ func requestResponse(_ *domain.Collection, content []byte, item *collectionServi
 		PreScript: preScript,
 		Script:    script,
 		Responses: item.Response,
-		Version:   version(content),
+		Version:   u.Version(content),
 	}
-}
-
-func version(content []byte) string {
-	hash := sha256.Sum256(content)
-	return hex.EncodeToString(hash[:])
 }
 
 func resolveQueryParams(rawURL string) []collectionService.Property {

@@ -16,6 +16,7 @@ import {LoaderCircle, Plus, Send, X} from "lucide-react";
 import DeleteRequestDialog from "./DeleteRequestDialog.tsx";
 import {useAppDispatch, useAppSelector} from "@/app/store/hooks.ts";
 import {
+    selectEditorActiveTab,
     selectEditorActiveTabId,
     selectEditorTabs,
     syncEditorTabs,
@@ -60,6 +61,7 @@ const methodColorClass: Record<ColtReqMethod, string> = {
 const RequestHeader: React.FC = () => {
     const dispatch = useAppDispatch()
     const activeTabId = useAppSelector(selectEditorActiveTabId)
+    const activeTab = useAppSelector(selectEditorActiveTab)
     const editorTabs = useAppSelector(selectEditorTabs)
     const {
         activeCollection,
@@ -165,8 +167,9 @@ const RequestHeader: React.FC = () => {
         await queryClient.invalidateQueries({queryKey: ["collection", "tree"]})
     }
 
-    // Request method — directly from service, no local processing needed
-    const currentMethod = (request?.method ?? "GET") as ColtReqMethod
+    // Request method — fall back to tab metadata until request finishes loading
+    const tabMethod = activeTab?.type === "request" ? activeTab.method : undefined
+    const currentMethod = (request?.method ?? tabMethod ?? "GET") as ColtReqMethod
 
     // Endpoint input — driven by request.url.raw from service (backend manages it)
     const [editedEndpoint, setEditedEndpoint] = useState<string>(request?.url?.raw ?? "")
@@ -289,7 +292,7 @@ const RequestHeader: React.FC = () => {
         <div className="basis-3/4 flex items-center h-full gap-3">
             <Select
                 value={currentMethod}
-                disabled={!collectionData}
+                disabled={!collectionData || !request}
                 onValueChange={handleMethodChange}
             >
                 <SelectTrigger

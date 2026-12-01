@@ -36,6 +36,9 @@ func WithBucketName(name string) RepositoryOption {
 }
 
 func NewRepository[T any](db *bbolt.DB, opts ...RepositoryOption) (RepositoryInterface[T], error) {
+	if db == nil {
+		return nil, fmt.Errorf("bolt db must not be nil")
+	}
 	var cfg repositoryConfig
 	for _, opt := range opts {
 		opt(&cfg)
@@ -74,6 +77,9 @@ func (r *repository[T]) ensureBucket() error {
 }
 
 func (r *repository[T]) Create(ctx context.Context, id string, entity *T) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	data, err := json.Marshal(entity)
 	if err != nil {
 		return fmt.Errorf("marshal entity: %w", err)
@@ -81,6 +87,9 @@ func (r *repository[T]) Create(ctx context.Context, id string, entity *T) error 
 
 	return r.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(r.bucketName))
+		if b == nil {
+			return fmt.Errorf("bucket %q not found", r.bucketName)
+		}
 		return b.Put([]byte(id), data)
 	})
 }
@@ -90,17 +99,29 @@ func (r *repository[T]) Update(ctx context.Context, id string, entity *T) error 
 }
 
 func (r *repository[T]) Delete(ctx context.Context, id string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	return r.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(r.bucketName))
+		if b == nil {
+			return fmt.Errorf("bucket %q not found", r.bucketName)
+		}
 		return b.Delete([]byte(id))
 	})
 }
 
 func (r *repository[T]) View(ctx context.Context, id string) (*T, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	var result *T
 
 	err := r.db.View(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(r.bucketName))
+		if b == nil {
+			return nil
+		}
 		data := b.Get([]byte(id))
 		if data == nil {
 			return nil
@@ -118,10 +139,16 @@ func (r *repository[T]) View(ctx context.Context, id string) (*T, error) {
 }
 
 func (r *repository[T]) List(ctx context.Context) ([]T, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	var results = make([]T, 0)
 
 	err := r.db.View(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(r.bucketName))
+		if b == nil {
+			return nil
+		}
 		return b.ForEach(func(_, data []byte) error {
 			if data == nil {
 				return nil
@@ -140,10 +167,16 @@ func (r *repository[T]) List(ctx context.Context) ([]T, error) {
 }
 
 func (r *repository[T]) Exists(ctx context.Context, id string) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 	var found bool
 
 	err := r.db.View(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(r.bucketName))
+		if b == nil {
+			return nil
+		}
 		data := b.Get([]byte(id))
 		if data != nil {
 			found = true

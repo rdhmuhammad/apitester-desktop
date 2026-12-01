@@ -2,6 +2,8 @@ package docctrl
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -41,7 +43,10 @@ func (ctrl Controller) GetTree(c *gin.Context) {
 
 func (ctrl Controller) CreateDocument(c *gin.Context) {
 	var req service.CreateDocumentRequest
-	_ = c.ShouldBindJSON(&req)
+	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
+		c.JSON(http.StatusBadRequest, payload.DefaultErrorInvalidDataWithMessage(err.Error()))
+		return
+	}
 
 	res, err := ctrl.usecase.CreateDocument(c.Request.Context(), req)
 	ctrl.respond(c, payload.NewSuccessResponse(res, "Document created"), err)
@@ -91,7 +96,10 @@ func (ctrl Controller) DeleteItem(c *gin.Context) {
 		var body struct {
 			ID string `json:"id"`
 		}
-		_ = c.ShouldBindJSON(&body)
+		if err := c.ShouldBindJSON(&body); err != nil && !errors.Is(err, io.EOF) {
+			c.JSON(http.StatusBadRequest, payload.DefaultErrorInvalidDataWithMessage(err.Error()))
+			return
+		}
 		id = body.ID
 	}
 

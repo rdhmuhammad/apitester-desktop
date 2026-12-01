@@ -6,8 +6,7 @@ import { cn } from "@/lib/utils.ts"
 import { Eye, EyeOff, Plus, ToggleLeft, ToggleRight, Trash2 } from "lucide-react"
 import { useAppSelector } from "@/app/store/hooks.ts"
 import { selectEditorActiveTabId } from "@/app/slices/editorTabsSlice.ts"
-import { useQueryClient } from "@tanstack/react-query"
-import { type Collection } from "@/layout/services/collection"
+import { useCollection } from "@/layout/hooks/useCollection.ts"
 import { useRequestConfig } from "@/pages/editor/hooks/useRequestConfig.ts"
 import type { ItemUrl } from "@/pages/editor/types/api.ts"
 import { useDebouncedCallback } from "use-debounce"
@@ -124,8 +123,7 @@ export const HeadersContent: React.FC<HeadersContentProps> = ({
     className,
 }) => {
     const activeTabId = useAppSelector(selectEditorActiveTabId)
-    const queryClient = useQueryClient()
-    const activeCollection = queryClient.getQueryData<Collection>(["collection", "active"])
+    const { activeCollection } = useCollection()
     const { request, updateHeaders: hookUpdateHeaders } = useRequestConfig(
         activeCollection?.id ?? "",
         activeTabId

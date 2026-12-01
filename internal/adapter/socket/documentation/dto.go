@@ -15,17 +15,21 @@ const (
 
 type DocumentContentEditPayload struct {
 	service.EditDocumentContentRequest
+	decodeErr error
 }
 
 func (p *DocumentContentEditPayload) From(msg ...any) {
-	if len(msg) == 0 {
+	if len(msg) == 0 || msg[0] == nil {
 		return
 	}
 	encoded, err := json.Marshal(msg[0])
 	if err != nil {
+		p.decodeErr = err
 		return
 	}
-	_ = json.Unmarshal(encoded, p)
+	if err := json.Unmarshal(encoded, p); err != nil {
+		p.decodeErr = err
+	}
 }
 
 type DocumentRefreshPayload struct {

@@ -47,7 +47,7 @@ func NewPort(lg logger.Logger, database *bbolt.DB) *Port {
 	}
 
 	fw := watcher.Default(lg)
-	if selected := FindSelectedCollection(context.Background(), collectionRepo); selected != nil {
+	if selected := FindSelectedCollection(context.Background(), collectionRepo); selected != nil && selected.Path != "" {
 		fw.Watch(selected.Path)
 	}
 
@@ -120,7 +120,7 @@ func (p *Port) SaveCollection(ctx context.Context, collection *domain.Collection
 	if err := os.WriteFile(collection.Path, content, 0644); err != nil {
 		return nil, p.ErrHandler.ErrorReturn(err)
 	}
-	collection.UpdatedAt = time.Now()
+	collection.UpdatedAt = time.Now().UTC()
 	if err := p.CollectionRepo.Update(ctx, collection.ID, collection); err != nil {
 		return nil, p.ErrHandler.ErrorReturn(err)
 	}
@@ -159,7 +159,7 @@ func (p *Port) RecordHistory(ctx context.Context, collection *domain.Collection,
 		NewHash:      p.Version(newContent),
 		FilePath:     collection.Path,
 		Line:         line,
-		CreatedAt:    time.Now(),
+		CreatedAt:    time.Now().UTC(),
 	}
 
 	if err := p.HistoryRepo.Create(ctx, history.ID, &history); err != nil {
@@ -226,11 +226,11 @@ func (p *Port) Update(ctx context.Context, collectionID, requestID, operation, f
 	if err != nil {
 		return nil, err
 	}
-	if err := p.RecordHistory(ctx, collection, requestID, operation, field, oldValue, newValue, oldContent, newContent); err != nil {
-		return nil, err
-	}
 	saved, err := p.SaveCollection(ctx, collection, newContent)
 	if err != nil {
+		return nil, err
+	}
+	if err := p.RecordHistory(ctx, collection, requestID, operation, field, oldValue, newValue, oldContent, newContent); err != nil {
 		return nil, err
 	}
 	return saved, nil
@@ -239,14 +239,11 @@ func (p *Port) Update(ctx context.Context, collectionID, requestID, operation, f
 // NotifyWatcher updates the file watcher's cached state with saved content and modification time.
 func (p *Port) NotifyWatcher(path string, saved []byte) {
 	if p.Watcher != nil && p.Watcher.State != nil {
-		if info, statErr := os.Stat(path); statErr == nil {
-			p.Watcher.State.Update(string(saved), info.ModTime())
-		} else {
-			p.Watcher.State.Update(string(saved), time.Now())
+		modTime := time.Now().UTC()
+		if info, statErr := os.Stat(path); statErr == nil && !info.ModTime().IsZero() {
+			modTime = info.ModTime()
 		}
-		if info, statErr := os.Stat(path); statErr == nil && info.ModTime().IsZero() {
-			p.Watcher.State.Update(string(saved), time.Now())
-		}
+		p.Watcher.State.Update(string(saved), modTime)
 	}
 }
 

@@ -31,8 +31,8 @@ func NewUsecase(lg logger.Logger, database *bbolt.DB) *Usecase {
 	}
 }
 
-func (u *Usecase) module(id string) (*domain.TestSuite, error) {
-	module, err := u.testSuiteRepo.View(context.Background(), id)
+func (u *Usecase) module(ctx context.Context, id string) (*domain.TestSuite, error) {
+	module, err := u.testSuiteRepo.View(ctx, id)
 	if err != nil {
 		return nil, u.errHandler.ErrorReturn(err)
 	}
@@ -49,8 +49,8 @@ func validateTestName(name string) error {
 	return nil
 }
 
-func (u *Usecase) ListTests(id string) ([]TestFileInfo, error) {
-	module, err := u.module(id)
+func (u *Usecase) ListTests(ctx context.Context, id string) ([]TestFileInfo, error) {
+	module, err := u.module(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -93,12 +93,12 @@ func (u *Usecase) ListTests(id string) ([]TestFileInfo, error) {
 	return result, nil
 }
 
-func (u *Usecase) ReadTest(id, name string) (TestFileContent, error) {
+func (u *Usecase) ReadTest(ctx context.Context, id, name string) (TestFileContent, error) {
 	if err := validateTestName(name); err != nil {
 		return TestFileContent{}, err
 	}
 
-	module, err := u.module(id)
+	module, err := u.module(ctx, id)
 	if err != nil {
 		return TestFileContent{}, err
 	}
@@ -120,7 +120,7 @@ func (u *Usecase) ReadTest(id, name string) (TestFileContent, error) {
 	}, nil
 }
 
-func (u *Usecase) WriteTest(id, name string, payload TestFileContent) error {
+func (u *Usecase) WriteTest(ctx context.Context, id, name string, payload TestFileContent) error {
 	if err := validateTestName(name); err != nil {
 		return err
 	}
@@ -128,7 +128,7 @@ func (u *Usecase) WriteTest(id, name string, payload TestFileContent) error {
 		return localerror.InvalidData("Test steps are required")
 	}
 
-	module, err := u.module(id)
+	module, err := u.module(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -146,12 +146,12 @@ func (u *Usecase) WriteTest(id, name string, payload TestFileContent) error {
 	return nil
 }
 
-func (u *Usecase) DeleteTest(id, name string) error {
+func (u *Usecase) DeleteTest(ctx context.Context, id, name string) error {
 	if err := validateTestName(name); err != nil {
 		return err
 	}
 
-	module, err := u.module(id)
+	module, err := u.module(ctx, id)
 	if err != nil {
 		return err
 	}

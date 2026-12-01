@@ -154,3 +154,49 @@ func TestUpdateTreeRoute(t *testing.T) {
 		t.Fatalf("unexpected tree req: %+v", stub.updateTreeReq)
 	}
 }
+
+func TestCreateRequestMalformedJSONAndOtherRoutes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	stub := &createRequestUsecaseStub{}
+	controller := Controller{usecase: stub, mapper: mapper.NewMapper()}
+	router := gin.New()
+	controller.Route(router.Group(""))
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/restrequest/create-request/collection-id", bytes.NewBufferString(`{bad`))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("malformed create-request status = %d, want 400", rec.Code)
+	}
+
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/restrequest/create-folder/collection-id", bytes.NewBufferString(`{"name":"Auth"}`))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("create-folder status = %d, want 200", rec.Code)
+	}
+
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPut, "/restrequest/rename/collection-id/item-1", bytes.NewBufferString(`{"name":"Renamed"}`))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("rename status = %d, want 200", rec.Code)
+	}
+
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodGet, "/restrequest/collection-id/req-1", nil)
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get status = %d, want 200", rec.Code)
+	}
+
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodGet, "/restrequest/mock-data?key=email", nil)
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("mock-data status = %d, want 200", rec.Code)
+	}
+}

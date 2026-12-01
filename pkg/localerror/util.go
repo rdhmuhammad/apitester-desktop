@@ -16,7 +16,7 @@ func (e InvalidDataError) Error() string {
 }
 
 func IsNotFound(err error) bool {
-	return errors.Is(err, InvalidDataError{Msg: err.Error()})
+	return IsInvalidData(err)
 }
 
 func IsInvalidData(err error) bool {
@@ -46,10 +46,15 @@ func NewHandlerError(lg logger.Logger) HandleError {
 }
 
 func (h HandleError) ErrorReturn(err error) error {
+	if err == nil {
+		return nil
+	}
 	if IsNotFound(err) || IsInvalidData(err) {
 		return err
 	}
 
-	h.logger.Error(err)
+	if h.logger != nil {
+		h.logger.Error(err)
+	}
 	return InternalError{err.Error()}
 }

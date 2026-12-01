@@ -45,13 +45,3 @@ func NewProjectResponse(project domain.Project) ProjectResponse {
 		CreatedAt:  project.CreatedAt,
 	}
 }
-
-func ApplyProjectUpdate(project *domain.Project, req UpdateProjectRequest) {
-	if strings.TrimSpace(req.Name) != "" {
-		project.Name = strings.TrimSpace(req.Name)
-	}
-	if strings.TrimSpace(req.Path) != "" {
-		project.Path = strings.TrimSpace(req.Path)
-	}
-	project.UpdatedAt = time.Now()
-}

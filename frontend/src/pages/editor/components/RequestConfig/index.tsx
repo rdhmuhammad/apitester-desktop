@@ -11,18 +11,16 @@ import {BodyEditor, type ContentType} from "@/pages/editor/components/RequestCon
 import ScriptEditor from "@/pages/editor/components/RequestConfig/ScriptEditor.tsx"
 import {useAppDispatch, useAppSelector} from "@/app/store/hooks.ts"
 import {selectEditorActiveTabId, setActiveExampleId} from "@/app/slices/editorTabsSlice.ts"
-import {useQueryClient} from "@tanstack/react-query"
-import {type Collection} from "@/layout/services/collection"
+import {useCollection} from "@/layout/hooks/useCollection.ts"
 import {useRequestConfig} from "@/pages/editor/hooks/useRequestConfig.ts"
 import type {ItemUrl} from "@/pages/editor/types/api.ts"
 
 const RequestConfigTabs: React.FC = () => {
     const dispatch = useAppDispatch()
     const activeTabId = useAppSelector(selectEditorActiveTabId)
-    const queryClient = useQueryClient()
-    const activeCollection = queryClient.getQueryData<Collection>(["collection", "active"])
+    const {activeCollection} = useCollection()
     const {
-        request, activeExample, isExampleMode, updateHeaders,
+        request, activeExample, isExampleMode, requestQuery, updateHeaders,
         updateJsonBody, updateFormDataBody,
         saveScript,
     } = useRequestConfig(activeCollection?.id ?? "", activeTabId)
@@ -125,6 +123,29 @@ const RequestConfigTabs: React.FC = () => {
                     <p className="text-xs text-muted-foreground">Manage query params, auth, headers, and payload.</p>
                 </div>
             </div>
+
+            {requestQuery.isError && (
+                <div
+                    role="alert"
+                    className="flex items-center justify-between border-b border-destructive/20 bg-destructive/10 px-4 py-2 text-xs text-destructive"
+                >
+                    <span>
+                        Failed to load request configuration
+                        {requestQuery.error instanceof Error && requestQuery.error.message
+                            ? `: ${requestQuery.error.message}`
+                            : "."}
+                    </span>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-6 text-xs"
+                        onClick={() => void requestQuery.refetch()}
+                    >
+                        Retry
+                    </Button>
+                </div>
+            )}
 
             {isExampleMode && (
                 <div className="flex items-center justify-between border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-xs text-amber-800 dark:text-amber-200">

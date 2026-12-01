@@ -9,6 +9,7 @@ import (
 
 	"github.com/rdhmuhammad/apitester/internal/domain"
 	"github.com/rdhmuhammad/apitester/pkg/db"
+	"github.com/rdhmuhammad/apitester/pkg/localerror"
 	"github.com/rdhmuhammad/apitester/pkg/logger"
 )
 
@@ -164,5 +165,26 @@ func TestUpdateAuth_None(t *testing.T) {
 	}
 	if getAuth != nil {
 		t.Fatalf("expected nil from GetAuth, got %+v", getAuth)
+	}
+}
+
+func TestReadPaths_MalformedCollectionJSONReturnsInvalidData(t *testing.T) {
+	usecase, col := setupTestCollectionUsecase(t, DocsContent{Info: CollectionInfo{Name: "API"}}, true)
+	if err := os.WriteFile(col.Path, []byte("{not-json"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+
+	if _, err := usecase.GetActiveCollection(ctx); !localerror.IsInvalidData(err) {
+		t.Fatalf("GetActiveCollection: expected InvalidDataError, got %v", err)
+	}
+	if _, err := usecase.GetVariables(ctx); !localerror.IsInvalidData(err) {
+		t.Fatalf("GetVariables: expected InvalidDataError, got %v", err)
+	}
+	if _, err := usecase.GetPreScript(ctx); !localerror.IsInvalidData(err) {
+		t.Fatalf("GetPreScript: expected InvalidDataError, got %v", err)
+	}
+	if _, err := usecase.GetAuth(ctx); !localerror.IsInvalidData(err) {
+		t.Fatalf("GetAuth: expected InvalidDataError, got %v", err)
 	}
 }

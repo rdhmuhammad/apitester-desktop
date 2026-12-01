@@ -36,6 +36,9 @@ func NewUsecase(lg logger.Logger, database *bbolt.DB) *Usecase {
 
 func (u *Usecase) GetRequestTree(ctx context.Context) ([]RequestTree, error) {
 	collection := u.FindSelectedCollection(ctx)
+	if collection == nil {
+		return nil, localerror.InvalidData("No active collection")
+	}
 	content, err := os.ReadFile(collection.Path)
 	if err != nil {
 		return nil, u.ErrHandler.ErrorReturn(err)
@@ -49,12 +52,12 @@ func (u *Usecase) GetRequestTree(ctx context.Context) ([]RequestTree, error) {
 	return buildRequestTree(docs.Item), nil
 }
 
-func (u *Usecase) GetTestSuiteTree(collectionID string) ([]RequestTree, error) {
-	collection, err := u.collection(collectionID)
+func (u *Usecase) GetTestSuiteTree(ctx context.Context, collectionID string) ([]RequestTree, error) {
+	collection, err := u.collection(ctx, collectionID)
 	if err != nil {
 		return nil, err
 	}
-	module, err := u.testRepo.View(context.Background(), collection.TestSuiteID)
+	module, err := u.testRepo.View(ctx, collection.TestSuiteID)
 	if err != nil {
 		return nil, u.ErrHandler.ErrorReturn(err)
 	}
@@ -67,15 +70,15 @@ func (u *Usecase) GetTestSuiteTree(collectionID string) ([]RequestTree, error) {
 	}, u.ErrHandler)
 }
 
-func (u *Usecase) collection(id string) (*domain.Collection, error) {
+func (u *Usecase) collection(ctx context.Context, id string) (*domain.Collection, error) {
 	if strings.TrimSpace(id) == "" {
-		selected := base.FindSelectedCollection(context.Background(), u.CollectionRepo)
+		selected := base.FindSelectedCollection(ctx, u.CollectionRepo)
 		if selected == nil {
 			return nil, localerror.InvalidData("No active collection")
 		}
 		return selected, nil
 	}
-	collection, err := u.CollectionRepo.View(context.Background(), id)
+	collection, err := u.CollectionRepo.View(ctx, id)
 	if err != nil {
 		return nil, u.ErrHandler.ErrorReturn(err)
 	}

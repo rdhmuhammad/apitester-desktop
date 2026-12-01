@@ -5,7 +5,6 @@ import {VariableInput} from "./VariableInput.tsx";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
 import {useQueryClient} from "@tanstack/react-query";
 import {useDebouncedCallback} from "use-debounce";
-import {type Collection} from "@/layout/services/collection";
 import {useCollection} from "@/layout/hooks/useCollection.ts";
 import type {CollectionAuth, ItemUrl} from "@/pages/editor/types/api.ts";
 import type {RestRequestResponse} from "@/pages/editor/services/requestConfig.ts";
@@ -133,8 +132,7 @@ export const AuthContent: React.FC<AuthContentProps> = ({
     const activeTabId = useAppSelector(selectEditorActiveTabId)
 
     const queryClient = useQueryClient()
-    const activeCollection = queryClient.getQueryData<Collection>(["collection", "active"])
-    const {auth} = useCollection(activeCollection?.id ?? "")
+    const {activeCollection, auth} = useCollection()
     const {updateAuth, updateHeaders, request} = useRequestConfig(activeCollection?.id ?? "", activeTabId)
 
     const [authType, setAuthType] = useState<AuthType>("none")

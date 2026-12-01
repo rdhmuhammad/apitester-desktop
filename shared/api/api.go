@@ -5,10 +5,12 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rdhmuhammad/apitester/pkg/cio"
 	"github.com/rdhmuhammad/apitester/pkg/logger"
+	"github.com/rdhmuhammad/apitester/pkg/watcher"
 	"go.etcd.io/bbolt"
 )
 
@@ -59,7 +61,10 @@ func (a *Api) Start() error {
 		namespace.OnSpace(a.socket.NewSpace)
 	}
 
-	port := os.Getenv("APP_PORT")
+	port := strings.TrimSpace(os.Getenv("APP_PORT"))
+	if port == "" {
+		port = "8999"
+	}
 	a.srv = &http.Server{
 		Addr:    "0.0.0.0:" + port,
 		Handler: a.server,
@@ -73,8 +78,29 @@ func (a *Api) Start() error {
 }
 
 func (a *Api) Shutdown(ctx context.Context) error {
+	var errs []error
 	if a.srv != nil {
-		return a.srv.Shutdown(ctx)
+		if err := a.srv.Shutdown(ctx); err != nil {
+			errs = append(errs, err)
+		}
 	}
-	return nil
+	if a.socket != nil {
+		if err := a.socket.Shutdown(ctx); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if err := watcher.CloseDefault(); err != nil {
+		errs = append(errs, err)
+	}
+	if a.db != nil {
+		if err := a.db.Close(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if a.logger != nil {
+		if err := a.logger.Close(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }

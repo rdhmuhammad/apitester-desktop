@@ -2,10 +2,11 @@
 
 **Summary**: Index of explicit technical decisions recorded for the API Tester codebase.
 **Sources**: `resource/document/raw/concepts/backend/IDE Like File Editor Design.md`, `resource/document/raw/patterns/backend/Usecase Rule of engagement.md`
-**Last updated**: 2026-11-07
+**Last updated**: 2026-11-13
 
 ---
 
+- [[decisions/go-runtime-electron-ipc-and-grpc-migration]] - Proposed architecture, blockers, priorities, per-phase goals, and timeline for Electron-spawned Go, gRPC IPC, Go request runtime, and Extism WASM script execution.
 - [[decisions/desktop-production-build]] - Production packaging pipeline for Windows service backend, portable Electron frontend, and Inno Setup installer.
 - [[decisions/github-release-updates]] - Direct GitHub release checks, verified installer download, and Windows upgrade flow.
 - [[decisions/self-signed-windows-release-signing]] - Temporary self-signed PFX preparation, configured GitHub secrets, draft-safe release verification, and remaining owner checklist.

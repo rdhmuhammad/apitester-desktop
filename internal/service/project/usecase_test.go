@@ -43,8 +43,11 @@ func TestCreateListUpdateDeleteProject(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(projectDir, "package.json"), []byte(`{"name":"pkg","version":"1.0.0"}`), 0644); err != nil {
 		t.Fatal(err)
 	}
-	// Valid collection inside node_modules (should be ignored)
+	// Valid collection inside node_modules and dot-file cache (should be ignored)
 	if err := os.WriteFile(filepath.Join(ignoredDir, "ignored.json"), validCol1Bytes, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(projectDir, ".apitester-cache.json"), validCol1Bytes, 0644); err != nil {
 		t.Fatal(err)
 	}
 

@@ -2,7 +2,7 @@
 
 **Summary**: Living checklist of all pending, in-progress, and done tasks for the project. Updated by the agent when the user asks.
 **Sources**: User requests and session work.
-**Last updated**: 2026-10-23
+**Last updated**: 2026-11-13
 
 ---
 
@@ -10,6 +10,13 @@
 
 
 ## Todo
+
+- [ ] runtime-p0-spikes · [Critical / Gate] Phase 0 Spikes: Electron-Go gRPC IPC & Extism QuickJS eval Sandbox
+- [ ] runtime-p1-child-process · [High] Phase 1: Electron-Spawned Go Child Process, Loopback Token Auth & Installer Migration
+- [ ] runtime-p2-extism-scripts · [High] Phase 2: Migrate Pre/Post-Request Script Engine to Go via Extism WASM
+- [ ] runtime-p3-request-runtime · [High] Phase 3: Migrate Request Execution Pipeline & Transport to Go (requestruntime)
+- [ ] runtime-p4-grpc-migration · [Medium] Phase 4: Migrate Remaining 53 REST Endpoints & 3 Socket.IO Modules to gRPC
+- [ ] runtime-p5-cleanup-e2e · [Low] Phase 5: Remove CORS/Proxy Workarounds, Enable webSecurity, Update E2E & Retire cmd/windows
 
 
 ## Done
@@ -31,5 +38,6 @@
 
 ## Related pages
 
+- [[decisions/go-runtime-electron-ipc-and-grpc-migration]]
 - [[wiki/index]]
 - [[wiki/log]]

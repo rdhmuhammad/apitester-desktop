@@ -1,22 +1,20 @@
 package cio
 
 import (
+	"context"
 	"reflect"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rdhmuhammad/apitester/pkg/elog"
-	"github.com/rdhmuhammad/apitester/pkg/localerror"
 	"github.com/zishang520/socket.io/servers/socket/v3"
 	"github.com/zishang520/socket.io/v3/pkg/types"
 )
 
 type IO struct {
-	socket     *socket.Server
-	clients    chan *socket.Socket
-	errHandler localerror.HandleError
-	ns         map[string]*NS
+	socket *socket.Server
+	ns     map[string]*NS
 }
 
 func New(server *gin.Engine) *IO {
@@ -78,6 +76,30 @@ func (io *IO) Emit(namespace string, ev string, args ...any) error {
 		return io.socket.Of(namespace, nil).Emit(ev, args...)
 	}
 	return nil
+}
+
+// Shutdown closes the underlying Socket.IO server and waits up to ctx.Done().
+func (io *IO) Shutdown(ctx context.Context) error {
+	if io == nil || io.socket == nil {
+		return nil
+	}
+	done := make(chan error, 1)
+	io.socket.Close(func(err error) {
+		done <- err
+	})
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// Close closes the underlying Socket.IO server with a bounded 2s timeout.
+func (io *IO) Close() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	return io.Shutdown(ctx)
 }
 
 // ================================ NameSpace ================================
@@ -143,15 +165,24 @@ func (n *NS) Auth(mds socket.NamespaceMiddleware) *NS {
 }
 
 func (n *NS) Event(evname string, p MessagePayload, md NSListenerMessage[MessagePayload]) *NS {
-	payloadType := reflect.TypeOf(p)
+	var payloadType reflect.Type
+	if p != nil {
+		payloadType = reflect.TypeOf(p)
+	}
 	n.onEvent[evname] = func(ns *NS, client *socket.Socket, msg ...any) {
 		payload := p
-		if payloadType.Kind() == reflect.Pointer {
-			payload = reflect.New(payloadType.Elem()).Interface().(MessagePayload)
+		if payloadType != nil && payloadType.Kind() == reflect.Pointer {
+			if instance, ok := reflect.New(payloadType.Elem()).Interface().(MessagePayload); ok {
+				payload = instance
+			}
 		}
 
-		payload.From(msg...)
-		md(ns, client, payload)
+		if payload != nil {
+			payload.From(msg...)
+		}
+		if md != nil {
+			md(ns, client, payload)
+		}
 	}
 	return n
 }
@@ -161,7 +192,13 @@ func (n *NS) Build() {
 		n.Space.Use(n.auth)
 	}
 	n.Space.On("connection", func(a ...any) {
-		client := a[0].(*socket.Socket)
+		if len(a) == 0 {
+			return
+		}
+		client, ok := a[0].(*socket.Socket)
+		if !ok || client == nil {
+			return
+		}
 		query := client.Handshake().Query
 
 		if n.useRoom {

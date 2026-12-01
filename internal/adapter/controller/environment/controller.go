@@ -1,6 +1,7 @@
 package environment
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -12,8 +13,8 @@ import (
 )
 
 type Usecase interface {
-	ReadEnvironments(id string) (service.ReadEnvironmentsResponse, error)
-	WriteEnvironments(id string, req service.WriteEnvironmentsRequest) error
+	ReadEnvironments(ctx context.Context, id string) (service.ReadEnvironmentsResponse, error)
+	WriteEnvironments(ctx context.Context, id string, req service.WriteEnvironmentsRequest) error
 }
 
 type Controller struct {
@@ -29,7 +30,7 @@ func NewController(lg logger.Logger, database *bbolt.DB) Controller {
 }
 
 func (ctrl Controller) ReadEnvironments(c *gin.Context) {
-	res, err := ctrl.usecase.ReadEnvironments(c.Param("id"))
+	res, err := ctrl.usecase.ReadEnvironments(c.Request.Context(), c.Param("id"))
 	ctrl.mapper.NewResponse(c, payload.NewSuccessResponse(res, "Environments retrieved"), err)
 }
 
@@ -40,7 +41,7 @@ func (ctrl Controller) WriteEnvironments(c *gin.Context) {
 		return
 	}
 
-	err := ctrl.usecase.WriteEnvironments(c.Param("id"), req)
+	err := ctrl.usecase.WriteEnvironments(c.Request.Context(), c.Param("id"), req)
 	ctrl.mapper.NewResponse(c, payload.NewSuccessResponseNoData("Environments written successfully"), err)
 }
 

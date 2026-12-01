@@ -2,7 +2,6 @@ package mapper
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -17,7 +16,9 @@ func (m Mapper) NewResponse(c *gin.Context, res *payload.Response, err error) {
 			c.JSON(http.StatusBadRequest, payload.DefaultErrorInvalidDataWithMessage(invalidErr.Error()))
 			return
 		}
-		fmt.Printf("ERROR: %s \n", err.Error())
+		if m.logger != nil {
+			m.logger.Error(err)
+		}
 		c.JSON(
 			http.StatusInternalServerError,
 			payload.DefaultErrorResponseWithMessage(err.Error(), err),

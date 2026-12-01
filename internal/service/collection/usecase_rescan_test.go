@@ -77,6 +77,7 @@ func TestListCollections_RescanDiscoversNewCollectionsAndCleansUp(t *testing.T) 
 
 	invalidPath := filepath.Join(tempDir, "random.json")
 	_ = os.WriteFile(invalidPath, []byte(`{"not_a_collection": true}`), 0644)
+	_ = os.WriteFile(filepath.Join(tempDir, ".apitester-cache.json"), b1, 0644)
 
 	// Call ListCollections - should re-scan and discover Users and Orders only
 	cols, err = usecase.ListCollections(context.Background())
