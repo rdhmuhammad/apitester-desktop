@@ -1,7 +1,4 @@
 ### What's Fixed
-- Fixed HTTP 500 panic when opening requests whose saved example `response` items omit `originalRequest` (common in generated Postman collections), which caused empty/disabled URL inputs, missing `Content-Type` headers, locked `"Body disabled"` state, and `GET` fallback in the method dropdown
-- Fixed dot-file JSON caches (such as `.apitester-cache.json`) being scanned and registered as duplicate collections during project discovery and rescan
-- Fixed request configuration tabs (`Headers`, `Params`, `Auth`, `Body`) reading non-reactive cache snapshots and silently masking request fetch errors; added an inline error alert with retry and reactive active-collection updates
-
-### What's Changed
-- Refactored backend controller/service bootstrap wiring (`cmd/bootstrap`), shared collection persistence (`shared/base`), and expanded Go test coverage across controllers, sockets, services, and packages
+- Fixed `multipart/form-data` file uploads dropping file payloads (sending field key with empty/text fallback so target services received `null` file): persisted picked files in IndexedDB across restarts, added Electron local disk path resolution (`webUtils.getPathForFile` and `read-local-file` IPC) for saved/imported `src` paths, skipped disabled rows, and aborted with a clear toast error when a file is missing
+- Fixed `BodyEditor` debounced `src` overwrite race, missing row `id` handling, re-selecting the same file, and `RequestConfig` `Content-Type` header / `body.mode` update sequencing
+- Fixed `Content-Type` detection for `formdata` requests when no explicit `Content-Type` header is set and formatted file names in `buildRawRequest`
