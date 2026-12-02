@@ -3,7 +3,7 @@
 
 #define MyAppName "Apitester"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.9"
+  #define MyAppVersion "0.2.10"
 #endif
 #define MyDefaultBackendPort "8999"
 #define MyAppPublisher "Ridho Muhammad"
