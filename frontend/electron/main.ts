@@ -1,5 +1,6 @@
 import {app, BrowserWindow, dialog, ipcMain, Menu, session, shell} from "electron"
 import {readFileSync} from "fs"
+import {readFile as fsReadFile} from "fs/promises"
 import path from "path"
 import {fileURLToPath} from "url"
 import {checkForUpdate, getUpdateState, initializeUpdater, startUpdate} from "./updater.js"
@@ -85,6 +86,16 @@ ipcMain.handle("open-folder-dialog", async () => {
         properties: ["openDirectory"],
     })
     return result
+})
+
+ipcMain.handle("read-local-file", async (_event, filePath: string) => {
+    if (!filePath || typeof filePath !== "string") return null
+    try {
+        const buf = await fsReadFile(filePath)
+        return {data: new Uint8Array(buf), name: path.basename(filePath)}
+    } catch {
+        return null
+    }
 })
 
 ipcMain.on("window-minimize", () => {

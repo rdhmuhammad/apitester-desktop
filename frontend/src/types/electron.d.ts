@@ -9,6 +9,8 @@ interface ElectronAPI {
     backendBaseUrl: string
     openFileDialog(): Promise<{canceled: boolean; filePaths: string[]}>
     openFolderDialog(): Promise<{canceled: boolean; filePaths: string[]}>
+    getPathForFile?(file: File): string
+    readLocalFile?(filePath: string): Promise<{data: Uint8Array; name: string} | null>
     minimizeWindow(): void
     maximizeWindow(): void
     closeWindow(): void

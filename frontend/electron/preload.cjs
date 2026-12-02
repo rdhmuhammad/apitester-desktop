@@ -1,4 +1,4 @@
-const {contextBridge, ipcRenderer} = require("electron")
+const {contextBridge, ipcRenderer, webUtils} = require("electron")
 
 const backendUrlArgument = process.argv.find((argument) =>
     argument.startsWith("--apitester-backend-url="),
@@ -11,6 +11,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
     backendBaseUrl,
     openFileDialog: () => ipcRenderer.invoke("open-file-dialog"),
     openFolderDialog: () => ipcRenderer.invoke("open-folder-dialog"),
+    getPathForFile: (file) => {
+        try {
+            return webUtils.getPathForFile(file) || ""
+        } catch {
+            return ""
+        }
+    },
+    readLocalFile: (filePath) => ipcRenderer.invoke("read-local-file", filePath),
     minimizeWindow: () => ipcRenderer.send("window-minimize"),
     maximizeWindow: () => ipcRenderer.send("window-maximize"),
     closeWindow: () => ipcRenderer.send("window-close"),

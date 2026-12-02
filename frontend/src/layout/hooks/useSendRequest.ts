@@ -8,7 +8,7 @@ import type {ScriptResultDto} from "@/app/slices/index.ts";
 import axios from "@/config/axios.ts";
 import type {ScriptLog, SendResponse} from "@/types/response.ts";
 import {type AxiosResponse, isCancel} from "axios";
-import {getFile} from "@/lib/fileStore.ts";
+import {resolveFile} from "@/lib/fileStore.ts";
 import CustomToast from "@/components/common/toast";
 import {selectEditorActiveTabId} from "@/app/slices/editorTabsSlice.ts";
 import {useCollection} from "@/layout/hooks/useCollection.ts";
@@ -47,19 +47,23 @@ export const resolvePathVariables = (
         return value ? `${prefix}${encodeURIComponent(value)}` : match
     })
 
-const formData = (request: ItemUrl[]): FormData => {
+const buildFormData = async (request: ItemUrl[]): Promise<{ data: FormData; missingFiles: string[] }> => {
     const dt = new FormData()
+    const missingFiles: string[] = []
     for (const item of request) {
-        if (item.type === "file" && item.id) {
-            const file = getFile(item.id)
+        if (item.disabled || !item.key) continue
+        if (item.type === "file") {
+            const file = await resolveFile(item.id ?? "", item.src)
             if (file) {
                 dt.append(item.key, file)
-                continue
+            } else {
+                missingFiles.push(item.key)
             }
+            continue
         }
         dt.append(item.key, item.value ?? "")
     }
-    return dt
+    return { data: dt, missingFiles }
 }
 
 export const buildRawRequest = (request: ISendRequest): string => {
@@ -86,9 +90,10 @@ export const buildRawRequest = (request: ISendRequest): string => {
     let bodyStr = ''
     if (request.contentType === 'application/json' || request.contentType === 'application/x-www-form-urlencoded') {
         bodyStr = request.raw ?? ''
-    } else if (request.contentType === 'multipart/form-data' && request.formData) {
+    } else if (request.contentType.toLowerCase().includes('multipart/form-data') && request.formData) {
         bodyStr = request.formData
-            .map(f => `${f.key}: ${f.value}`)
+            .filter(f => !f.disabled && f.key)
+            .map(f => `${f.key}: ${f.type === 'file' ? (f.src || f.value || '[File]') : f.value}`)
             .join('\n')
     } else if (request.raw) {
         bodyStr = request.raw
@@ -148,7 +153,7 @@ export const sendApiRequest = async (request: ISendRequest): Promise<SendRespons
         return null
     }
 
-    const isFormData = request.contentType === "multipart/form-data"
+    const isFormData = request.contentType.toLowerCase().includes("multipart/form-data")
     const isElectron = typeof window !== "undefined" && Boolean(window.electronAPI)
     // requestParams is the single source of query params; url.raw may already carry "?a=b",
     // which would otherwise be sent twice (a=b&a=b) and parsed as an array by the server.
@@ -171,6 +176,18 @@ export const sendApiRequest = async (request: ISendRequest): Promise<SendRespons
         params = undefined // proxy only reads `target`
     }
 
+    let requestData: unknown = request.raw ?? (request.contentType === "application/json" ? "{}" : undefined)
+    if (isFormData) {
+        const { data, missingFiles } = await buildFormData(request.formData ?? [])
+        if (missingFiles.length > 0) {
+            CustomToast.error(
+                `File not attached for multipart field(s): ${missingFiles.join(", ")}. Please select the file again.`
+            )
+            return null
+        }
+        requestData = data
+    }
+
     try {
         const response = await axios.request({
             method: request.method,
@@ -184,9 +201,7 @@ export const sendApiRequest = async (request: ISendRequest): Promise<SendRespons
             baseURL,
             url,
             params,
-            data: isFormData
-                ? formData(request.formData ?? [])
-                : (request.raw ?? (request.contentType === "application/json" ? "{}" : undefined)),
+            data: requestData,
             responseType: "blob",
             validateStatus: () => true, // Do not throw on non-2xx status codes
             signal: request.signal,
@@ -546,9 +561,12 @@ export const useRequestSender = () => {
         const rawEndpoint = currentReq.url?.raw ?? ""
         const endpoint = resolvePathVariables(rawEndpoint, currentReq.url?.variable, varsObj)
 
-        const contentType = currentReq.headers?.find(
-            h => h?.key.toLowerCase() === 'content-type' && !h.disabled
-        )?.value ?? ''
+        const ctHeader = currentReq.headers?.find(
+            h => h?.key.toLowerCase() === 'content-type'
+        )
+        const contentType = ctHeader?.disabled
+            ? ''
+            : (ctHeader?.value || (currentReq.body?.mode === 'formdata' ? 'multipart/form-data' : ''))
 
         const config: ISendRequest = {
             baseUrl: selectedBaseUrl,

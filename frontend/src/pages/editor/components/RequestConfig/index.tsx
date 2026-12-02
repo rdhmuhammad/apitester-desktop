@@ -51,7 +51,7 @@ const RequestConfigTabs: React.FC = () => {
         setContentType(getContentTypeFromHeaderOrBody(contentTypeHeader?.value, request?.body?.mode))
     }, [contentTypeHeader?.value, request?.body?.mode])
 
-    const handleContentTypeChange = (newType: ContentType) => {
+    const handleContentTypeChange = async (newType: ContentType) => {
         setContentType(newType)
         const currentHeaders = request?.headers ?? []
         const hasHeader = currentHeaders.some(
@@ -75,12 +75,12 @@ const RequestConfigTabs: React.FC = () => {
                 },
             ]
         }
-        updateHeaders(updatedHeaders)
+        await updateHeaders(updatedHeaders)
 
         if (newType === "multipart/form-data" && request?.body?.mode !== "formdata") {
-            updateFormDataBody(request?.body?.formdata ?? [])
+            await updateFormDataBody(request?.body?.formdata ?? [])
         } else if (newType === "application/json" && request?.body?.mode !== "raw") {
-            updateJsonBody(request?.body?.raw ?? "")
+            await updateJsonBody(request?.body?.raw ?? "")
         }
     }
 
