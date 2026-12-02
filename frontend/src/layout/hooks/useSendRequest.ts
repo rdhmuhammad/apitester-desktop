@@ -66,6 +66,16 @@ const buildFormData = async (request: ItemUrl[]): Promise<{ data: FormData; miss
     return { data: dt, missingFiles }
 }
 
+const buildRequestEndpoint = ({endpoint, requestParams}: ISendRequest) => {
+    // The Params rows supply the query. Postman collections can already contain percent escapes.
+    const path = endpoint.split(/[?#]/, 1)[0]
+    const query = new URLSearchParams(requestParams.map(({key, value}) => [key, value ?? '']))
+        .toString()
+        .replace(/%25(?=[0-9a-f]{2})/gi, '%')
+
+    return {path, query: query ? `?${query}` : ''}
+}
+
 export const buildRawRequest = (request: ISendRequest): string => {
     const allHeaders = [
         {key: 'Content-Type', value: request.contentType},
@@ -76,9 +86,7 @@ export const buildRawRequest = (request: ISendRequest): string => {
         .map(h => `${h.key}: ${h.value}`)
         .join('\n')
 
-    const queryString = request.requestParams.length > 0
-        ? '?' + request.requestParams.map(p => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value ?? '')}`).join('&')
-        : ''
+    const {path, query} = buildRequestEndpoint(request)
 
     let host = ''
     try {
@@ -100,7 +108,7 @@ export const buildRawRequest = (request: ISendRequest): string => {
     }
 
     const lines = [
-        `${request.method} ${request.baseUrl}${request.endpoint}${queryString} HTTP/1.1`,
+        `${request.method} ${request.baseUrl}${path}${query} HTTP/1.1`,
         `Host: ${host}`,
         headerLines,
         '',
@@ -155,25 +163,21 @@ export const sendApiRequest = async (request: ISendRequest): Promise<SendRespons
 
     const isFormData = request.contentType.toLowerCase().includes("multipart/form-data")
     const isElectron = typeof window !== "undefined" && Boolean(window.electronAPI)
-    // requestParams is the single source of query params; url.raw may already carry "?a=b",
-    // which would otherwise be sent twice (a=b&a=b) and parsed as an array by the server.
-    const endpoint = request.endpoint.split(/[?#]/)[0]
-    let params: Record<string, string> | undefined = request.requestParams.reduce((acc, it) => {
-        acc[it.key] = it.value ?? ""
-        return acc
-    }, {} as Record<string, string>)
+    const {path, query} = buildRequestEndpoint(request)
     let baseURL = request.baseUrl
-    let url = endpoint
+    let url = path + query
 
     // In browser dev mode outside Electron, route external requests through Vite CORS bypass proxy
     if (!isElectron && /^https?:\/\//i.test(request.baseUrl) && import.meta.env.DEV) {
         const cleanBase = request.baseUrl.replace(/\/+$/, "")
-        const cleanEndpoint = endpoint.replace(/^\/+/, "")
-        const qs = new URLSearchParams(params).toString()
-        const fullTarget = (cleanEndpoint ? `${cleanBase}/${cleanEndpoint}` : cleanBase) + (qs ? `?${qs}` : "")
+        const cleanPath = path.replace(/^\/+/, "")
+        const fullTarget = (cleanPath ? `${cleanBase}/${cleanPath}` : cleanBase) + query
         baseURL = ""
         url = `/__cors_proxy__?target=${encodeURIComponent(fullTarget)}`
-        params = undefined // proxy only reads `target`
+    } else if (!path) {
+        // Keep the base URL's path when the request only adds query parameters.
+        baseURL += query
+        url = ''
     }
 
     let requestData: unknown = request.raw ?? (request.contentType === "application/json" ? "{}" : undefined)
@@ -200,7 +204,6 @@ export const sendApiRequest = async (request: ISendRequest): Promise<SendRespons
             },
             baseURL,
             url,
-            params,
             data: requestData,
             responseType: "blob",
             validateStatus: () => true, // Do not throw on non-2xx status codes

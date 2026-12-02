@@ -1,8 +1,8 @@
 # Query Params Lifecycle
 
-**Summary**: Bidirectional synchronization between the endpoint input bar and the Query Params table in RequestConfig, including URL query string parsing, row mutations, and endpoint reconstruction.
-**Sources**: `frontend/src/pages/editor/components/RequestConfig/ParamsContent.tsx`, `frontend/src/layout/components/header/RequestHeader.tsx`, `frontend/src/pages/editor/hooks/useRequestConfig.ts`, `internal/service/restrequest/usecase.go`
-**Last updated**: 2026-11-01
+**Summary**: How the endpoint input and Params table stay in sync, and how Apitester serializes the query when sending a request.
+**Sources**: `frontend/src/pages/editor/components/RequestConfig/ParamsContent.tsx`, `frontend/src/layout/components/header/RequestHeader.tsx`, `frontend/src/pages/editor/hooks/useRequestConfig.ts`, `frontend/src/layout/hooks/useSendRequest.ts`, `internal/service/restrequest/usecase.go`
+**Last updated**: 2026-12-02
 
 ---
 
@@ -47,6 +47,10 @@ All modifications invoke `updateQuery(nextQuery)`:
    - Pairs are serialized as `key=value`, `key` (if value is empty), or `=value` (if key is empty), joined by `&`.
    - The query string replaces any existing query portion in `rawURL` while preserving the base path and fragment.
 4. The updated `request.url.raw` returned from the server (and updated in the query cache) triggers the `useEffect` in `RequestHeader.tsx` (`setEditedEndpoint(request?.url?.raw ?? "")`), keeping the URL input in sync with table changes.
+
+## Serialization when sending a request
+
+The sender builds the query from the enabled Params rows after variable resolution and pre-request scripting. It preserves valid percent escapes such as `%3A`, which can already be present in Postman collections, and encodes unescaped characters. The desktop client, browser development proxy, and Request Raw preview use the same query string.
 
 ## UI
 
