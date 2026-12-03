@@ -57,6 +57,15 @@ function createWindow() {
         },
     })
 
+    mainWindow.webContents.setWindowOpenHandler(({url}) => {
+        if (/^(?:https?:\/\/|mailto:)/i.test(url)) {
+            setImmediate(() => {
+                void shell.openExternal(url).catch(error => console.error("Failed to open external link", error))
+            })
+        }
+        return {action: "deny"}
+    })
+
     if (isDev) {
         mainWindow.loadURL("http://localhost:5173")
         mainWindow.webContents.once("dom-ready", () => {
