@@ -1,4 +1,5 @@
 import type { FrontmatterData, WikiLinkMatch, FileItem, BacklinkMention, FileBacklinks } from './types.ts';
+import { splitMathSegments } from '../../utils/math.ts';
 
 /**
  * Parses YAML frontmatter if present at line 1 (`--- ... ---`).
@@ -516,6 +517,22 @@ export interface ParsedTable {
   isValid: boolean;
 }
 
+const protectTableMarkup = (value: string) => {
+  const protectedParts: string[] = [];
+  const stash = (part: string) => {
+    const index = protectedParts.push(part) - 1;
+    return `\uE000${index}\uE001`;
+  };
+  let safe = splitMathSegments(value)
+    .map((segment) => segment.type === 'math'
+      ? stash(`${segment.displayMode ? '$$' : '$'}${segment.value}${segment.displayMode ? '$$' : '$'}`)
+      : segment.value)
+    .join('');
+  safe = safe.replace(/`[^`]*`|\[\[[^\]]+\]\]|\[[^\]]+\]\([^)]+\)/g, stash);
+  const restore = (text: string) => text.replace(/\uE000(\d+)\uE001/g, (_, index: string) => protectedParts[Number(index)] ?? '');
+  return { safe, restore, stash };
+};
+
 export function parseMarkdownTable(lines: string[]): ParsedTable {
   if (lines.length < 2) {
     return { headers: [], alignments: [], rows: [], isValid: false };
@@ -525,7 +542,8 @@ export function parseMarkdownTable(lines: string[]): ParsedTable {
     let str = rowStr.trim();
     if (str.startsWith('|')) str = str.slice(1);
     if (str.endsWith('|')) str = str.slice(0, -1);
-    return str.split('|').map((c) => c.trim());
+    const { safe, restore, stash } = protectTableMarkup(str);
+    return safe.replace(/\\\|/g, () => stash('|')).split('|').map((cell) => restore(cell).trim());
   };
 
   const headerCells = cleanRow(lines[0]);
@@ -590,7 +608,12 @@ export function formatMarkdownTable(
     return s + ' '.repeat(diff);
   };
 
-  const headerLine = '| ' + headers.map((h, i) => pad(h, colWidths[i], alignments[i] || 'left')).join(' | ') + ' |';
+  const escapeCell = (cell: string) => {
+    const { safe, restore } = protectTableMarkup(cell);
+    return restore(safe.replace(/\|/g, '\\|'));
+  };
+
+  const headerLine = '| ' + headers.map((h, i) => escapeCell(pad(h, colWidths[i], alignments[i] || 'left'))).join(' | ') + ' |';
 
   const delimiterLine =
     '| ' +
@@ -609,7 +632,7 @@ export function formatMarkdownTable(
     (row) =>
       '| ' +
       headers
-        .map((_, i) => pad(row[i] || '', colWidths[i], alignments[i] || 'left'))
+        .map((_, i) => escapeCell(pad(row[i] || '', colWidths[i], alignments[i] || 'left')))
         .join(' | ') +
       ' |'
   );

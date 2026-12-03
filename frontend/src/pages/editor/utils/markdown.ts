@@ -1,4 +1,6 @@
 import {buildCodeBlockHtml} from "@/pages/editor/hooks/useCodeBlock.ts"
+import katex from 'katex';
+import { readMathBlock, splitMathSegments } from './math.ts';
 
 const EMOJI_MAP: Record<string, string> = {
     tent: "⛺",
@@ -99,9 +101,19 @@ const parseInline = (raw: string, ctx: ParseContext, store?: InlineStore): strin
     if (!raw) return ""
     const st: InlineStore = store ?? {escapes: [], codeSpans: [], htmlPlaceholders: []}
     const {escapes, codeSpans, htmlPlaceholders} = st
+    const stashHtml = (html: string): string => {
+        const idx = htmlPlaceholders.length
+        htmlPlaceholders.push(html)
+        return `\u0000HTML${idx}\u0000`
+    }
+    const protectedRaw = splitMathSegments(raw).map(segment =>
+        segment.type === 'text'
+            ? segment.value
+            : stashHtml(`<span class="md-math" data-math-source="${escapeHtml(segment.value)}" data-math-display="${segment.displayMode}">${katex.renderToString(segment.value, { displayMode: segment.displayMode, throwOnError: false, trust: false })}</span>`)
+    ).join('')
 
     // 1. Handle escaped characters (\*, \_, \`, \\, \#, etc.)
-    let text = raw.replace(/\\([\\`*_{}[\]<>()#+-.!|~^=])/g, (_m, ch: string) => {
+    let text = protectedRaw.replace(/\\([\\`*_{}[\]<>()#+-.!|~^=$])/g, (_m, ch: string) => {
         const idx = escapes.length
         escapes.push(escapeHtml(ch))
         return `\u0000ESC${idx}\u0000`
@@ -132,12 +144,6 @@ const parseInline = (raw: string, ctx: ParseContext, store?: InlineStore): strin
     })
 
     // 3. Protect angle-bracket autolinks <https://...> and <email@domain.com>
-    const stashHtml = (html: string): string => {
-        const idx = htmlPlaceholders.length
-        htmlPlaceholders.push(html)
-        return `\u0000HTML${idx}\u0000`
-    }
-
     text = text.replace(/<(https?:\/\/[^>\s]+)>/g, (_m, url: string) => {
         const safeUrl = escapeHtml(url)
         return stashHtml(
@@ -293,7 +299,9 @@ const parseInline = (raw: string, ctx: ParseContext, store?: InlineStore): strin
     while (htmlPattern.test(text)) {
         text = text.replace(htmlPattern, (_m, idx: string) => htmlPlaceholders[Number(idx)] ?? "")
     }
+    // eslint-disable-next-line no-control-regex
     text = text.replace(/\u0000CODE(\d+)\u0000/g, (_m, idx: string) => codeSpans[Number(idx)] ?? "")
+    // eslint-disable-next-line no-control-regex
     text = text.replace(/\u0000ESC(\d+)\u0000/g, (_m, idx: string) => escapes[Number(idx)] ?? "")
 
     return text
@@ -303,6 +311,7 @@ const splitTableCells = (row: string): string[] => {
     // Protect escaped pipes \|
     const safe = row.trim().replace(/\\\|/g, "\u0000PIPE\u0000")
     const stripped = safe.replace(/^\|/, "").replace(/\|$/, "")
+    // eslint-disable-next-line no-control-regex
     return stripped.split("|").map((c) => c.trim().replace(/\u0000PIPE\u0000/g, "|"))
 }
 
@@ -451,6 +460,13 @@ const parseBlocks = (markdown: string, ctx: ParseContext): string => {
             }
             if (i < lines.length) i++ // consume closing fence
             out.push(buildCodeBlockHtml(codeLines.join("\n"), lang))
+            continue
+        }
+
+        const mathBlock = readMathBlock(lines, i)
+        if (mathBlock) {
+            out.push(`<div class="md-math my-4 overflow-x-auto" data-math-source="${escapeHtml(mathBlock.value)}" data-math-display="true">${katex.renderToString(mathBlock.value, { displayMode: true, throwOnError: false, trust: false })}</div>`)
+            i = mathBlock.endLine + 1
             continue
         }
 
@@ -756,6 +772,12 @@ const serializeInlineNode = (node: Node): string => {
         return `![${alt}]()`
     }
 
+    if (el.hasAttribute('data-math-source')) {
+        const expression = el.getAttribute('data-math-source') ?? ''
+        const delimiter = el.getAttribute('data-math-display') === 'true' ? '$$' : '$'
+        return `${delimiter}${expression}${delimiter}`
+    }
+
     if (el.classList.contains("md-syntax")) {
         return ""
     }
@@ -820,6 +842,10 @@ const serializeBlockNode = (node: Node, listIndent = ""): string => {
     }
     const el = node as HTMLElement
     const tag = el.tagName.toLowerCase()
+
+    if (el.hasAttribute('data-math-source')) {
+        return `$$\n${el.getAttribute('data-math-source') ?? ''}\n$$`
+    }
 
     if (el.getAttribute("data-image-placeholder") === "true") {
         const alt = el.getAttribute("data-alt") ?? "image"

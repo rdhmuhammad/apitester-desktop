@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { parseMarkdownTable, formatMarkdownTable } from './markdownUtils.ts';
+import { FormattedInlineText, type FormattedInlineTextProps } from './FormattedInlineText.tsx';
 import { Plus, Trash2, AlignLeft, AlignCenter, AlignRight, Code2, CheckSquare } from 'lucide-react';
 
-interface TableWidgetProps {
+interface TableWidgetProps extends Omit<FormattedInlineTextProps, 'text'> {
   markdownTable: string[];
   onChange?: (newTableMarkdown: string) => void;
   onInteract?: () => void;
@@ -18,6 +19,12 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
   onEditSyntax,
   onSelectSyntax,
   isReadOnly = false,
+  files,
+  currentFile,
+  onWikiLinkClick,
+  onWikiLinkHover,
+  onWikiLinkLeave,
+  onTagClick,
 }) => {
   const parsed = parseMarkdownTable(markdownTable);
 
@@ -26,7 +33,8 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
   const [alignments, setAlignments] = useState<Array<'left' | 'center' | 'right'>>(
     parsed.alignments
   );
-  const [, setEditingCell] = useState<{ r: number; c: number } | null>(null);
+  const [editingCell, setEditingCell] = useState<{ r: number; c: number } | null>(null);
+  const inlineProps = { files, currentFile, onWikiLinkClick, onWikiLinkHover, onWikiLinkLeave, onTagClick };
 
   if (!parsed.isValid) {
     return (
@@ -136,15 +144,19 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    {isReadOnly ? (
-                      <span className="flex-1">{h}</span>
-                    ) : (
+                    {!isReadOnly && editingCell?.r === -1 && editingCell.c === cIdx ? (
                       <input
+                        autoFocus
                         type="text"
                         value={h}
                         onChange={(e) => handleHeaderChange(cIdx, e.target.value)}
+                        onBlur={() => setEditingCell(null)}
                         className="bg-transparent text-foreground font-semibold focus:outline-none focus:bg-muted/70 px-1 py-0.5 rounded w-full"
                       />
+                    ) : (
+                      <div className="flex-1 min-w-0 px-1 py-0.5" onClick={() => !isReadOnly && setEditingCell({ r: -1, c: cIdx })}>
+                        <FormattedInlineText text={h} {...inlineProps} />
+                      </div>
                     )}
 
                     {!isReadOnly && (
@@ -213,10 +225,9 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
                         : 'text-left'
                     }`}
                   >
-                    {isReadOnly ? (
-                      <span className="text-foreground/90">{cellVal || '\u00A0'}</span>
-                    ) : (
+                    {!isReadOnly && editingCell?.r === rIdx && editingCell.c === cIdx ? (
                       <input
+                        autoFocus
                         type="text"
                         value={cellVal}
                         onChange={(e) => handleCellChange(rIdx, cIdx, e.target.value)}
@@ -224,6 +235,10 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
                         onBlur={() => setEditingCell(null)}
                         className="bg-transparent text-foreground/90 focus:text-foreground focus:outline-none focus:bg-muted/70 px-1.5 py-0.5 rounded w-full"
                       />
+                    ) : (
+                      <div className="min-h-6 px-1.5 py-0.5 text-foreground/90" onClick={() => !isReadOnly && setEditingCell({ r: rIdx, c: cIdx })}>
+                        <FormattedInlineText text={cellVal || '\u00A0'} {...inlineProps} />
+                      </div>
                     )}
                   </td>
                 );

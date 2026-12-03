@@ -1,7 +1,7 @@
 {
   "name": "apitester",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "author": "Ridho Muhammad",
   "main": "dist-electron/main.js",
   "pnpm": {
@@ -53,6 +53,7 @@
     "clsx": "^2.1.1",
     "crypto-js": "^4.2.0",
     "immer": "^11.1.8",
+    "katex": "^0.19.1",
     "lucide-react": "^0.533.0",
     "next-themes": "^0.4.6",
     "react": "^19.1.0",

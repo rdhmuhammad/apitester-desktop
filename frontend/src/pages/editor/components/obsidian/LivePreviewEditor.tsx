@@ -32,6 +32,8 @@ import { CodeBlockWidget } from './CodeBlockWidget.tsx';
 import { TransclusionEmbed } from './TransclusionEmbed.tsx';
 import { ImageWidget } from './ImageWidget.tsx';
 import { FormattedInlineText } from './FormattedInlineText.tsx';
+import { MathExpression } from './MathExpression.tsx';
+import { readMathBlock } from '@/pages/editor/utils/math.ts';
 import { parseWikiLinkInner } from './linkResolver.ts';
 import {
   AutocompletePopover,
@@ -1159,7 +1161,30 @@ export const LivePreviewEditor = forwardRef<
           continue;
         }
 
-        // 2. Check for Pipe Table: | Col | Col |
+        // 2. Display math: $$ ... $$
+        const mathBlock = readMathBlock(lines, i);
+        if (mathBlock) {
+          const startLineIdx = i;
+          const endLineIdx = mathBlock.endLine;
+          if (
+            (activeLineIndex !== null && activeLineIndex >= startLineIdx && activeLineIndex <= endLineIdx) ||
+            isBlockOverlappingSelection(startLineIdx, endLineIdx)
+          ) {
+            for (let li = startLineIdx; li <= endLineIdx; li++) {
+              renderedElements.push(renderRawEditableLine(li));
+            }
+          } else {
+            renderedElements.push(
+              <div key={`math-${startLineIdx}`} {...getLineInteractionProps(startLineIdx)} className="cursor-pointer">
+                <MathExpression value={mathBlock.value} displayMode />
+              </div>
+            );
+          }
+          i = endLineIdx + 1;
+          continue;
+        }
+
+        // 3. Check for Pipe Table: | Col | Col |
         if (line.trim().startsWith('|') && line.includes('|')) {
           const tableLines: string[] = [];
           const startLineIdx = i;
@@ -1203,6 +1228,12 @@ export const LivePreviewEditor = forwardRef<
               >
                 <TableWidget
                   markdownTable={tableLines}
+                  files={files}
+                  currentFile={file}
+                  onWikiLinkClick={onNavigateFile}
+                  onWikiLinkHover={onHoverWikiLink}
+                  onWikiLinkLeave={onLeaveWikiLink}
+                  onTagClick={onTagClick}
                   onInteract={() => {
                     pendingCursorRange.current = null;
                     setSelectedLineRange(null);

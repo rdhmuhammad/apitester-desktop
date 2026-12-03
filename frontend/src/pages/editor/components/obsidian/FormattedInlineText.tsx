@@ -2,6 +2,9 @@ import React from 'react';
 import type { FileItem } from './types.ts';
 import { parseFrontmatter } from './markdownUtils.ts';
 import { parseWikiLinkInner, resolveLinkTarget } from './linkResolver.ts';
+import { MathExpression } from './MathExpression.tsx';
+import { toast } from 'sonner';
+import { splitMathSegments } from '@/pages/editor/utils/math.ts';
 
 const CODE_STYLE_PROPERTIES = {
   'background-color': 'backgroundColor',
@@ -9,13 +12,6 @@ const CODE_STYLE_PROPERTIES = {
   padding: 'padding',
   'border-radius': 'borderRadius',
 } as const;
-
-const MATH_ARROWS: Record<string, string> = {
-  '$\\rightarrow$': '→',
-  '$\\leftarrow$': '←',
-  '$\\uparrow$': '↑',
-  '$\\downarrow$': '↓',
-};
 
 const parseCodeStyle = (rawStyle: string): React.CSSProperties => {
   const style: React.CSSProperties = {};
@@ -41,7 +37,7 @@ const parseHtmlCodeTag = (text: string) => {
   return { content: match[3], style: parseCodeStyle(match[1] ?? match[2] ?? '') };
 };
 
-interface FormattedInlineTextProps {
+export interface FormattedInlineTextProps {
   text: string;
   files: FileItem[];
   currentFile: FileItem;
@@ -69,9 +65,10 @@ export const FormattedInlineText: React.FC<FormattedInlineTextProps> = ({
   // 4. Italic *text* or _text_
   // 5. Code `text`
   // 6. Strikethrough ~~text~~
-  // 7. Math arrows $\rightarrow$, $\leftarrow$, $\uparrow$, $\downarrow$
-  // 8. Tags #tag
-  const tokenRegex = /(<code(?:\s+style=(?:"[^"]*"|'[^']*'))?\s*>.*?<\/code>|\$\\(?:right|left|up|down)arrow\$|\[\[.*?\]\]|\{\{.*?\}\}|\*\*.*?\*\*|\*.*?\*|`.*?`|~~.*?~~|(?:^|\s)#[a-zA-Z0-9_\-/]+)/gi;
+  // 7. Standard links [label](target)
+  // 8. Math $...$ and $$...$$
+  // 9. Tags #tag
+  const tokenRegex = /(<code(?:\s+style=(?:"[^"]*"|'[^']*'))?\s*>.*?<\/code>|`[^`]*`|(?<!\\)\$\$[^$]+\$\$|(?<!\\)\$(?:\\.|[^$\\\n])+\$|\[\[.*?\]\]|(?<!!)\[[^\]]+\]\([^)]+\)|\{\{.*?\}\}|\*\*.*?\*\*|\*.*?\*|~~.*?~~|(?:^|\s)#[a-zA-Z0-9_\-/]+)/gi;
 
   const parts = text.split(tokenRegex);
 
@@ -89,9 +86,11 @@ export const FormattedInlineText: React.FC<FormattedInlineTextProps> = ({
           );
         }
 
-        const mathArrow = MATH_ARROWS[part];
-        if (mathArrow) {
-          return <span key={i} aria-label="arrow">{mathArrow}</span>;
+        if (part.startsWith('$') && part.endsWith('$')) {
+          const [math] = splitMathSegments(part);
+          if (math?.type === 'math') {
+            return <MathExpression key={i} value={math.value} displayMode={math.displayMode} />;
+          }
         }
 
         // 1. Wiki-link [[...]]
@@ -119,6 +118,99 @@ export const FormattedInlineText: React.FC<FormattedInlineTextProps> = ({
               title={exists ? `Internal link to: ${target}` : `Note "${target}" does not exist (click to create)`}
             >
               {label}
+            </span>
+          );
+        }
+
+        const markdownLink = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        if (markdownLink) {
+          const label = markdownLink[1];
+          const target = markdownLink[2].trim();
+          const base = `file:///${currentFile.path.replace(/\\/g, '/')}`;
+          let filePath = '';
+          try {
+            const fileUrl = new URL(target, base);
+            if (fileUrl.protocol === 'file:') {
+              filePath = decodeURIComponent(fileUrl.pathname).replace(/^\/(?=[a-z]:\/)/i, '');
+            }
+          } catch {
+            // Keep the label visible even when the destination is malformed.
+          }
+          const linkedFile =
+            files.find((candidate) => candidate.path.replace(/\\/g, '/').toLowerCase() === filePath.toLowerCase()) ??
+            resolveLinkTarget(files, target);
+          const labelNode = (
+            <FormattedInlineText
+              text={label}
+              files={files}
+              currentFile={currentFile}
+              onWikiLinkClick={onWikiLinkClick}
+              onWikiLinkHover={onWikiLinkHover}
+              onWikiLinkLeave={onWikiLinkLeave}
+              onTagClick={onTagClick}
+            />
+          );
+          if (linkedFile) {
+            return (
+              <a
+                key={i}
+                href={target}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onWikiLinkClick(linkedFile.id);
+                }}
+                onMouseEnter={(event) => onWikiLinkHover(linkedFile.id, event)}
+                onMouseLeave={onWikiLinkLeave}
+                className="text-purple-700 dark:text-purple-300 underline underline-offset-2"
+                title={target}
+              >
+                {labelNode}
+              </a>
+            );
+          }
+          if (filePath && typeof window !== 'undefined' && window.electronAPI?.openExternal) {
+            return (
+              <a
+                key={i}
+                href={target}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  void window.electronAPI
+                    .openExternal(filePath)
+                    .then((error) => {
+                      if (error) toast.error(error);
+                    })
+                    .catch((error: unknown) => {
+                      toast.error(error instanceof Error ? error.message : 'Could not open link');
+                    });
+                }}
+                className="text-purple-700 dark:text-purple-300 underline underline-offset-2"
+                title={target}
+              >
+                {labelNode}
+              </a>
+            );
+          }
+          if (/^(https?:|mailto:|\/|\.{0,2}\/)/i.test(target)) {
+            return (
+              <a
+                key={i}
+                href={target}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => event.stopPropagation()}
+                className="text-purple-700 dark:text-purple-300 underline underline-offset-2"
+                title={target}
+              >
+                {labelNode}
+              </a>
+            );
+          }
+          return (
+            <span key={i} title={target} className="underline decoration-dotted">
+              {labelNode}
             </span>
           );
         }
@@ -154,7 +246,15 @@ export const FormattedInlineText: React.FC<FormattedInlineTextProps> = ({
         if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
           return (
             <strong key={i} className="font-bold text-foreground">
-              {part.slice(2, -2)}
+              <FormattedInlineText
+                text={part.slice(2, -2)}
+                files={files}
+                currentFile={currentFile}
+                onWikiLinkClick={onWikiLinkClick}
+                onWikiLinkHover={onWikiLinkHover}
+                onWikiLinkLeave={onWikiLinkLeave}
+                onTagClick={onTagClick}
+              />
             </strong>
           );
         }
