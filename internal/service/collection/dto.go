@@ -1,6 +1,7 @@
 package collection
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -98,13 +99,33 @@ type ResponseCookie struct {
 }
 
 type Request struct {
-	FunIden     string       `json:"funIden"`
-	Method      string       `json:"method"`
-	Auth        *ReqAuth     `json:"auth,omitempty"`
-	Header      []Header     `json:"header"`
-	Body        *RequestBody `json:"body,omitempty"`
-	URL         RequestURL   `json:"url"`
-	Description string       `json:"description,omitempty"`
+	FunIden     string           `json:"funIden"`
+	// An absent type keeps legacy HTTP requests compatible with existing collections.
+	Type        string           `json:"type,omitempty"`
+	Method      string           `json:"method,omitempty"`
+	Auth        *ReqAuth         `json:"auth,omitempty"`
+	Header      []Header         `json:"header"`
+	Body        *RequestBody     `json:"body,omitempty"`
+	URL         RequestURL       `json:"url"`
+	Messages    []SocketMessage  `json:"messages,omitempty"`
+	Listeners   []SocketListener `json:"listeners,omitempty"`
+	Description string           `json:"description,omitempty"`
+}
+
+type SocketMessage struct {
+	ID      string            `json:"id,omitempty"`
+	Name    string            `json:"name"`
+	Format  string            `json:"format,omitempty"`
+	Payload string            `json:"payload,omitempty"`
+	Event   string            `json:"event,omitempty"`
+	Args    []json.RawMessage `json:"args,omitempty"`
+	Ack     bool              `json:"ack,omitempty"`
+}
+
+type SocketListener struct {
+	ID      string `json:"id,omitempty"`
+	Event   string `json:"event"`
+	Enabled bool   `json:"enabled"`
 }
 
 type Header struct {

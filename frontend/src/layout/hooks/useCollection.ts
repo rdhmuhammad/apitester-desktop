@@ -216,12 +216,12 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
     })
 
     const createRequestMutation = useMutation({
-        mutationFn: (data: {collectionId?: string; name?: string; parentId?: string}) => {
+        mutationFn: (data: {collectionId?: string; name?: string; parentId?: string; type?: "websocket" | "socketio"}) => {
             const targetId = data.collectionId ?? collectionId
             if (!targetId) {
                 throw new Error("No collection selected")
             }
-            return CollectionServices.createRequest(targetId, {name: data.name, parentId: data.parentId})
+            return CollectionServices.createRequest(targetId, {name: data.name, parentId: data.parentId, type: data.type})
         },
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: ["collection", "tree"]})

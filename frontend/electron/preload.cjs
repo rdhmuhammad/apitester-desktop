@@ -33,4 +33,13 @@ contextBridge.exposeInMainWorld("electronAPI", {
         ipcRenderer.on("update-state", listener)
         return () => ipcRenderer.removeListener("update-state", listener)
     },
+    connectSocketSession: (config) => ipcRenderer.invoke("socket-session-connect", config),
+    disconnectSocketSession: (key) => ipcRenderer.invoke("socket-session-disconnect", key),
+    updateSocketListeners: (key, enabled) => ipcRenderer.invoke("socket-session-listeners", key, enabled),
+    sendSocketMessage: (key, message) => ipcRenderer.invoke("socket-session-send", key, message),
+    onSocketSessionEvent: (callback) => {
+        const listener = (_event, value) => callback(value)
+        ipcRenderer.on("socket-session-event", listener)
+        return () => ipcRenderer.removeListener("socket-session-event", listener)
+    },
 })

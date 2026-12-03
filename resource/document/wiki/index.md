@@ -44,8 +44,8 @@ This index lists the maintained knowledge pages for the API Tester codebase. Rep
 
 - [[decisions/index]] - Technical decisions recorded for the codebase.
 - [[decisions/go-runtime-electron-ipc-and-grpc-migration]] - Proposed design, blockers, priorities, per-phase goals, and timeline for Electron-spawned Go child process, gRPC IPC, Extism scripts, and Go request runtime.
-- [[decisions/desktop-production-build]] - Windows packaging pipeline with in-place upgrades, optional data purge, and shared runtime backend-port configuration.
-- [[decisions/github-release-updates]] - Version-tag releases with empty notes, direct GitHub update checks, verified installer download, and Windows upgrade flow.
+- [[decisions/desktop-production-build]] - Windows packaging, in-place upgrades, optional data purge, and environment-based backend port selection for development and production.
+- [[decisions/github-release-updates]] - Version-tag releases with maintained notes, direct GitHub update checks, verified installer download, and Windows upgrade flow.
 - [[decisions/self-signed-windows-release-signing]] - Temporary self-signed PFX preparation, configured GitHub secrets, draft-safe release verification, and remaining owner checklist.
 - [[decisions/file-backed-restrequest-editing]] - Filesystem-backed request editing with serialized direct writes and no current version check.
 - [[decisions/collection-history-for-restrequest-mutations]] - `collection_history` audit records preserving old and new content hashes for successful mutations.
@@ -55,6 +55,7 @@ This index lists the maintained knowledge pages for the API Tester codebase. Rep
 - [[decisions/playwright-cumulative-test-caching]] - Cumulative test scenario caching pipeline to prevent RAM exhaustion during testing and retain comprehensive reports.
 - [[decisions/project-folder-discovery-and-collection-hierarchy]] - GoLand-style project switcher, folder discovery, standalone project selection, scoped collection manager, and disk file deletion.
 - [[decisions/documentation-management-and-markdown-editor]] - Filesystem documentation discovery and a cursor-stable live Markdown editor with debounced UTF-16 socket synchronization.
+- [[decisions/websocket-and-socketio-collection-requests]] - Mixed HTTP and socket collections, shared request header controls, tabular socket headers and listeners, and live transcripts.
 
 ## Concepts
 

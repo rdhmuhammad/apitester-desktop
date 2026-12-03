@@ -1,5 +1,5 @@
 import axios from "@/config/axios.ts"
-import type {ItemUrl, ReqAuth, Request, RequestBody, RequestURL} from "@/pages/editor/types/api.ts"
+import type {ItemUrl, ReqAuth, Request, RequestBody, RequestURL, SocketMessage, SocketListener} from "@/pages/editor/types/api.ts"
 import type {Response} from "@/types/response.ts"
 import {socketRestRequest} from "@/pages/editor/services/mainSocket.ts"
 
@@ -18,6 +18,7 @@ export interface ExampleResponse {
 export interface RestRequestResponse {
     id: string
     name: string
+    type?: "websocket" | "socketio"
     method: string
     url: RequestURL
     headers: ItemUrl[]
@@ -27,6 +28,8 @@ export interface RestRequestResponse {
     preScript?: string
     script: string
     responses?: ExampleResponse[]
+    messages?: SocketMessage[]
+    listeners?: SocketListener[]
     version: string
 }
 
@@ -119,9 +122,10 @@ export const RequestConfigServices = {
         })
         return String(response.data.data)
     },
-    create: async (collectionId: string): Promise<RestRequestResponse> => {
+    create: async (collectionId: string, data?: {name?: string; parentId?: string; type?: "websocket" | "socketio"}): Promise<RestRequestResponse> => {
         const response = await axios.post<Response<RestRequestResponse>>(
-            `/restrequest/create-request/${collectionId}`
+            `/restrequest/create-request/${collectionId}`,
+            data,
         )
         return response.data.data
     },
@@ -129,6 +133,14 @@ export const RequestConfigServices = {
     get: async (collectionId: string, requestId: string): Promise<RestRequestResponse> => {
         const response = await axios.get<Response<RestRequestResponse>>(
             `/restrequest/${collectionId}/${requestId}`
+        )
+        return response.data.data
+    },
+
+    updateSocket: async (collectionId: string, requestId: string, data: {url: RequestURL; headers: ItemUrl[]; messages: SocketMessage[]; listeners?: SocketListener[]}): Promise<RestRequestResponse> => {
+        const response = await axios.put<Response<RestRequestResponse>>(
+            `/restrequest/socket/${collectionId}/${requestId}`,
+            data,
         )
         return response.data.data
     },

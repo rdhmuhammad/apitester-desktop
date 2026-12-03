@@ -1,5 +1,5 @@
 import {type ReactNode, useCallback, useEffect, useRef, useState} from "react";
-import {FileCode2, FilePlus2, Folder, FolderGit2, FolderPlus, LoaderCircle, Pencil, Search} from "lucide-react";
+import {FileCode2, FilePlus2, Folder, FolderGit2, FolderPlus, LoaderCircle, Pencil, Search, Wifi} from "lucide-react";
 import TestScenarioSidebar from "@/layout/components/sidebar/TestScenarioSidebar.tsx";
 import DocumentationSidebar from "@/layout/components/sidebar/DocumentationSidebar.tsx";
 import DragNode, {type DropPosition} from "@/layout/components/sidebar/DragNode.tsx";
@@ -197,7 +197,7 @@ const SidebarLayout: React.FC = () => {
     const [contextMenu, setContextMenu] = useState<{x: number; y: number; node: RequestTree} | null>(null)
     const [renamingId, setRenamingId] = useState<string | null>(null)
     const [renameValue, setRenameValue] = useState("")
-    const [creatingItem, setCreatingItem] = useState<{parentId: string; kind: "REQ" | "FOLD"} | null>(null)
+    const [creatingItem, setCreatingItem] = useState<{parentId: string; kind: "REQ" | "WS" | "IO" | "FOLD"} | null>(null)
     const [createValue, setCreateValue] = useState("")
     const createInputRef = useRef<HTMLInputElement | null>(null)
     const isSubmittingCreateRef = useRef(false)
@@ -496,14 +496,14 @@ const SidebarLayout: React.FC = () => {
         }
     }
 
-    const handleStartCreate = (parentId: string, kind: "REQ" | "FOLD") => {
+    const handleStartCreate = (parentId: string, kind: "REQ" | "WS" | "IO" | "FOLD") => {
         setContextMenu(null)
         setRenamingId(null)
         if (parentId) {
             setExpandedFolders((prev) => ({...prev, [parentId]: true}))
         }
         setCreatingItem({parentId, kind})
-        setCreateValue(kind === "REQ" ? "New Request" : "New Folder")
+        setCreateValue(kind === "REQ" ? "New Request" : kind === "WS" ? "New WebSocket" : kind === "IO" ? "New Socket.IO" : "New Folder")
     }
 
     const handleCreateSubmit = async () => {
@@ -516,18 +516,21 @@ const SidebarLayout: React.FC = () => {
 
         isSubmittingCreateRef.current = true
         try {
-            if (current.kind === "REQ") {
+            if (current.kind !== "FOLD") {
+                const protocol = current.kind === "WS" ? "websocket" : current.kind === "IO" ? "socketio" : undefined
                 const created = await createRequestMutation.mutateAsync({
                     collectionId: activeCollection.id,
                     name: trimmed,
                     parentId: current.parentId,
+                    type: protocol,
                 })
                 dispatch(
                     openEditorTab({
                         id: created.id,
                         label: created.name || trimmed,
-                        method: (created.method || "GET") as ColtReqMethod,
+                        method: protocol === "websocket" ? "WS" : protocol === "socketio" ? "IO" : (created.method || "GET") as ColtReqMethod,
                         type: "request",
+                        protocol,
                     }),
                 )
             } else {
@@ -554,6 +557,8 @@ const SidebarLayout: React.FC = () => {
             >
                 {creatingItem.kind === "FOLD" ? (
                     <Folder className="h-4 w-4 text-indigo-500 shrink-0"/>
+                ) : creatingItem.kind === "WS" || creatingItem.kind === "IO" ? (
+                    <Wifi className="h-4 w-4 text-indigo-500 shrink-0"/>
                 ) : (
                     <FileCode2 className="h-4 w-4 text-emerald-500 shrink-0"/>
                 )}
@@ -638,8 +643,9 @@ const SidebarLayout: React.FC = () => {
         dispatch(openEditorTab({
             id: node.id,
             label: node.name,
-            method: (node.method ?? 'GET') as ColtReqMethod,
+            method: node.type === "websocket" ? "WS" : node.type === "socketio" ? "IO" : (node.method ?? 'GET') as ColtReqMethod,
             type: 'request',
+            protocol: node.type,
         }))
     }
 
@@ -713,7 +719,9 @@ const SidebarLayout: React.FC = () => {
                                         }
                                         {draggedNode.category === 'REQ' && (
                                             <span
-                                                className={`text-xs font-semibold shrink-0 ${methodColorClass[draggedNode?.method ?? "GET"]}`}>{draggedNode?.method ?? "GET"}</span>
+                                                className={`text-xs font-semibold shrink-0 ${methodColorClass[draggedNode.type === "websocket" ? "WS" : draggedNode.type === "socketio" ? "IO" : draggedNode.method ?? "GET"]}`}>
+                                                {draggedNode.type === "websocket" ? "WS" : draggedNode.type === "socketio" ? "IO" : draggedNode.method ?? "GET"}
+                                            </span>
                                         )}
                                         <span className="truncate text-sm text-foreground">{draggedNode.name}</span>
                                     </div>
@@ -754,6 +762,14 @@ const SidebarLayout: React.FC = () => {
                             >
                                 <FilePlus2 className="h-3.5 w-3.5 text-muted-foreground"/>
                                 <span>New request</span>
+                            </button>
+                            <button type="button" onClick={() => handleStartCreate(contextMenu.node.id, "WS")}
+                                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground">
+                                <Wifi className="h-3.5 w-3.5 text-indigo-600"/><span>New WebSocket</span>
+                            </button>
+                            <button type="button" onClick={() => handleStartCreate(contextMenu.node.id, "IO")}
+                                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground">
+                                <Wifi className="h-3.5 w-3.5 text-violet-600"/><span>New Socket.IO</span>
                             </button>
                             <button
                                 type="button"

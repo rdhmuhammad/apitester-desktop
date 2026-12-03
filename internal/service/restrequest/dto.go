@@ -10,6 +10,7 @@ import (
 type CreateRequestPayload struct {
 	Name     string `json:"name"`
 	ParentID string `json:"parentId"`
+	Type     string `json:"type,omitempty"`
 }
 
 type CreateFolderPayload struct {
@@ -56,6 +57,7 @@ func NewCollectionFolderItem(name string) collectionService.CollectionItem {
 type RequestResponse struct {
 	ID        string                                 `json:"id"`
 	Name      string                                 `json:"name"`
+	Type      string                                 `json:"type,omitempty"`
 	Method    string                                 `json:"method"`
 	URL       collectionService.RequestURL           `json:"url"`
 	Headers   []collectionService.Header             `json:"headers"`
@@ -65,7 +67,16 @@ type RequestResponse struct {
 	PreScript string                                 `json:"preScript,omitempty"`
 	Script    string                                 `json:"script"`
 	Responses []collectionService.CollectionResponse `json:"responses,omitempty"`
+	Messages  []collectionService.SocketMessage      `json:"messages,omitempty"`
+	Listeners []collectionService.SocketListener     `json:"listeners,omitempty"`
 	Version   string                                 `json:"version"`
+}
+
+type UpdateSocketRequestPayload struct {
+	URL       collectionService.RequestURL       `json:"url"`
+	Headers   []collectionService.Header         `json:"headers"`
+	Messages  []collectionService.SocketMessage  `json:"messages"`
+	Listeners []collectionService.SocketListener `json:"listeners,omitempty"`
 }
 
 type UpdateTreeItem struct {

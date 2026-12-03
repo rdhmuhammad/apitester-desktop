@@ -2,7 +2,7 @@
 
 **Summary**: Production build and packaging workflow for Apitester Desktop, including in-place upgrades, optional user-data removal, and a user-selected backend port shared by the service and Electron frontend.
 **Sources**: `cmd/windows/main.go`, `frontend/package.json`, `frontend/electron/main.ts`, `frontend/electron/preload.cjs`, `frontend/src/config/backend.ts`, `deployment/desktop/setup.iss`
-**Last updated**: 2026-11-07
+**Last updated**: 2026-12-03
 
 ---
 
@@ -82,6 +82,10 @@ $version = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).version
   - On uninstall: stops and deletes `Apitester-backend` via `sc.exe`, and prompts to purge `{commonappdata}\Apitester`.
 
 ---
+
+## Development backend port
+
+Electron development reads `APP_PORT` from the repository's `.env.stag`. A missing or invalid development port stops Electron startup with an error. Packaged Electron reads `APP_PORT` from the installed `.env.prod` and defaults to `8999` when the configuration is unavailable or invalid.
 
 ## Unified Build Automation Script
 

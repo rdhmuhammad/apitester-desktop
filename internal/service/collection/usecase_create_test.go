@@ -102,6 +102,24 @@ func TestPrepareCreate_OnlySetIDIfEmpty(t *testing.T) {
 	}
 }
 
+func TestPrepareCreateKeepsSocketURLAndHandshakeHeaders(t *testing.T) {
+	docs := DocsContent{
+		Item: []CollectionItem{{ID: "socket", Request: &Request{
+			Type:     "socketio",
+			URL:      RequestURL{Raw: "{{chatUrl}}", Host: []string{"{{chatUrl}}"}},
+			Header:   []Header{{Key: "X-Chat", Value: "{{chatToken}}"}},
+			Messages: []SocketMessage{{Name: "Hello", Event: "message", Args: []json.RawMessage{json.RawMessage(`{"text":"hi"}`)}}},
+		}}},
+		Auth:     &CollectionAuth{Type: "bearer", Bearer: []Property{{Key: "token", Value: "collection-token"}}},
+		Variable: []CollectionVar{{Key: "baseUrl", Value: "https://api.example.com"}},
+	}
+	docs.PrepareCreate()
+	request := docs.Item[0].Request
+	if request.URL.Raw != "{{chatUrl}}" || request.URL.Host[0] != "{{chatUrl}}" || len(request.Header) != 1 || request.Header[0].Key != "X-Chat" || request.Auth != nil || len(request.Messages) != 1 {
+		t.Fatalf("socket request changed during collection import: %+v", request)
+	}
+}
+
 func TestCreateDeleteAndSelectCollection(t *testing.T) {
 	t.Setenv("LOG_LEVEL", "disabled")
 	tempDir := t.TempDir()

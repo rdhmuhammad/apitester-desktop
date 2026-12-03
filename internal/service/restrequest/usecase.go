@@ -170,6 +170,31 @@ func (u *Usecase) UpdateHeaders(ctx context.Context, collectionID, requestID str
 	})
 }
 
+func (u *Usecase) UpdateSocketRequest(ctx context.Context, collectionID, requestID string, req UpdateSocketRequestPayload) (RequestResponse, error) {
+	return u.update(ctx, updateReq{
+		CollectionID: collectionID,
+		RequestID:    requestID,
+		Operation:    "update_socket_request",
+		Field:        "request",
+		NewValue:     req,
+		AllowSocket:  true,
+		Validate: func(item *collectionService.CollectionItem) error {
+			if item.Request.Type != "websocket" && item.Request.Type != "socketio" {
+				return localerror.InvalidData("Request is not a WebSocket or Socket.IO request")
+			}
+			return nil
+		},
+		Apply: func(item *collectionService.CollectionItem) any {
+			old := *item.Request
+			item.Request.URL = req.URL
+			item.Request.Header = req.Headers
+			item.Request.Messages = req.Messages
+			item.Request.Listeners = req.Listeners
+			return old
+		},
+	})
+}
+
 func (u *Usecase) UpdateAuth(ctx context.Context, collectionID, requestID string, req UpdateAuthRequest) (RequestResponse, error) {
 	auth := buildReqAuth(req)
 
@@ -209,6 +234,7 @@ func (u *Usecase) UpdateName(ctx context.Context, collectionID, requestID string
 		Operation:    "update_name",
 		Field:        "name",
 		NewValue:     req.Name,
+		AllowSocket:  true,
 		Apply: func(item *collectionService.CollectionItem) any {
 			old := item.Name
 			item.Name = req.Name
@@ -422,6 +448,7 @@ type updateReq struct {
 	Field        string
 	NewValue     any
 	Remove       bool
+	AllowSocket  bool
 	Validate     func(*collectionService.CollectionItem) error
 	Apply        func(*collectionService.CollectionItem) any
 }
@@ -447,6 +474,9 @@ func (u *Usecase) update(ctx context.Context, req updateReq) (RequestResponse, e
 		item = findRequest(docs.Item, req.RequestID)
 		if item == nil || item.Request == nil {
 			return RequestResponse{}, localerror.InvalidData("Request not found")
+		}
+		if item.Request.Type != "" && !req.AllowSocket {
+			return RequestResponse{}, localerror.InvalidData("HTTP editor cannot update a socket request")
 		}
 		if req.Validate != nil {
 			if err := req.Validate(item); err != nil {
@@ -477,7 +507,9 @@ func (u *Usecase) update(ctx context.Context, req updateReq) (RequestResponse, e
 		return RequestResponse{}, u.ErrHandler.ErrorReturn(err)
 	}
 
-	item.Request.URL.OnlyEndpoint()
+	if item.Request.Type == "" {
+		item.Request.URL.OnlyEndpoint()
+	}
 	res := u.requestResponse(updated, item)
 
 	return res, nil
@@ -567,6 +599,15 @@ func appendNewRequestToDocs(docs *collectionService.DocsContent, opts ...CreateR
 		opt = opts[0]
 	}
 	item := NewCollectionRequestItem(opt.Name)
+	switch opt.Type {
+	case "":
+	case "websocket", "socketio":
+		item.Request.Type = opt.Type
+		item.Request.Body = nil
+		item.Request.Auth = nil
+	default:
+		return collectionService.CollectionItem{}, localerror.InvalidData("Unsupported request type")
+	}
 	nextItems, ok := insertItemIntoParent(docs.Item, opt.ParentID, item)
 	if !ok {
 		return collectionService.CollectionItem{}, localerror.InvalidData("Target folder not found")
@@ -636,13 +677,15 @@ func findRequest(items []collectionService.CollectionItem, id string, auth ...*c
 				if !skipAuth {
 					resolveAuth(items[i].Request, auth[0])
 				}
-				items[i].Request.URL.OnlyEndpoint()
+				if items[i].Request.Type == "" {
+					items[i].Request.URL.OnlyEndpoint()
+				}
 				if items[i].Response != nil {
 					for j, _ := range items[i].Response {
 						if !skipAuth {
 							resolveAuth(items[i].Response[j].OriginalRequest, auth[0])
 						}
-						if items[i].Response[j].OriginalRequest != nil {
+						if items[i].Response[j].OriginalRequest != nil && items[i].Response[j].OriginalRequest.Type == "" {
 							items[i].Response[j].OriginalRequest.URL.OnlyEndpoint()
 						}
 					}
@@ -659,7 +702,7 @@ func findRequest(items []collectionService.CollectionItem, id string, auth ...*c
 }
 
 func resolveAuth(request *collectionService.Request, collectionAuth *collectionService.CollectionAuth) {
-	if request == nil {
+	if request == nil || request.Type != "" {
 		return
 	}
 
@@ -760,6 +803,7 @@ func (u *Usecase) requestResponse(content []byte, item *collectionService.Collec
 	return RequestResponse{
 		ID:        item.ID,
 		Name:      item.Name,
+		Type:      item.Request.Type,
 		Method:    item.Request.Method,
 		URL:       item.Request.URL,
 		Headers:   item.Request.Header,
@@ -769,6 +813,8 @@ func (u *Usecase) requestResponse(content []byte, item *collectionService.Collec
 		PreScript: preScript,
 		Script:    script,
 		Responses: item.Response,
+		Messages:  item.Request.Messages,
+		Listeners: item.Request.Listeners,
 		Version:   u.Version(content),
 	}
 }

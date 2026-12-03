@@ -13,5 +13,5 @@
     "declaration": false,
     "sourceMap": true
   },
-  "include": ["main.ts", "updater.ts", "release.ts"]
+  "include": ["main.ts", "socketSessions.ts", "updater.ts", "release.ts"]
 }

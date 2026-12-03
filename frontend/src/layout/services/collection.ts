@@ -32,6 +32,7 @@ export interface RequestTree {
     item?: RequestTree[]
     isActive: boolean
     method?: string
+    type?: "websocket" | "socketio"
     category: "REQ" | "FOLD"
 }
 
@@ -250,9 +251,9 @@ export const CollectionServices = {
 
     createRequest: async (
         collectionId: string,
-        data?: {name?: string; parentId?: string},
-    ): Promise<{id: string; name: string; method: string; version: string}> => {
-        const response = await axios.post<Response<{id: string; name: string; method: string; version: string}>>(
+        data?: {name?: string; parentId?: string; type?: "websocket" | "socketio"},
+    ): Promise<{id: string; name: string; type?: "websocket" | "socketio"; method: string; version: string}> => {
+        const response = await axios.post<Response<{id: string; name: string; type?: "websocket" | "socketio"; method: string; version: string}>>(
             `/restrequest/create-request/${collectionId}`,
             data ?? {},
         )

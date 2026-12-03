@@ -1,6 +1,7 @@
 // Component imports
 import RequestConfigTabs from "@/pages/editor/components/RequestConfig";
 import ResponseView from "@/pages/editor/components/RequestConfig/ResponseView.tsx";
+import SocketRequestEditor from "@/pages/editor/components/SocketRequestEditor.tsx";
 import WelcomeEditor from "@/pages/editor/components/WelcomeEditor.tsx";
 import TestScenarioEditor from "@/pages/editor/components/TestScenarioEditor.tsx";
 import DocumentEditor from "@/pages/editor/components/DocumentEditor.tsx";
@@ -16,7 +17,7 @@ import {
 // React & Utils Imports
 import {useCallback, useEffect, useRef, useState} from "react";
 import {cn} from "@/lib/utils.ts";
-import {BookOpen, FileCode2, FileText, Pin, Plus, XIcon} from "lucide-react";
+import {BookOpen, FileCode2, FileText, Pin, Plus, Wifi, XIcon} from "lucide-react";
 
 
 // Store Imports
@@ -45,8 +46,9 @@ import {
 } from "@/pages/editor/services/documentation.ts";
 import {useQueryClient} from "@tanstack/react-query";
 import CustomToast from "@/components/common/toast";
+import {socketSessionKey, socketSessions} from "@/pages/editor/services/socketSessionStore.ts";
 
-const methodStyle: Record<ColtReqMethod | 'TEST' | 'DOC', string> = {
+const methodStyle: Record<EditorTab['method'], string> = {
     GET: "bg-emerald-100 text-emerald-700",
     POST: "bg-amber-100 text-amber-700",
     PUT: "bg-blue-100 text-blue-700",
@@ -54,6 +56,8 @@ const methodStyle: Record<ColtReqMethod | 'TEST' | 'DOC', string> = {
     DELETE: "bg-rose-100 text-rose-700",
     TEST: "bg-indigo-100 text-indigo-700",
     DOC: "bg-sky-100 text-sky-700",
+    WS: "bg-indigo-100 text-indigo-700",
+    IO: "bg-violet-100 text-violet-700",
 };
 
 const contextMenuItemClass = "flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50";
@@ -68,6 +72,11 @@ const Editor: React.FC = () => {
 
 
     const activeTab = allTabs.find(t => t.id === effectiveActiveTabId)
+    const socketTabs = allTabs.filter(tab => tab.type === "request" && tab.protocol)
+
+    useEffect(() => {
+        socketSessions.closeMissing(new Set(allTabs.filter(tab => tab.type === "request" && tab.protocol).map(tab => socketSessionKey(collectionId ?? "", tab.id))))
+    }, [allTabs, collectionId])
    
     const [editingTabId, setEditingTabId] = useState<string | null>(null)
     const [editValue, setEditValue] = useState('')
@@ -116,18 +125,19 @@ const Editor: React.FC = () => {
         }
     }, [contextMenu])
 
-    const handleCreateRequest = useCallback(async () => {
+    const handleCreateRequest = useCallback(async (protocol?: "websocket" | "socketio") => {
         if (!collectionId || isCreatingRequest) return
 
         setIsCreatingRequest(true)
         try {
-            const request = await RequestConfigServices.create(collectionId)
+            const request = await RequestConfigServices.create(collectionId, protocol ? {type: protocol} : undefined)
             queryClient.setQueryData(requestConfigQueryKey(collectionId, request.id), request)
             dispatch(openEditorTab({
                 id: request.id,
-                label: request.name || 'New Request',
-                method: (request.method || 'GET') as ColtReqMethod,
+                label: request.name || (protocol === "websocket" ? "New WebSocket" : protocol === "socketio" ? "New Socket.IO" : "New Request"),
+                method: protocol === "websocket" ? "WS" : protocol === "socketio" ? "IO" : (request.method || 'GET') as ColtReqMethod,
                 type: 'request',
+                protocol,
             }))
             await queryClient.invalidateQueries({queryKey: ["collection", "tree", collectionId]})
             CustomToast.success("Request created")
@@ -324,6 +334,12 @@ const Editor: React.FC = () => {
                                         <FileCode2 className="mr-2 h-4 w-4 text-emerald-600"/>
                                         {isCreatingRequest ? 'Creating Request...' : 'New Request'}
                                     </DropdownMenuItem>
+                                    <DropdownMenuItem disabled={!collectionId || isCreatingRequest} onClick={() => void handleCreateRequest("websocket")}>
+                                        <Wifi className="mr-2 h-4 w-4 text-indigo-600"/>New WebSocket
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem disabled={!collectionId || isCreatingRequest} onClick={() => void handleCreateRequest("socketio")}>
+                                        <Wifi className="mr-2 h-4 w-4 text-violet-600"/>New Socket.IO
+                                    </DropdownMenuItem>
                                     <DropdownMenuItem >
                                         <FileText className="mr-2 h-4 w-4 text-indigo-600"/>
                                         Create Test Suite
@@ -411,6 +427,9 @@ const Editor: React.FC = () => {
             )}
 
             <div className="mx-auto flex h-full w-full max-w-[1500px] flex-col px-4 pb-4 pt-[160px]">
+                {socketTabs.map(tab => <div key={tab.id} className={cn('rounded-b-2xl rounded-tr-2xl border border-t-0 border-border bg-card', activeTab?.id !== tab.id && 'hidden')}>
+                    <SocketRequestEditor collectionId={collectionId ?? ""} requestId={tab.id} protocol={tab.protocol!} active={activeTab?.id === tab.id}/>
+                </div>)}
                 {!activeTab ? (
                     <div
                         className={cn('rounded-2xl border border-t-0 border-border',
@@ -418,7 +437,7 @@ const Editor: React.FC = () => {
                         }>
                         <WelcomeEditor/>
                     </div>
-                ) : activeTab.type === 'test' ? (
+                ) : activeTab.protocol ? null : activeTab.type === 'test' ? (
                     <div
                         className={cn('rounded-2xl border border-t-0 border-border',
                             ' bg-card shadow-[0_24px_60px_-42px_rgba(15,23,42,0.45)] dark:shadow-none')

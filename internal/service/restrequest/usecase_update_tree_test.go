@@ -1,10 +1,12 @@
 package restrequest
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/rdhmuhammad/apitester/internal/domain"
@@ -43,6 +45,92 @@ func setupUpdateTreeTestUsecase(t *testing.T, docs collectionService.DocsContent
 	}
 
 	return usecase, collection.ID, collectionPath
+}
+
+func TestMixedCollectionSurvivesSocketEditAndReorder(t *testing.T) {
+	ws := collectionService.Request{
+		Type:     "websocket",
+		URL:      collectionService.RequestURL{Raw: "wss://echo.example/ws"},
+		Header:   []collectionService.Header{{Key: "X-Trace", Value: "{{trace}}"}},
+		Messages: []collectionService.SocketMessage{{Name: "Greeting", Format: "text", Payload: "Hello"}, {Name: "JSON", Format: "json", Payload: `{"hello":true}`}},
+	}
+	sio := collectionService.Request{
+		Type:      "socketio",
+		URL:       collectionService.RequestURL{Raw: "{{chatUrl}}", Host: []string{"{{chatUrl}}"}},
+		Header:    []collectionService.Header{{Key: "Authorization", Value: "Bearer {{chatToken}}"}},
+		Messages:  []collectionService.SocketMessage{{Name: "Send greeting", Event: "message", Args: []json.RawMessage{json.RawMessage(`{"text":"Hello"}`), json.RawMessage(`42`)}, Ack: true}},
+		Listeners: []collectionService.SocketListener{{Event: "message", Enabled: true}, {Event: "typing", Enabled: false}},
+	}
+	docs := collectionService.DocsContent{Item: []collectionService.CollectionItem{{
+		ID: "folder", Name: "Chat", Item: []collectionService.CollectionItem{
+			{ID: "http", Name: "Health", Request: &collectionService.Request{Method: "GET", URL: collectionService.RequestURL{Raw: "https://example.com/health"}}},
+			{ID: "ws", Name: "Echo", Request: &ws},
+			{ID: "sio", Name: "User", Request: &sio},
+		},
+	}}}
+	usecase, collectionID, path := setupUpdateTreeTestUsecase(t, docs)
+	ctx := context.Background()
+
+	read, err := usecase.Get(ctx, collectionID, "sio")
+	if err != nil || read.Type != "socketio" || read.URL.Raw != sio.URL.Raw || !sameJSON(t, read.Messages, sio.Messages) || !reflect.DeepEqual(read.Listeners, sio.Listeners) || read.Auth != nil {
+		t.Fatalf("Get socket request = %+v, %v", read, err)
+	}
+
+	sio.Messages[0].Ack = false
+	sio.Messages[0].Args = append(sio.Messages[0].Args, json.RawMessage(`true`))
+	sio.Listeners[1].Enabled = true
+	updated, err := usecase.UpdateSocketRequest(ctx, collectionID, "sio", UpdateSocketRequestPayload{
+		URL: sio.URL, Headers: sio.Header, Messages: sio.Messages, Listeners: sio.Listeners,
+	})
+	if err != nil || updated.Type != "socketio" || !sameJSON(t, updated.Messages, sio.Messages) {
+		t.Fatalf("UpdateSocketRequest = %+v, %v", updated, err)
+	}
+	if _, err := usecase.UpdateMethod(ctx, collectionID, "ws", UpdateMethodRequest{Method: "POST"}); err == nil {
+		t.Fatal("HTTP update unexpectedly accepted WebSocket request")
+	}
+	if _, err := usecase.RenameItem(ctx, collectionID, "http", UpdateNameRequest{Name: "Health check"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := usecase.UpdateTree(ctx, collectionID, []UpdateTreeItem{{ID: "folder", Item: []UpdateTreeItem{{ID: "sio"}, {ID: "http"}, {ID: "ws"}}}}); err != nil {
+		t.Fatal(err)
+	}
+
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved collectionService.DocsContent
+	if err := json.Unmarshal(content, &saved); err != nil {
+		t.Fatal(err)
+	}
+	items := saved.Item[0].Item
+	if len(items) != 3 || items[0].ID != "sio" || items[1].ID != "http" || items[2].ID != "ws" || items[1].Name != "Health check" || items[1].Request.Type != "" {
+		t.Fatalf("mixed tree changed unexpectedly: %+v", items)
+	}
+	if !sameJSON(t, items[0].Request, sio) || !sameJSON(t, items[2].Request, ws) {
+		t.Fatalf("socket request fields changed during save: socketio=%+v websocket=%+v", items[0].Request, items[2].Request)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(content, &raw); err != nil {
+		t.Fatal(err)
+	}
+	children := raw["item"].([]any)[0].(map[string]any)["item"].([]any)
+	if _, typed := children[1].(map[string]any)["request"].(map[string]any)["type"]; typed {
+		t.Fatal("legacy HTTP request acquired a type field")
+	}
+}
+
+func sameJSON(t *testing.T, got, want any) bool {
+	t.Helper()
+	gotJSON, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantJSON, err := json.Marshal(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bytes.Equal(gotJSON, wantJSON)
 }
 
 func TestUpdateTree_ReorderAndPreserveFields(t *testing.T) {

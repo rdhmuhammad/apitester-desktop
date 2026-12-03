@@ -180,7 +180,9 @@ const DragNode: React.FC<{
                 className={cn('flex flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-sidebar-accent', isActive && 'bg-indigo-100 dark:bg-indigo-950/60')}
             >
                 <FileCode2 className="h-4 w-4 text-slate-400 shrink-0"/>
-                <span className={`w-12 text-xs font-semibold shrink-0 ${methodColorClass[node.method ?? "GET"]}`}>{node.method ?? "GET"}</span>
+                <span className={`w-12 text-xs font-semibold shrink-0 ${methodColorClass[node.type === "websocket" ? "WS" : node.type === "socketio" ? "IO" : node.method ?? "GET"]}`}>
+                    {node.type === "websocket" ? "WS" : node.type === "socketio" ? "IO" : node.method ?? "GET"}
+                </span>
                 {renderNameOrInput("whitespace-nowrap text-sidebar-foreground")}
             </button>
             {onDelete && (

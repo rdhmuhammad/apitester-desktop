@@ -20,6 +20,7 @@ type Usecase interface {
 	CreateFolder(ctx context.Context, collectionID string, req service.CreateFolderPayload) (service.FolderResponse, error)
 	RenameItem(ctx context.Context, collectionID, itemID string, req service.UpdateNameRequest) (service.FolderResponse, error)
 	Get(ctx context.Context, collectionID, requestID string) (service.RequestResponse, error)
+	UpdateSocketRequest(ctx context.Context, collectionID, requestID string, req service.UpdateSocketRequestPayload) (service.RequestResponse, error)
 	Delete(ctx context.Context, collectionID, requestID string) (service.RequestResponse, error)
 	UpdateTree(ctx context.Context, collectionID string, req []service.UpdateTreeItem) (service.UpdateTreeResponse, error)
 }
@@ -68,6 +69,16 @@ func (ctrl Controller) Get(c *gin.Context) {
 	ctrl.respond(c, payload.NewSuccessResponse(res, "Request retrieved"), err)
 }
 
+func (ctrl Controller) UpdateSocketRequest(c *gin.Context) {
+	var req service.UpdateSocketRequestPayload
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, payload.DefaultErrorInvalidDataWithMessage(err.Error()))
+		return
+	}
+	res, err := ctrl.usecase.UpdateSocketRequest(c.Request.Context(), c.Param("collectionId"), c.Param("requestId"), req)
+	ctrl.respond(c, payload.NewSuccessResponse(res, "Socket request updated"), err)
+}
+
 func (ctrl Controller) Delete(c *gin.Context) {
 	res, err := ctrl.usecase.Delete(c.Request.Context(), c.Param("collectionId"), c.Param("requestId"))
 	ctrl.respond(c, payload.NewSuccessResponse(res, "Request deleted"), err)
@@ -92,6 +103,7 @@ func (ctrl Controller) Route(rg *gin.RouterGroup) {
 	restRequest.POST("/create-folder", ctrl.CreateFolder)
 	restRequest.PUT("/rename/:collectionId/:itemId", ctrl.RenameItem)
 	restRequest.GET("/:collectionId/:requestId", ctrl.Get)
+	restRequest.PUT("/socket/:collectionId/:requestId", ctrl.UpdateSocketRequest)
 	restRequest.GET("/request/:requestId", ctrl.Get)
 	restRequest.DELETE("/:collectionId/:requestId", ctrl.Delete)
 	restRequest.DELETE("/request/:requestId", ctrl.Delete)

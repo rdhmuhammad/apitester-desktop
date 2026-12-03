@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef, useState} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {cn} from "@/lib/utils.ts";
 import {isTestTab} from "@/lib/tabUtils.ts";
 
@@ -8,12 +8,12 @@ import {
     Select,
     SelectContent,
     SelectItem,
-    SelectSeparator,
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select.tsx";
-import {LoaderCircle, Plus, Send, X} from "lucide-react";
+import {LoaderCircle, Send, X} from "lucide-react";
 import DeleteRequestDialog from "./DeleteRequestDialog.tsx";
+import BaseUrlSelector from "./BaseUrlSelector.tsx";
 import {useAppDispatch, useAppSelector} from "@/app/store/hooks.ts";
 import {
     selectEditorActiveTab,
@@ -26,7 +26,6 @@ import type {ColtReqMethod} from "@/pages/editor/types/editor.ts";
 import {useCollection} from "@/layout/hooks/useCollection.ts";
 import {useRequestConfig} from "@/pages/editor/hooks/useRequestConfig.ts";
 import {useRequestSender} from "@/layout/hooks/useSendRequest.ts";
-import {useEnvResolve} from "@/layout/hooks/useEnvResolve.ts";
 import {useDebouncedCallback} from "use-debounce";
 import {useQueryClient} from "@tanstack/react-query";
 import {CollectionServices, type RequestTree} from "@/layout/services/collection.ts";
@@ -65,23 +64,9 @@ const RequestHeader: React.FC = () => {
     const editorTabs = useAppSelector(selectEditorTabs)
     const {
         activeCollection,
-        variables,
-        createVariableMutation,
-        selectBaseUrlMutation,
         refetchTree,
     } = useCollection()
 
-    // Base URL options — all BASE_URL category variables' values
-    const baseUrlOptions = useMemo(() =>
-        Array.from(new Set(
-            variables
-                .filter(v => v.category === "BASE_URL")
-                .map(v => v.value)
-                .filter(Boolean)
-        )), [variables])
-
-    // Selected base URL comes from the variable with isSelected === true
-    const {selectedBaseUrl} = useEnvResolve()
     const queryClient = useQueryClient()
 
     const {
@@ -142,8 +127,9 @@ const RequestHeader: React.FC = () => {
                                 ...tab,
                                 id: nextTab.id,
                                 label: nextTab.name,
-                                method: (nextTab.method || "GET") as ColtReqMethod,
+                                method: nextTab.type === "websocket" ? "WS" : nextTab.type === "socketio" ? "IO" : (nextTab.method || "GET") as ColtReqMethod,
                                 type: "request",
+                                protocol: nextTab.type,
                             } as EditorTab
                         })
 
@@ -182,36 +168,6 @@ const RequestHeader: React.FC = () => {
     const [isHoveringButton, setIsHoveringButton] = useState(false)
     const abortControllerRef = useRef<AbortController | null>(null)
 
-    // Base URL add UI state
-    const [newBaseUrl, setNewBaseUrl] = useState("")
-    const [selectOpen, setSelectOpen] = useState(false)
-    const [isAddingBaseUrl, setIsAddingBaseUrl] = useState(false)
-    const [isAddingLoading, setIsAddingLoading] = useState(false)
-    const newBaseUrlInputRef = useRef<HTMLInputElement>(null)
-
-    const isUpdatingSelectedBaseUrl = selectBaseUrlMutation.isPending
-
-    // Focus input when "Add New" is clicked
-    useEffect(() => {
-        if (isAddingBaseUrl) {
-            const timer = setTimeout(() => {
-                newBaseUrlInputRef.current?.focus()
-            }, 50)
-            return () => clearTimeout(timer)
-        }
-    }, [isAddingBaseUrl])
-
-    // Persist base URL selection to backend
-    const handleSelectBaseUrl = async (value: string) => {
-        const targetVar = variables.find(v => v.category === "BASE_URL" && v.value === value)
-        if (!targetVar) return
-        await selectBaseUrlMutation.mutateAsync({
-            id: targetVar.id,
-            key: targetVar.key,
-            value: targetVar.value,
-        })
-    }
-
     // Debounced endpoint update — syncs user input to backend
     const debounceChangeEndpoint = useDebouncedCallback((value: string) => {
         const nextUrl = {...(request?.url ?? {raw: "", host: [], path: [], query: []}), raw: value}
@@ -240,37 +196,6 @@ const RequestHeader: React.FC = () => {
         abortControllerRef.current?.abort()
         abortControllerRef.current = null
         setIsSending(false)
-    }
-
-    // Add a new base URL variable
-    const getNextBaseUrlKey = (): string => {
-        const existingKeys = new Set(variables.map(v => v.key.toLowerCase()))
-        if (!existingKeys.has("base_url")) return "base_url"
-        let index = 1
-        while (existingKeys.has(`base_url_${index}`)) index++
-        return `base_url_${index}`
-    }
-
-    const handleAddBaseUrl = async () => {
-        const trimmed = newBaseUrl.trim()
-        if (!trimmed || !collectionData?.version) return
-        setIsAddingLoading(true)
-        try {
-            await createVariableMutation.mutateAsync({
-                baseVersion: collectionData.version,
-                key: getNextBaseUrlKey(),
-                value: trimmed,
-            })
-            setNewBaseUrl("")
-            setIsAddingBaseUrl(false)
-            setSelectOpen(false)
-            // Select the newly added URL
-            await handleSelectBaseUrl(trimmed)
-        } catch {
-            // Error handled by createVariableMutation onError
-        } finally {
-            setIsAddingLoading(false)
-        }
     }
 
     // Ctrl+Enter shortcut
@@ -308,99 +233,7 @@ const RequestHeader: React.FC = () => {
                 </SelectContent>
             </Select>
             <div className="flex w-full items-center rounded-md border border-input bg-transparent shadow-xs">
-                <Select
-                    open={selectOpen}
-                    onOpenChange={(open) => {
-                        setSelectOpen(open)
-                        if (!open) {
-                            setIsAddingBaseUrl(false)
-                            setNewBaseUrl("")
-                        }
-                    }}
-                    value={selectedBaseUrl}
-                    disabled={!collectionData || isUpdatingSelectedBaseUrl}
-                    onValueChange={handleSelectBaseUrl}
-                >
-                    <SelectTrigger
-                        className="w-[240px] rounded-none border-0 border-r border-input shadow-none focus-visible:ring-0">
-                        {isUpdatingSelectedBaseUrl ? (
-                            <div className="flex items-center gap-2">
-                                <LoaderCircle className="h-3.5 w-3.5 animate-spin text-muted-foreground"/>
-                                <span className="truncate">{selectedBaseUrl || "Updating..."}</span>
-                            </div>
-                        ) : (
-                            <SelectValue placeholder="Select Base URL"/>
-                        )}
-                    </SelectTrigger>
-                    <SelectContent>
-                        {baseUrlOptions.length === 0 ? (
-                            <div className="px-2 py-2 text-xs text-muted-foreground text-center">
-                                No base URL configured
-                            </div>
-                        ) : (
-                            baseUrlOptions.map((baseUrl) => (
-                                <SelectItem key={baseUrl} value={baseUrl}>
-                                    {baseUrl}
-                                </SelectItem>
-                            ))
-                        )}
-                        <SelectSeparator/>
-                        <div
-                            className="p-1"
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            {!isAddingBaseUrl ? (
-                                <button
-                                    type="button"
-                                    onClick={() => setIsAddingBaseUrl(true)}
-                                    className="flex w-full items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-all duration-200 cursor-pointer"
-                                >
-                                    <Plus className="h-4 w-4"/>
-                                    <span>Add New</span>
-                                </button>
-                            ) : (
-                                <div className="flex w-full items-center gap-1.5 animate-in fade-in-0 duration-200">
-                                    <Input
-                                        ref={newBaseUrlInputRef}
-                                        value={newBaseUrl}
-                                        disabled={isAddingLoading}
-                                        onChange={(e) => setNewBaseUrl(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            e.stopPropagation()
-                                            if (e.key === "Enter") {
-                                                e.preventDefault()
-                                                void handleAddBaseUrl()
-                                            } else if (e.key === "Escape") {
-                                                e.preventDefault()
-                                                setIsAddingBaseUrl(false)
-                                                setNewBaseUrl("")
-                                            }
-                                        }}
-                                        className="flex-[4] basis-4/5 min-w-0 h-8 text-xs shadow-none focus-visible:ring-1"
-                                        placeholder="https://api.example.com"
-                                        aria-label="New Base URL"
-                                    />
-                                    <Button
-                                        type="button"
-                                        variant="default"
-                                        size="sm"
-                                        disabled={isAddingLoading || !newBaseUrl.trim()}
-                                        onClick={() => void handleAddBaseUrl()}
-                                        className="flex-[1] basis-1/5 min-w-0 h-8 p-0 flex items-center justify-center shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white"
-                                        title="Add Base URL"
-                                    >
-                                        {isAddingLoading ? (
-                                            <LoaderCircle className="h-3.5 w-3.5 animate-spin"/>
-                                        ) : (
-                                            <Plus className="h-4 w-4"/>
-                                        )}
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-                    </SelectContent>
-                </Select>
+                <BaseUrlSelector/>
                 <Input
                     value={editedEndpoint}
                     disabled={!collectionData || !request}

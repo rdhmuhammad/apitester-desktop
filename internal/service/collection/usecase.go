@@ -831,6 +831,9 @@ func rearrangeRequest(items []CollectionItem, collAuth *CollectionAuth) []Collec
 }
 
 func setBearerAuthorization(request *Request, auth *CollectionAuth) {
+	if request != nil && request.Type != "" {
+		return
+	}
 	if auth == nil || !strings.EqualFold(strings.TrimSpace(auth.Type), "bearer") {
 		return
 	}
@@ -891,7 +894,7 @@ func updateItemRequestHosts(items []CollectionItem, newHost string) []Collection
 }
 
 func updateRequestHostAndRaw(req *Request, newHost string) {
-	if req == nil {
+	if req == nil || req.Type != "" {
 		return
 	}
 

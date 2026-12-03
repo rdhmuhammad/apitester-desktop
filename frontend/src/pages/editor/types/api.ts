@@ -68,12 +68,31 @@ export interface ReqAuth {
 
 export interface Request {
   funIden?: string;
+  type?: "websocket" | "socketio";
   method: string;
   auth?: ReqAuth;
   header: ItemUrl[];
   body?: RequestBody;
   url: RequestURL;
+  messages?: SocketMessage[];
+  listeners?: SocketListener[];
   description?: string;
+}
+
+export interface SocketMessage {
+  id?: string;
+  name: string;
+  format?: "text" | "json";
+  payload?: string;
+  event?: string;
+  args?: unknown[];
+  ack?: boolean;
+}
+
+export interface SocketListener {
+  id?: string;
+  event: string;
+  enabled: boolean;
 }
 
 export interface RequestBody {

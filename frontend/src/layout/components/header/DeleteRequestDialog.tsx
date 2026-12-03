@@ -20,9 +20,11 @@ import CustomToast from "@/components/common/toast";
 
 interface DeleteRequestDialogProps {
     disabled?: boolean;
+    beforeDelete?: () => Promise<void>;
+    onDeleted?: () => void;
 }
 
-const DeleteRequestDialog: React.FC<DeleteRequestDialogProps> = ({ disabled }) => {
+const DeleteRequestDialog: React.FC<DeleteRequestDialogProps> = ({ disabled, beforeDelete, onDeleted }) => {
     const dispatch = useAppDispatch();
     const activeTabId = useAppSelector(selectEditorActiveTabId);
     const { activeCollection } = useCollection();
@@ -31,7 +33,9 @@ const DeleteRequestDialog: React.FC<DeleteRequestDialogProps> = ({ disabled }) =
     const handleDeleteRequest = async () => {
         if (!request || !activeTabId) return;
         try {
+            await beforeDelete?.();
             await deleteRequest();
+            onDeleted?.();
             dispatch(removeEditorTab(activeTabId));
         } catch (error) {
             CustomToast.error(error instanceof Error ? error.message : String(error));

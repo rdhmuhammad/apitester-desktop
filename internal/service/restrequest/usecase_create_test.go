@@ -107,3 +107,45 @@ func TestCreateRequestAppendsEmptyRequestAtTopLevel(t *testing.T) {
 		t.Fatalf("history = %#v, want one create_request entry", history)
 	}
 }
+
+func TestCreateTypedSocketRequestsAndUntypedHTTP(t *testing.T) {
+	usecase, collectionID, path := setupUpdateTreeTestUsecase(t, collectionService.DocsContent{
+		Item: []collectionService.CollectionItem{{ID: "folder", Name: "Sockets", Item: []collectionService.CollectionItem{}}},
+	})
+	ctx := context.Background()
+	for _, requestType := range []string{"", "websocket", "socketio"} {
+		created, err := usecase.CreateRequest(ctx, collectionID, CreateRequestPayload{Name: "New request", ParentID: "folder", Type: requestType})
+		if err != nil || created.Type != requestType {
+			t.Fatalf("CreateRequest(%q) = %+v, %v", requestType, created, err)
+		}
+		if requestType != "" && (created.Body != nil || created.Auth != nil) {
+			t.Fatalf("socket request has HTTP defaults: %+v", created)
+		}
+	}
+	if _, err := usecase.CreateRequest(ctx, collectionID, CreateRequestPayload{Type: "unknown"}); err == nil {
+		t.Fatal("unsupported request type was accepted")
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(content, &raw); err != nil {
+		t.Fatal(err)
+	}
+	children := raw["item"].([]any)[0].(map[string]any)["item"].([]any)
+	if len(children) != 3 {
+		t.Fatalf("created %d requests, want 3", len(children))
+	}
+	for i, want := range []string{"", "websocket", "socketio"} {
+		request := children[i].(map[string]any)["request"].(map[string]any)
+		if got, _ := request["type"].(string); got != want {
+			t.Fatalf("request %d type = %q, want %q", i, got, want)
+		}
+		if want == "" {
+			if _, exists := request["type"]; exists {
+				t.Fatal("new HTTP request acquired a type field")
+			}
+		}
+	}
+}

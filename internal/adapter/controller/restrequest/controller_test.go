@@ -20,10 +20,15 @@ type createRequestUsecaseStub struct {
 	deleteRequestCalled bool
 	updateTreeCalled    bool
 	updateTreeReq       []service.UpdateTreeItem
+	createReq           service.CreateRequestPayload
+	socketReq           service.UpdateSocketRequestPayload
 }
 
-func (stub *createRequestUsecaseStub) CreateRequest(_ context.Context, collectionID string, _ ...service.CreateRequestPayload) (service.RequestResponse, error) {
+func (stub *createRequestUsecaseStub) CreateRequest(_ context.Context, collectionID string, opts ...service.CreateRequestPayload) (service.RequestResponse, error) {
 	stub.collectionID = collectionID
+	if len(opts) > 0 {
+		stub.createReq = opts[0]
+	}
 	return service.RequestResponse{ID: "request-id"}, nil
 }
 
@@ -40,6 +45,13 @@ func (stub *createRequestUsecaseStub) RenameItem(_ context.Context, collectionID
 
 func (stub *createRequestUsecaseStub) Get(_ context.Context, _, _ string) (service.RequestResponse, error) {
 	return service.RequestResponse{}, nil
+}
+
+func (stub *createRequestUsecaseStub) UpdateSocketRequest(_ context.Context, collectionID, requestID string, req service.UpdateSocketRequestPayload) (service.RequestResponse, error) {
+	stub.collectionID = collectionID
+	stub.requestID = requestID
+	stub.socketReq = req
+	return service.RequestResponse{ID: requestID, Type: "websocket"}, nil
 }
 
 func (stub *createRequestUsecaseStub) Delete(_ context.Context, collectionID, requestID string) (service.RequestResponse, error) {
@@ -84,6 +96,29 @@ func TestCreateRequestRoute(t *testing.T) {
 	}
 	if response.Data.ID != "request-id" {
 		t.Fatalf("response request ID = %q, want %q", response.Data.ID, "request-id")
+	}
+}
+
+func TestSocketRequestRoutes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	stub := &createRequestUsecaseStub{}
+	router := gin.New()
+	Controller{usecase: stub, mapper: mapper.NewMapper()}.Route(router.Group(""))
+
+	create := httptest.NewRequest(http.MethodPost, "/restrequest/create-request/collection-id", bytes.NewBufferString(`{"name":"Chat","parentId":"folder","type":"socketio"}`))
+	create.Header.Set("Content-Type", "application/json")
+	created := httptest.NewRecorder()
+	router.ServeHTTP(created, create)
+	if created.Code != http.StatusOK || stub.createReq.Type != "socketio" || stub.createReq.ParentID != "folder" {
+		t.Fatalf("socket create route: status=%d payload=%+v", created.Code, stub.createReq)
+	}
+
+	update := httptest.NewRequest(http.MethodPut, "/restrequest/socket/collection-id/request-id", bytes.NewBufferString(`{"url":{"raw":"wss://example.com"},"headers":[{"key":"X-Token","value":"abc"}],"messages":[{"name":"Greeting","format":"text","payload":"hello"}]}`))
+	update.Header.Set("Content-Type", "application/json")
+	updated := httptest.NewRecorder()
+	router.ServeHTTP(updated, update)
+	if updated.Code != http.StatusOK || stub.requestID != "request-id" || stub.socketReq.URL.Raw != "wss://example.com" || len(stub.socketReq.Messages) != 1 || len(stub.socketReq.Headers) != 1 {
+		t.Fatalf("socket update route: status=%d payload=%+v", updated.Code, stub.socketReq)
 	}
 }
 
