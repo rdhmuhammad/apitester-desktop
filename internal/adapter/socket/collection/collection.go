@@ -25,18 +25,31 @@ func NewCollectionSocket(lg logger.Logger, dbBolt *bbolt.DB) *CollectionSocket {
 		logger:  lg,
 	}
 	uc.SetOnRefresh(s.NotifyRefresh)
+	service.SetOnListChange(s.NotifyListChange)
 	return s
 }
 
 const EventCollectionRefresh = "collection:refresh"
 
-func (s *CollectionSocket) NotifyRefresh(refresh bool) {
-	if s.space != nil {
-		payload := map[string]any{"refresh": refresh}
-		if err := s.space.Emit(EventCollectionRefresh, payload); err != nil && s.logger != nil {
-			s.logger.Error(err)
-		}
+func (s *CollectionSocket) emitRefresh(payload map[string]any) {
+	if s.space == nil {
+		return
 	}
+	if err := s.space.Emit(EventCollectionRefresh, payload); err != nil && s.logger != nil {
+		s.logger.Error(err)
+	}
+}
+
+func (s *CollectionSocket) NotifyRefresh(refresh bool) {
+	s.emitRefresh(map[string]any{"refresh": refresh})
+}
+
+func (s *CollectionSocket) NotifyListChange(ev service.ListChangeEvent) {
+	s.emitRefresh(map[string]any{
+		"refresh":          true,
+		"scope":            "list",
+		"selected_changed": ev.SelectedChanged,
+	})
 }
 
 func (s *CollectionSocket) HandleRefresh(_ *cio.NS, _ *socket.Socket, _ cio.MessagePayload) {
@@ -50,7 +63,9 @@ func (s *CollectionSocket) OnSpace(ns cio.NSInitiate) {
 }
 
 type CollectionRefreshPayload struct {
-	Refresh bool `json:"refresh"`
+	Refresh         bool   `json:"refresh"`
+	Scope           string `json:"scope,omitempty"`
+	SelectedChanged bool   `json:"selected_changed,omitempty"`
 }
 
 func (p *CollectionRefreshPayload) From(msg ...any) {
@@ -58,6 +73,12 @@ func (p *CollectionRefreshPayload) From(msg ...any) {
 		if m, ok := msg[0].(map[string]any); ok {
 			if r, ok := m["refresh"].(bool); ok {
 				p.Refresh = r
+			}
+			if s, ok := m["scope"].(string); ok {
+				p.Scope = s
+			}
+			if sc, ok := m["selected_changed"].(bool); ok {
+				p.SelectedChanged = sc
 			}
 		}
 	}

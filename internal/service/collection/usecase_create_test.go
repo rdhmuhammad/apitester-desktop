@@ -192,7 +192,7 @@ func TestCreateDeleteAndSelectCollection(t *testing.T) {
 	}
 
 	// ListCollections only returns collections of the selected project
-	listed, err := usecase.ListCollections(context.Background())
+	listed, err := usecase.ListCollections(context.Background(), false)
 	if err != nil {
 		t.Fatalf("ListCollections failed: %v", err)
 	}

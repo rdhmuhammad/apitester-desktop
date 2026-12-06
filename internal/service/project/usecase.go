@@ -16,6 +16,7 @@ import (
 	"github.com/rdhmuhammad/apitester/pkg/elog"
 	"github.com/rdhmuhammad/apitester/pkg/localerror"
 	"github.com/rdhmuhammad/apitester/pkg/logger"
+	"github.com/rdhmuhammad/apitester/pkg/watcher"
 	"go.etcd.io/bbolt"
 )
 
@@ -24,6 +25,7 @@ type Usecase struct {
 	projectRepo    db.RepositoryInterface[domain.Project]
 	collectionRepo db.RepositoryInterface[domain.Collection]
 	testSuiteRepo  db.RepositoryInterface[domain.TestSuite]
+	treeSync       *collectionService.TreeSync
 }
 
 func NewUsecase(lg logger.Logger, database *bbolt.DB) *Usecase {
@@ -45,6 +47,7 @@ func NewUsecase(lg logger.Logger, database *bbolt.DB) *Usecase {
 		projectRepo:    projectRepo,
 		collectionRepo: collectionRepo,
 		testSuiteRepo:  testSuiteRepo,
+		treeSync:       collectionService.NewTreeSync(lg, database),
 	}
 }
 
@@ -92,6 +95,11 @@ func (u *Usecase) SelectProject(ctx context.Context, id string) (ProjectResponse
 	}
 
 	project.IsSelected = true
+
+	if _, err := u.treeSync.Start(ctx); err != nil {
+		_ = u.errHandler.ErrorReturn(err)
+	}
+
 	return NewProjectResponse(*project), nil
 }
 
@@ -101,6 +109,8 @@ func (u *Usecase) UpdateProjectByID(ctx context.Context, id string, req UpdatePr
 		return ProjectResponse{}, err
 	}
 
+	oldPath := project.Path
+
 	if err := u.syncProjectCollections(ctx, project, req); err != nil {
 		return ProjectResponse{}, err
 	}
@@ -108,6 +118,12 @@ func (u *Usecase) UpdateProjectByID(ctx context.Context, id string, req UpdatePr
 	project.Update(req.Name, req.Path)
 	if err := u.projectRepo.Update(ctx, id, project); err != nil {
 		return ProjectResponse{}, u.errHandler.ErrorReturn(err)
+	}
+
+	if project.IsSelected && project.Path != oldPath {
+		if _, err := u.treeSync.Start(ctx); err != nil {
+			_ = u.errHandler.ErrorReturn(err)
+		}
 	}
 
 	return NewProjectResponse(*project), nil
@@ -119,12 +135,18 @@ func (u *Usecase) DeleteProject(ctx context.Context, id string) error {
 		return err
 	}
 
+	wasSelected := project.IsSelected
+
 	if err := u.deleteProjectCollections(ctx, project.ID); err != nil {
 		return u.errHandler.ErrorReturn(err)
 	}
 
 	if err := u.projectRepo.Delete(ctx, project.ID); err != nil {
 		return u.errHandler.ErrorReturn(err)
+	}
+
+	if wasSelected {
+		_ = u.treeSync.Stop(ctx)
 	}
 
 	return nil
@@ -272,6 +294,8 @@ func (u *Usecase) prepareDiscoveredCollection(ctx context.Context, projectID, fi
 	if err != nil {
 		return domain.Collection{}, false, err
 	}
+
+	watcher.DefaultTree(nil).Ignore(filePath)
 	if err := os.WriteFile(filePath, updatedContent, 0644); err != nil {
 		return domain.Collection{}, false, err
 	}

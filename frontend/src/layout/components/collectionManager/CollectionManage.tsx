@@ -4,7 +4,7 @@ import {Input} from "@/components/ui/input.tsx"
 import {FileCode2, Folder, FolderUp, LoaderCircle, Plus, RefreshCw, Save, Trash2} from "lucide-react"
 import {cn} from "@/lib/utils.ts"
 import {pickFolderPath} from "@/lib/pickFolderPath.ts"
-import type {Collection} from "@/layout/services/collection.ts"
+import {CollectionServices, type Collection} from "@/layout/services/collection.ts"
 import {useCollection} from "@/layout/hooks/useCollection.ts"
 import {useProject} from "@/layout/hooks/useProject.ts"
 import {useQueryClient} from "@tanstack/react-query"
@@ -56,7 +56,8 @@ const CollectionManage: React.FC<CollectionManageProps> = ({onOpenChange}) => {
     const handleRefresh = async () => {
         setLoading(true)
         try {
-            await refetchCollections()
+            const updated = await CollectionServices.listCollections(true)
+            queryClient.setQueryData<Collection[]>(collectionListQueryKey, updated)
         } catch (error) {
             CustomToast.error(error instanceof Error ? error.message : "Failed to refresh collections")
         } finally {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,6 +18,7 @@ import (
 	"github.com/rdhmuhammad/apitester/pkg/elog"
 	"github.com/rdhmuhammad/apitester/pkg/localerror"
 	"github.com/rdhmuhammad/apitester/pkg/logger"
+	"github.com/rdhmuhammad/apitester/pkg/watcher"
 	"github.com/rdhmuhammad/apitester/shared/base"
 	"go.etcd.io/bbolt"
 )
@@ -34,6 +34,7 @@ type Usecase struct {
 	*base.Port
 	projectRepo   db.RepositoryInterface[domain.Project]
 	testSuiteRepo db.RepositoryInterface[domain.TestSuite]
+	treeSync      *TreeSync
 	refreshMu     sync.RWMutex
 	onRefresh     RefreshListener
 }
@@ -63,6 +64,7 @@ func NewUsecase(
 		Port:          port,
 		projectRepo:   projectRepo,
 		testSuiteRepo: testSuiteRepo,
+		treeSync:      NewTreeSync(lg, database),
 	}
 
 	if u.Watcher != nil {
@@ -97,9 +99,9 @@ func (u *Usecase) NotifyChanges(data []byte) {
 	}
 }
 
-// ListCollections returns the collections of the currently selected project,
-// rescanning the project folder to discover newly added collections and clean up removed ones.
-func (u *Usecase) ListCollections(ctx context.Context) ([]domain.Collection, error) {
+// ListCollections returns the collections of the currently selected project.
+// When rescan is true, it reconciles the project folder before reading from the database.
+func (u *Usecase) ListCollections(ctx context.Context, rescan bool) ([]domain.Collection, error) {
 	project, err := u.selectedProject(ctx)
 	if err != nil {
 		return nil, u.ErrHandler.ErrorReturn(err)
@@ -108,8 +110,10 @@ func (u *Usecase) ListCollections(ctx context.Context) ([]domain.Collection, err
 		return []domain.Collection{}, nil
 	}
 
-	if err := u.rescanProjectCollections(ctx, project); err != nil {
-		return nil, u.ErrHandler.ErrorReturn(err)
+	if rescan {
+		if _, err := u.treeSync.rescanProjectCollections(ctx, project); err != nil {
+			return nil, u.ErrHandler.ErrorReturn(err)
+		}
 	}
 
 	all, err := u.CollectionRepo.List(ctx)
@@ -118,106 +122,6 @@ func (u *Usecase) ListCollections(ctx context.Context) ([]domain.Collection, err
 	}
 
 	return filterCollectionsByProject(all, project.ID), nil
-}
-
-func (u *Usecase) rescanProjectCollections(ctx context.Context, project *domain.Project) error {
-	if project == nil || strings.TrimSpace(project.Path) == "" {
-		return nil
-	}
-
-	info, err := os.Stat(project.Path)
-	if err != nil || !info.IsDir() {
-		return nil
-	}
-
-	all, err := u.CollectionRepo.List(ctx)
-	if err != nil {
-		return err
-	}
-
-	projectCols := filterCollectionsByProject(all, project.ID)
-	existingByPath := make(map[string]domain.Collection, len(projectCols))
-	for _, c := range projectCols {
-		existingByPath[normalizeCollectionPath(c.Path)] = c
-	}
-
-	foundPaths := make(map[string]bool)
-
-	err = filepath.WalkDir(project.Path, func(path string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return nil
-		}
-		if d.IsDir() {
-			if path != project.Path && shouldSkipDir(d.Name()) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if strings.HasPrefix(d.Name(), ".") || !strings.EqualFold(filepath.Ext(d.Name()), ".json") {
-			return nil
-		}
-
-		norm := normalizeCollectionPath(path)
-		foundPaths[norm] = true
-
-		if _, exists := existingByPath[norm]; exists {
-			return nil
-		}
-
-		fileBytes, readErr := os.ReadFile(path)
-		if readErr != nil {
-			return nil
-		}
-
-		content := strings.TrimPrefix(string(fileBytes), "\uFEFF")
-		var docs DocsContent
-		if jsonErr := json.Unmarshal([]byte(content), &docs); jsonErr != nil || !docs.IsValidCollection() {
-			return nil
-		}
-
-		docs.PrepareCreate()
-		updatedContent, mErr := json.MarshalIndent(docs, "", "  ")
-		if mErr == nil {
-			if wErr := os.WriteFile(path, updatedContent, 0644); wErr != nil {
-				_ = u.ErrHandler.ErrorReturn(wErr)
-			}
-		}
-
-		now := time.Now().UTC()
-		newCol := domain.Collection{
-			ID:           uuid.NewString(),
-			ProjectID:    project.ID,
-			Name:         docs.CollectionName(path),
-			Path:         path,
-			IsSelected:   false,
-			CreatedAt:   now,
-			UpdatedAt:   now,
-			TestSuiteID: uuid.NewString(),
-		}
-		if cErr := u.CollectionRepo.Create(ctx, newCol.ID, &newCol); cErr != nil {
-			_ = u.ErrHandler.ErrorReturn(cErr)
-		}
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-
-	for _, c := range projectCols {
-		norm := normalizeCollectionPath(c.Path)
-		if !foundPaths[norm] && strings.TrimSpace(c.Path) != "" {
-			if _, statErr := os.Stat(c.Path); os.IsNotExist(statErr) {
-				if dErr := u.deleteModules(ctx, &c); dErr != nil {
-					_ = u.ErrHandler.ErrorReturn(dErr)
-				}
-				if dErr := u.CollectionRepo.Delete(ctx, c.ID); dErr != nil {
-					_ = u.ErrHandler.ErrorReturn(dErr)
-				}
-			}
-		}
-	}
-
-	return nil
 }
 
 func normalizeCollectionPath(path string) string {
@@ -268,6 +172,7 @@ func (u *Usecase) CreateCollection(ctx context.Context, req CreateCollectionRequ
 		return domain.Collection{}, err
 	}
 
+	watcher.DefaultTree(nil).Ignore(filePath)
 	updatedContent, err := writeDefaultCollectionFile(filePath, req.Name)
 	if err != nil {
 		return domain.Collection{}, u.ErrHandler.ErrorReturn(err)
@@ -293,6 +198,10 @@ func (u *Usecase) UpdateCollectionByID(ctx context.Context, id string, req Updat
 		return domain.Collection{}, localerror.InvalidData("Collection not found")
 	}
 
+	if trimmed := strings.TrimSpace(req.Path); trimmed != "" && normalizeCollectionPath(trimmed) != normalizeCollectionPath(collection.Path) {
+		watcher.DefaultTree(nil).Ignore(collection.Path)
+		watcher.DefaultTree(nil).Ignore(trimmed)
+	}
 	collection.Update(req.Name, req.Path)
 
 	if err := u.updateModulePaths(ctx, collection); err != nil {
@@ -320,6 +229,7 @@ func (u *Usecase) DeleteCollection(ctx context.Context, id string) error {
 		return u.ErrHandler.ErrorReturn(err)
 	}
 
+	watcher.DefaultTree(nil).Ignore(collection.Path)
 	if err := removeCollectionFile(collection.Path); err != nil {
 		return u.ErrHandler.ErrorReturn(err)
 	}

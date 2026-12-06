@@ -16,16 +16,36 @@ import (
 )
 
 type collectionUsecaseStub struct {
-	authToReturn          *service.CollectionAuth
-	authErrToReturn       error
-	getAuthPassedID       []string
-	searchKeysToReturn    []string
-	searchErrToReturn     error
-	collectionsToReturn   []domain.Collection
+	authToReturn           *service.CollectionAuth
+	authErrToReturn        error
+	getAuthPassedID        []string
+	searchKeysToReturn     []string
+	searchErrToReturn      error
+	collectionsToReturn    []domain.Collection
 	collectionsErrToReturn error
+	listRescanCalls        []bool
 }
 
-func (s *collectionUsecaseStub) ListCollections(ctx context.Context) ([]domain.Collection, error) {
+type watcherUsecaseStub struct {
+	statusToReturn service.WatchStatus
+	startErr       error
+	stopErr        error
+	startCalls     int
+	stopCalls      int
+}
+
+func (s *watcherUsecaseStub) Start(ctx context.Context) (service.WatchStatus, error) {
+	s.startCalls++
+	return s.statusToReturn, s.startErr
+}
+
+func (s *watcherUsecaseStub) Stop(ctx context.Context) error {
+	s.stopCalls++
+	return s.stopErr
+}
+
+func (s *collectionUsecaseStub) ListCollections(ctx context.Context, rescan bool) ([]domain.Collection, error) {
+	s.listRescanCalls = append(s.listRescanCalls, rescan)
 	return s.collectionsToReturn, s.collectionsErrToReturn
 }
 func (s *collectionUsecaseStub) CreateCollection(ctx context.Context, req service.CreateCollectionRequest) (domain.Collection, error) {
@@ -333,5 +353,73 @@ func TestListCollectionsRoute(t *testing.T) {
 	}
 	if response.Data[0].Name != "API One" || response.Data[1].Name != "API Two" {
 		t.Fatalf("unexpected collections returned: %+v", response.Data)
+	}
+	if len(stub.listRescanCalls) != 1 || stub.listRescanCalls[0] {
+		t.Fatalf("expected default ListCollections call with rescan=false, got %v", stub.listRescanCalls)
+	}
+}
+
+func TestListCollectionsRescanQueryRoute(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	stub := &collectionUsecaseStub{
+		collectionsToReturn: []domain.Collection{{ID: "col-1", Name: "API One"}},
+	}
+	controller := Controller{usecase: stub, mapper: mapper.NewMapper()}
+	router := gin.New()
+	controller.Route(router.Group(""))
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/collection/list?rescan=true", nil)
+	router.ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
+	}
+	if len(stub.listRescanCalls) != 1 || !stub.listRescanCalls[0] {
+		t.Fatalf("expected rescan=true passed to usecase, got %v", stub.listRescanCalls)
+	}
+}
+
+func TestWatchStartAndStopRoutes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	stub := &collectionUsecaseStub{}
+	wStub := &watcherUsecaseStub{
+		statusToReturn: service.WatchStatus{Watching: true, ProjectID: "proj-1"},
+	}
+	controller := Controller{usecase: stub, watcher: wStub, mapper: mapper.NewMapper()}
+	router := gin.New()
+	controller.Route(router.Group(""))
+
+	startRec := httptest.NewRecorder()
+	startReq := httptest.NewRequest(http.MethodPost, "/collection/watch/start", nil)
+	router.ServeHTTP(startRec, startReq)
+
+	if startRec.Code != http.StatusOK {
+		t.Fatalf("start status = %d, want %d", startRec.Code, http.StatusOK)
+	}
+	if wStub.startCalls != 1 {
+		t.Fatalf("expected 1 start call, got %d", wStub.startCalls)
+	}
+
+	var startResp struct {
+		Success bool                `json:"success"`
+		Data    service.WatchStatus `json:"data"`
+	}
+	if err := json.Unmarshal(startRec.Body.Bytes(), &startResp); err != nil {
+		t.Fatal(err)
+	}
+	if !startResp.Success || !startResp.Data.Watching || startResp.Data.ProjectID != "proj-1" {
+		t.Fatalf("unexpected start response: %+v", startResp)
+	}
+
+	stopRec := httptest.NewRecorder()
+	stopReq := httptest.NewRequest(http.MethodPost, "/collection/watch/stop", nil)
+	router.ServeHTTP(stopRec, stopReq)
+
+	if stopRec.Code != http.StatusOK {
+		t.Fatalf("stop status = %d, want %d", stopRec.Code, http.StatusOK)
+	}
+	if wStub.stopCalls != 1 {
+		t.Fatalf("expected 1 stop call, got %d", wStub.stopCalls)
 	}
 }

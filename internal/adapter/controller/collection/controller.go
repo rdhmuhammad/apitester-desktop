@@ -3,6 +3,7 @@ package collection
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rdhmuhammad/apitester/internal/domain"
@@ -14,7 +15,7 @@ import (
 )
 
 type Usecase interface {
-	ListCollections(ctx context.Context) ([]domain.Collection, error)
+	ListCollections(ctx context.Context, rescan bool) ([]domain.Collection, error)
 	CreateCollection(ctx context.Context, req service.CreateCollectionRequest) (domain.Collection, error)
 	UpdateCollectionByID(ctx context.Context, id string, req service.UpdateCollectionRequest) (domain.Collection, error)
 	DeleteCollection(ctx context.Context, id string) error
@@ -33,8 +34,14 @@ type Usecase interface {
 	SelectBaseURL(ctx context.Context, req service.SelectBaseURLRequest) (service.SelectBaseURLResponse, error)
 }
 
+type WatcherUsecase interface {
+	Start(ctx context.Context) (service.WatchStatus, error)
+	Stop(ctx context.Context) error
+}
+
 type Controller struct {
 	usecase Usecase
+	watcher WatcherUsecase
 	mapper  mapper.Mapper
 }
 
@@ -44,13 +51,25 @@ func NewController(
 ) Controller {
 	return Controller{
 		usecase: service.NewUsecase(lg, database),
+		watcher: service.NewTreeSync(lg, database),
 		mapper:  mapper.NewMapper(),
 	}
 }
 
 func (ctrl Controller) ListCollections(c *gin.Context) {
-	res, err := ctrl.usecase.ListCollections(c.Request.Context())
+	rescan := strings.EqualFold(c.Query("rescan"), "true")
+	res, err := ctrl.usecase.ListCollections(c.Request.Context(), rescan)
 	ctrl.respond(c, payload.NewSuccessResponse(res, "Collections retrieved"), err)
+}
+
+func (ctrl Controller) StartWatching(c *gin.Context) {
+	res, err := ctrl.watcher.Start(c.Request.Context())
+	ctrl.respond(c, payload.NewSuccessResponse(res, "Collection watcher started"), err)
+}
+
+func (ctrl Controller) StopWatching(c *gin.Context) {
+	err := ctrl.watcher.Stop(c.Request.Context())
+	ctrl.respond(c, payload.NewSuccessResponseNoData("Collection watcher stopped"), err)
 }
 
 func (ctrl Controller) CreateCollection(c *gin.Context) {
@@ -186,6 +205,8 @@ func (ctrl Controller) SelectBaseURL(c *gin.Context) {
 func (ctrl Controller) Route(rg *gin.RouterGroup) {
 	collection := rg.Group("/collection")
 	collection.GET("/list", ctrl.ListCollections)
+	collection.POST("/watch/start", ctrl.StartWatching)
+	collection.POST("/watch/stop", ctrl.StopWatching)
 	collection.GET("/variables", ctrl.GetVariables)
 	collection.GET("/variables/search", ctrl.SearchVariables)
 	collection.GET("/variables/resolve", ctrl.ResolveVariable)

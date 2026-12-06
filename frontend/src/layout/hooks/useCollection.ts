@@ -27,7 +27,7 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
 
     const collectionsQuery = useQuery<Collection[]>({
         queryKey: ["collection", "list"],
-        queryFn: CollectionServices.listCollections,
+        queryFn: () => CollectionServices.listCollections(false),
         gcTime: 0,
         enabled: false,
         refetchOnWindowFocus: false,

@@ -1,5 +1,6 @@
 import type {CollectionAuth, CollectionVar} from "@/pages/editor/types/api.ts";
 import axios from "@/config/axios.ts";
+import {getApiUrl} from "@/config/backend.ts";
 import {SOCKET_EVENTS} from "@/config/socket.ts";
 import type {Response} from "@/types/response.ts";
 import {socketCollection} from "@/pages/editor/services/mainSocket.ts";
@@ -89,6 +90,11 @@ export interface SelectBaseURLResponse {
     version: string
 }
 
+export type WatchStatus = {
+    watching: boolean
+    project_id: string
+}
+
 
 export const CollectionServices = {
     listProjects: async (): Promise<Project[]> => {
@@ -116,9 +122,26 @@ export const CollectionServices = {
         return response.data.message
     },
 
-    listCollections: async (): Promise<Collection[]> => {
-        const response = await axios.get<Response<Collection[]>>('/collection/list')
+    listCollections: async (rescan = false): Promise<Collection[]> => {
+        const response = await axios.get<Response<Collection[]>>(
+            '/collection/list',
+            rescan === true ? {params: {rescan: true}} : undefined,
+        )
         return response.data.data ?? []
+    },
+
+    startWatch: async (): Promise<WatchStatus> => {
+        const response = await axios.post<Response<WatchStatus>>('/collection/watch/start')
+        return response.data.data
+    },
+
+    stopWatch: async (): Promise<string> => {
+        const response = await axios.post<Response<null>>('/collection/watch/stop')
+        return response.data.message
+    },
+
+    stopWatchKeepalive: (): void => {
+        void fetch(`${getApiUrl()}/collection/watch/stop`, {method: "POST", keepalive: true}).catch(() => {})
     },
 
     createCollection: async (name: string, path: string, projectId?: string): Promise<Collection> => {
@@ -296,6 +319,8 @@ export const CollectionServices = {
 
 export interface NotifyChangesPayload {
     refresh: boolean
+    scope?: "list"
+    selected_changed?: boolean
 }
 
 export const onNotifyChanges = CollectionServices.onNotifyChanges

@@ -1,7 +1,7 @@
 {
   "name": "apitester",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.5.0",
   "author": "Ridho Muhammad",
   "main": "dist-electron/main.js",
   "pnpm": {

@@ -1,6 +1,7 @@
 package watcher
 
 import (
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
@@ -28,6 +29,7 @@ type FileWatcher struct {
 var (
 	defaultMu      sync.Mutex
 	defaultWatcher *FileWatcher
+	defaultTree    *TreeWatcher
 )
 
 func Default(lg logger.Logger) *FileWatcher {
@@ -39,16 +41,27 @@ func Default(lg logger.Logger) *FileWatcher {
 	return defaultWatcher
 }
 
-// CloseDefault closes the singleton default FileWatcher if it was initialized.
+// CloseDefault closes the singleton default FileWatcher and TreeWatcher if initialized.
 func CloseDefault() error {
 	defaultMu.Lock()
 	fw := defaultWatcher
 	defaultWatcher = nil
+	tw := defaultTree
+	defaultTree = nil
 	defaultMu.Unlock()
-	if fw == nil {
-		return nil
+
+	var errs []error
+	if fw != nil {
+		if err := fw.Close(); err != nil {
+			errs = append(errs, err)
+		}
 	}
-	return fw.Close()
+	if tw != nil {
+		if err := tw.Stop(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 func New(lg logger.Logger) *FileWatcher {

@@ -56,6 +56,7 @@ This index lists the maintained knowledge pages for the API Tester codebase. Rep
 - [[decisions/project-folder-discovery-and-collection-hierarchy]] - GoLand-style project switcher, folder discovery, standalone project selection, scoped collection manager, and disk file deletion.
 - [[decisions/documentation-management-and-markdown-editor]] - Filesystem documentation discovery and a cursor-stable live Markdown editor with debounced UTF-16 socket synchronization.
 - [[decisions/websocket-and-socketio-collection-requests]] - Mixed HTTP and socket collections, shared request header controls, tabular socket headers and listeners, and live transcripts.
+- [[decisions/collection-discovery-watcher]] - Incremental `fsnotify` `TreeWatcher`, standalone `TreeSync` DB sync, DB-backed collection listing with `?rescan=true`, backend-chained project watch lifecycle, self-write suppression, and `collection:refresh` list broadcasts.
 
 ## Concepts
 
