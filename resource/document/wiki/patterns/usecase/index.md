@@ -1,8 +1,8 @@
 # Usecase Patterns
 
 **Summary**: Implementation patterns and rules of engagement for defining, constructing, and wiring Go usecases.
-**Sources**: `internal/service/collection/usecase.go`, `pkg/db/repository.go`, `shared/api/default.go`, `resource/document/raw/patterns/backend/Usecase Rule of engagement.md`
-**Last updated**: 2026-09-15
+**Sources**: `internal/service/collection/usecase.go`, `pkg/db/repository.go`, `shared/api/default.go`, `cmd/bootstrap/register.go`, `resource/document/raw/patterns/backend/Usecase Rule of engagement.md`
+**Last updated**: 2026-12-22
 
 ---
 
@@ -11,6 +11,6 @@
 
 ## Related pages
 
-- [[patterns/controller/example-of-module-controller]]
+- [[patterns/grpc/example-of-grpc-service-module]]
 - [[decisions/usecase-rules-of-engagement]]
 - [[concepts/backend/usecase-design-rules]]

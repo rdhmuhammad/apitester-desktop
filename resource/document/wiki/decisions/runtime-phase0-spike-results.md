@@ -1,13 +1,15 @@
 # Phase 0 Spike Results (`runtime-p0-spikes`)
 
 **Summary**: Empirical validation results and Go/No-Go verdict for the Phase 0 spikes covering Electron-spawned Go gRPC IPC (S1) and Extism/QuickJS WASM script execution in pure Go (S2).
-**Sources**: `spike/s1-grpc-ipc/`, `spike/s2-extism/`, `decisions/go-runtime-electron-ipc-and-grpc-migration`
-**Last updated**: 2026-12-06
+**Sources**: `spike/s1-grpc-ipc/` and `spike/s2-extism/` (throwaway spike code, no longer in the repository), `decisions/go-runtime-electron-ipc-and-grpc-migration`
+**Last updated**: 2026-12-22
 
 ---
 
 > [!NOTE]
 > **Verdict: GO for Phases 1–5.** Both S1 (Electron–Go gRPC IPC) and S2 (`extism-js` + `extism/go-sdk` on `wazero`) passed all gate criteria without requiring fallback engines.
+>
+> This page is a historical record of the gate measurements, all taken on Windows. The spike code was deleted after the gate. The production designs are in [[decisions/electron-managed-backend-process]] and [[decisions/extism-wasm-script-runtime]]. The production handshake is `READY {"grpcPort":N}` (the token stays in Main and is never echoed back), and the `READY` flush must tolerate `fsync` failing on a pipe on Linux/macOS, which the Windows-only S1 run didn't exercise.
 
 ## 1. Spike S1 — Electron–Go gRPC IPC (`spike/s1-grpc-ipc`)
 

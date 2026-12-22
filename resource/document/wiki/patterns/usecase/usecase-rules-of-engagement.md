@@ -1,8 +1,8 @@
 # Usecase Rules of Engagement
 
 **Summary**: Mandatory implementation rules and coding constraints that every Go usecase method must follow, including error wrapping, visual context spacing, parameter limits, method extraction, struct encapsulation, and context propagation.
-**Sources**: `resource/document/raw/patterns/backend/Usecase Rule of engagement.md`
-**Last updated**: 2026-09-15
+**Sources**: `resource/document/raw/patterns/backend/Usecase Rule of engagement.md`, `internal/adapter/grpc/project.go`, `internal/service/scriptruntime/engine.go`
+**Last updated**: 2026-12-22
 
 ---
 
@@ -163,15 +163,21 @@ If a code block spans more than **2 lines of code** to inspect, transform, or co
 ## Rule 9: Strict Context Propagation and Lifecycles
 
 Always pass `context.Context` to usecase methods:
-- **HTTP Controllers**: Pass the active request context from Gin via `c.Request.Context()`.
-- **Socket Handlers**: Create a fresh context with a **3-second deadline** for every usecase invocation to ensure socket operations fail fast and cannot hang:
+- **gRPC handlers**: Pass the handler's `ctx` straight through. It is cancelled when the client disconnects or Electron Main cancels the call (`rpc-cancel`), so usecases stop work for abandoned requests. Don't replace it with `context.Background()`.
+- **Streams**: Use `stream.Context()` for subscriptions so cleanup runs when the stream closes.
+- **Bounded work inside a usecase**: When an operation needs its own limit, derive it from the incoming `ctx` (e.g. `context.WithTimeout(ctx, 5*time.Second)` for script execution in `scriptruntime`). That keeps caller cancellation working too.
 
 ```go
-ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-defer cancel()
-
-resp, err := u.usecase.Execute(ctx, payload)
+func (h *ProjectHandler) ListProjects(ctx context.Context, _ *apitesterv1.ListProjectsRequest) (*apitesterv1.ListProjectsResponse, error) {
+	res, err := h.usecase.ListProjects(ctx) // same ctx, no new root context
+	if err != nil {
+		return nil, mapError(h.logger, err)
+	}
+	return &apitesterv1.ListProjectsResponse{Projects: sliceMap(res, projectRespToProto)}, nil
+}
 ```
+
+The former Gin (`c.Request.Context()`) and Socket.IO (fresh 3-second context) rules from the raw source no longer apply. Those transports were removed in Phase 4.
 
 ## Related pages
 
@@ -179,5 +185,4 @@ resp, err := u.usecase.Execute(ctx, payload)
 - [[patterns/usecase/index]]
 - [[decisions/usecase-rules-of-engagement]]
 - [[concepts/backend/usecase-design-rules]]
-- [[patterns/controller/controller-request-handling]]
-- [[patterns/socket/socket-error-handling]]
+- [[patterns/grpc/example-of-grpc-service-module]]

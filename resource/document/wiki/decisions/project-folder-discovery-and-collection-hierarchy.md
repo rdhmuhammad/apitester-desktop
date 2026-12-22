@@ -1,8 +1,8 @@
 # Project Folder Discovery and Collection Hierarchy
 
 **Summary**: Refactors collection management into a GoLand-style project switcher workflow where opening a folder creates (or reuses) a Project, recursively discovers valid Postman collection JSON files, allows standalone project selection in the title bar, scopes the Collection Manager to the active project's collections, disables collection-dependent tabs when no collection is active, and enables inline collection creation.
-**Sources**: `internal/domain/collection.go`, `internal/service/project/usecase.go`, `internal/service/collection/usecase.go`, `internal/adapter/controller/project/controller.go`, `frontend/src/layout/components/header/ProjectSwitcher.tsx`, `frontend/src/layout/components/collectionManager/CollectionManage.tsx`, `frontend/src/layout/components/collectionManager/index.tsx`, `frontend/src/layout/view/SidebarLayout.tsx`
-**Last updated**: 2026-10-25
+**Sources**: `internal/domain/collection.go`, `internal/service/project/usecase.go`, `internal/service/collection/usecase.go`, `internal/adapter/grpc/project.go`, `proto/apitester/v1/project.proto`, `frontend/src/layout/components/header/ProjectSwitcher.tsx`, `frontend/src/layout/components/collectionManager/CollectionManage.tsx`, `frontend/src/layout/components/collectionManager/index.tsx`, `frontend/src/layout/view/SidebarLayout.tsx`
+**Last updated**: 2026-12-22
 
 ---
 
@@ -19,12 +19,12 @@ Shift to a project-oriented hierarchy where collections belong to parent project
 To preserve modularity and avoid overloading `internal/service/collection`, project operations are isolated into:
 - **Domain Model** (`internal/domain/collection.go`): Added `Project` entity (`ID`, `Name`, `Path`, `IsSelected`, timestamps) and updated `Collection` with `ProjectID string` as a foreign key.
 - **Project Usecase** (`internal/service/project/usecase.go`): Encapsulates project opening (deduplicating by path), folder scanning, project selection, project listing, and cascading deletion.
-- **Project Controller** (`internal/adapter/controller/project/controller.go`): Exposes REST routes under `/project` (`POST /project/open`, `PUT /project/select/:id`, `GET /project/list`, `PUT /project/:id`, `DELETE /project/:id`).
+- **Project gRPC handler** (`internal/adapter/grpc/project.go`): Exposes `ProjectService` with `OpenProject`, `SelectProject`, `ListProjects`, `UpdateProject`, and `DeleteProject`. Before Phase 4 these were REST routes under `/project`.
 - **Database Storage**: Uses dedicated BoltDB bucket `"Project"` alongside the existing `"Collection"` bucket.
 
 ### 2. Automatic Recursive Collection Discovery
 
-When opening a project via `POST /project/open`, if a project with the normalized path does not yet exist, the usecase creates the project (naming it after the folder base name if `name` is omitted) and scans the selected folder path recursively using `filepath.WalkDir`:
+When opening a project via `ProjectService.OpenProject`, if a project with the normalized path does not yet exist, the usecase creates the project (naming it after the folder base name if `name` is omitted) and scans the selected folder path recursively using `filepath.WalkDir`:
 - Traverses all `.json` files within the project root and subdirectories.
 - Skips common hidden/vendor directories (e.g., `.git`, `node_modules`, `.cache`).
 - Validates the JSON content against the Postman collection v2.1.0 specification (`info.name` and schema containing `schema.getpostman.com`).
@@ -34,10 +34,10 @@ When opening a project via `POST /project/open`, if a project with the normalize
 ### 3. GoLand-Style Project Switcher & Independent Project Selection
 
 Projects and collections maintain a coordinated selection model where a project can be selected independently of any collection:
-- **Title Bar Switcher** (`frontend/src/layout/components/header/ProjectSwitcher.tsx`): Located in the title bar next to the app name, showing a colored initials avatar and active project name. Its dropdown provides **Open...** (native folder picker -> `POST /project/open`) and an **Open Projects** list (`PUT /project/select/:id`) with a confirmation-guarded delete (`DELETE /project/:id`).
-- **Selecting a Project** (`PUT /project/select/:id`): Marks the target project `is_selected = true` and all other projects `false`. Any selected collection belonging to a different project is unselected (`clearForeignCollectionSelection`), leaving the workspace with an active project and no active collection. Re-selecting the already active project preserves its active collection.
-- **Selecting a Collection** (`PUT /collection/select/:id`): Marks `collection.is_selected = true`, unselects other collections, and ensures the parent project is marked `is_selected = true`.
-- **Scoped Collection Listing** (`GET /collection/list`): Returns only collections belonging to the currently selected project (or an empty slice when no project is selected).
+- **Title Bar Switcher** (`frontend/src/layout/components/header/ProjectSwitcher.tsx`): Located in the title bar next to the app name, showing a colored initials avatar and active project name. Its dropdown provides **Open...** (native folder picker → `OpenProject`) and an **Open Projects** list (`SelectProject`) with a confirmation-guarded delete (`DeleteProject`).
+- **Selecting a Project** (`ProjectService.SelectProject`): Marks the target project `is_selected = true` and all other projects `false`. Any selected collection belonging to a different project is unselected (`clearForeignCollectionSelection`), leaving the workspace with an active project and no active collection. Re-selecting the already active project preserves its active collection.
+- **Selecting a Collection** (`CollectionService.SelectCollection`): Marks `collection.is_selected = true`, unselects other collections, and ensures the parent project is marked `is_selected = true`.
+- **Scoped Collection Listing** (`CollectionService.ListCollections`): Returns only collections belonging to the currently selected project (or an empty slice when no project is selected).
 - **UI Gating When No Collection Is Active**:
   - In `CollectionManager` (`frontend/src/layout/components/collectionManager/index.tsx`), the **Variables**, **Scripts**, and **Auth Manager** tabs are disabled when there is no active collection, forcing focus to the **Collections** tab.
   - In `SidebarLayout` (`frontend/src/layout/view/SidebarLayout.tsx`), only the Collections tree is empty when no collection is selected; project-level sections ( such as `DocumentationSidebar` and `TestScenarioSidebar`) remain visible for the selected project.
@@ -56,8 +56,8 @@ The collection manager dialog (`frontend/src/layout/components/collectionManager
 ### 5. Filesystem File Deletion on Collection Removal
 
 In alignment with [[decisions/file-backed-restrequest-editing]]:
-- Deleting a collection (`DELETE /collection/:id`) deletes database records and testsuites references, and removes the physical `.json` file from disk (`os.Remove`).
-- Deleting a project (`DELETE /project/:id`) detaches the project by deleting its database record and cascading DB deletion to its child collection records (`collectionRepo`, `testSuiteRepo`), while leaving all files and folders on disk intact.
+- Deleting a collection (`CollectionService.DeleteCollection`) deletes database records and testsuites references, and removes the physical `.json` file from disk (`os.Remove`).
+- Deleting a project (`ProjectService.DeleteProject`) detaches the project by deleting its database record and cascading DB deletion to its child collection records (`collectionRepo`, `testSuiteRepo`), while leaving all files and folders on disk intact.
 
 ## Consequences
 
@@ -70,5 +70,6 @@ In alignment with [[decisions/file-backed-restrequest-editing]]:
 
 - [[decisions/file-backed-restrequest-editing]]
 - [[patterns/usecase/new-usecase-workflow]]
-- [[patterns/controller/controller-base-structure]]
+- [[patterns/grpc/example-of-grpc-service-module]]
+- [[decisions/collection-discovery-watcher]]
 - [[concepts/base-url-lifecycle]]

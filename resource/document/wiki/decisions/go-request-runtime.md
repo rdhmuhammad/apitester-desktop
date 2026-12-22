@@ -1,30 +1,73 @@
 # Go Request Runtime (`requestruntime`)
 
-**Summary**: Go-native HTTP/GraphQL request execution pipeline (`internal/service/requestruntime`) combining debounced frontend snapshots, collection variable/`BASE_URL`/`mock.*`/path-variable resolution, Extism WASM pre/post-request scripts (`scriptruntime`), `net/http` execution with forbidden-header fidelity, and atomic variable mutation persistence.
-**Sources**: `internal/service/requestruntime/dto.go`, `internal/service/requestruntime/resolver.go`, `internal/service/requestruntime/http_client.go`, `internal/service/requestruntime/usecase.go`, `internal/adapter/controller/runtime/controller.go`, `internal/service/collection/usecase.go`, `frontend/src/layout/hooks/useSendRequest.ts`, `frontend/src/pages/editor/services/requestConfig.ts`
-**Last updated**: 2026-12-06
+**Summary**: Go-native HTTP/GraphQL request execution, called through `RuntimeService.Execute`. It combines the frontend's debounced request snapshot, collection variable / `BASE_URL` / `mock.*` / path-variable resolution, Extism WASM pre/post-request scripts, `net/http` execution that keeps restricted headers, transparent response decoding, and atomic variable persistence.
+**Sources**: `internal/service/requestruntime/dto.go`, `internal/service/requestruntime/resolver.go`, `internal/service/requestruntime/http_client.go`, `internal/service/requestruntime/response_decode.go`, `internal/service/requestruntime/usecase.go`, `internal/service/requestruntime/usecase_test.go`, `internal/service/requestruntime/response_decode_test.go`, `internal/adapter/grpc/runtime.go`, `internal/service/collection/usecase.go`, `frontend/src/layout/hooks/useSendRequest.ts`, `frontend/src/pages/editor/services/requestConfig.ts`, `frontend/src/pages/editor/components/RequestConfig/BodyEditor.tsx`
+**Last updated**: 2026-12-22
 
 ---
 
-## Pipeline & Architecture
+## Why
 
-1. **Snapshot delivery**: `useSendRequest.ts` reads the live debounced request snapshot from React Query (`requestConfigQueryKey`) and sends `{ collectionId, request }` to `POST /api/v1/runtime/execute` (token-protected on loopback in Phase 3; migrates to gRPC in Phase 4).
-2. **Collection context & mock resolution**: `collection.Usecase.LoadExecutionContext` loads active variables, selected `BASE_URL`, collection-level `prerequest`, and collection-level `Auth` (for `authSource: "inherit"`). `resolveMockTokens` scans the snapshot for `{{mock.*}}` tokens and populates fresh values via `mockdata.GenerateMockData`.
-3. **Pre-request script & atomic persistence**: If collection or request `preScript` is present, `scriptruntime.Usecase.RunPreRequest` executes inside QuickJS WASM. Variable mutations persist back to BoltDB and `collection.json` in a single atomic `collection.Usecase.ApplyVariableMutations` write (preserving `WriteMu`, `RecordHistory`, and `NotifyWatcher`). If `BASE_URL` mutated, subsequent URL normalization routes to the new host.
-4. **`net/http` execution with forbidden headers**:
-   - Supports `raw`, `urlencoded`, `graphql`, `formdata` (reading multipart files directly from disk via `item.Src`), and `file` body modes.
-   - Applies `Host` (`httpReq.Host`), `User-Agent`, `Cookie`, `Origin`, and `Content-Length` directly on the wire without Chromium header restrictions.
-   - Defaults `http.Transport` to `InsecureSkipVerify: true` (matching the existing desktop self-signed API testing behavior, overridable via `insecureSkipVerify`), captures real negotiated `resp.Proto` (`HTTP/1.1` / `HTTP/2.0`), response timing, and base64 data-URLs for binary content types.
-   - **Error isolation**: Invalid headers, missing multipart files, DNS/TLS/connection failures, and script errors return HTTP `200` runtime outcomes (`ExecuteResponse`), never backend HTTP `500`. Caller `AbortSignal` disconnection cancels Go's `c.Request.Context()`, aborting in-flight `net/http` calls cleanly.
-5. **Post-request script**: Runs `scriptruntime.Usecase.RunPostRequest` on the captured response and persists any post-script variable mutations atomically.
+Chromium's network stack drops or rewrites `Host`, `Cookie`, `User-Agent`, `Origin`, `Accept-Encoding`, and `Content-Length`. It also hides the negotiated protocol and TLS options. Running the request in Go removes those limits and lets the Electron renderer run with `webSecurity: true` (see [[decisions/go-runtime-electron-ipc-and-grpc-migration]]).
 
----
+## Pipeline
+
+```mermaid
+sequenceDiagram
+  participant UI as useRequestSender
+  participant RT as requestruntime.Usecase
+  participant Col as collection.Usecase
+  participant SR as scriptruntime
+  UI->>RT: RuntimeService.Execute {collectionId, request snapshot, insecureSkipVerify?}
+  RT->>Col: LoadExecutionContext (vars, selected BASE_URL, collection prerequest + auth)
+  RT->>RT: resolve {{mock.*}}, vars, path vars, inherited auth
+  RT->>SR: RunPreRequest (collection pre-script + request pre-script)
+  RT->>Col: ApplyVariableMutations (atomic)
+  RT->>RT: net/http execute (ctx = gRPC ctx)
+  RT->>SR: RunPostRequest
+  RT->>Col: ApplyVariableMutations (atomic)
+  RT-->>UI: ExecuteResponse {response, results, mutations, logs, tests, skipped, canceled, errors}
+```
+
+1. **Snapshot delivery**: `useRequestSender` (`useSendRequest.ts`) reads the live debounced snapshot from React Query (`requestConfigQueryKey`). Edits are debounced, so disk may be stale. It calls `RequestConfigServices.executeRequest`, which does `rpcInvoke("RuntimeService", "execute", …)` with an `AbortSignal`. The hook only dispatches `setResponse` / `setScriptResult`, shows toasts, and invalidates the collection variable queries when there were mutations.
+2. **Execution context**: `collection.Usecase.LoadExecutionContext` returns the active variables, selected `BASE_URL`, collection-level pre-request script, and collection `Auth` (for `authSource: "inherit"`). `resolveMockTokens` fills `{{mock.*}}` tokens through `mockdata.GenerateMockData`.
+3. **Pre-request script**: the collection and request pre-scripts are joined (collection first) and run once in `scriptruntime.RunPreRequest`. Mutations are persisted in one atomic `ApplyVariableMutations` write, which serializes with other writes, records history, and notifies the watcher.
+   - A script error (`OK: false`) sets `preScriptError` and stops the pipeline.
+   - `pm.execution.skipRequest()` returns `skipped: true` without sending.
+   - If the script changed `BASE_URL`, the URL is rebuilt against the new host.
+4. **HTTP execution** (`http_client.go`):
+   - Body modes: `raw`, `urlencoded`, `graphql`, `formdata`, and `file`. Multipart files and `file` bodies are read from disk paths. The renderer sends `webUtils.getPathForFile(file)` through `window.electronAPI.getPathForFile`.
+   - `Host` goes to `httpReq.Host`. `User-Agent`, `Cookie`, `Origin`, and `Accept-Encoding` are sent as written. A numeric `Content-Length` sets `ContentLength`.
+   - TLS: `InsecureSkipVerify` defaults to `true`, matching desktop API-testing expectations for self-signed hosts. `insecureSkipVerify` overrides it. Transports are cloned from `http.DefaultTransport`, so system proxy variables are honoured.
+   - Response: the real `resp.Proto` (`HTTP/1.1` / `HTTP/2.0`), timing, size, lowercased headers, and JSON or text body. Non-text content types come back as a base64 data URL with `isBinary: true`. Bodies are capped at 50 MiB.
+   - **Transparent decoding**: `net/http` only decompresses when it added `Accept-Encoding` itself. When the user sets that header (common in imported Postman collections), `decodeContentEncoding` undoes `gzip`/`x-gzip`, `deflate` (zlib-wrapped or raw), and `br` (via `github.com/andybalholm/brotli`), including stacked encodings in reverse order. Unknown encodings (e.g. `zstd`) and corrupt data leave the body unchanged. The `content-encoding` response header is still reported. *(Added 2026-12-22. Before this, those bodies showed as compressed garbage.)*
+5. **Post-request script**: if the request has a `script` and a response, `RunPostRequest` runs against it. Its mutations are persisted atomically the same way, and errors go to `postScriptError`.
+
+## Error isolation
+
+Expected failures are **successful RPC outcomes**, never gRPC errors:
+
+- Invalid header names, missing multipart files, and unreadable body files.
+- DNS, TLS, and connection failures, and response read errors (`error` set, plus a synthetic response with `statusCode: 0`).
+- Script errors and timeouts (`preScriptError` / `postScriptError`).
+- Cancellation: an aborted `AbortSignal` makes Main cancel the call, the Go `ctx` is cancelled, and `net/http` stops. The reply is `canceled: true` with a "Canceled" response, or the renderer gets an `AbortError` that `isRpcAbortError` recognizes.
+
+Only infrastructure failures, such as a missing collection or a failed persistence write, become gRPC errors through `mapError`.
+
+## Known gaps
+
+- Redirects always follow Go's default policy (up to 10). There is no per-request "don't follow redirects" toggle yet.
+- Bodies over 50 MiB are truncated without a visible flag in the response.
+- No client-side timeout. A hung target waits until the user cancels.
+- If the renderer can't resolve a dropped file to a disk path, the file name alone is sent and read relative to the backend's working directory.
 
 ## Related pages
 
 - [[decisions/go-runtime-electron-ipc-and-grpc-migration]]
 - [[decisions/extism-wasm-script-runtime]]
+- [[decisions/grpc-ipc-contract]]
 - [[concepts/base-url-lifecycle]]
+- [[concepts/backend/postman-prerequest-script-dto]]
 - [[patterns/usecase/usecase-rules-of-engagement]]
 - [[decisions/index]]
 - [[tasks/backlog]]

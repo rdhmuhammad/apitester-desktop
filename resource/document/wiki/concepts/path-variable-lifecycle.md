@@ -1,8 +1,8 @@
 # Path Variable Lifecycle
 
 **Summary**: How `:word` segments typed in the endpoint become path variables, are edited in the Params tab, and are resolved when a request is sent.
-**Sources**: `resource/document/raw/tasks/Integrate Path Variable.md`
-**Last updated**: 2026-10-06
+**Sources**: `resource/document/raw/tasks/Integrate Path Variable.md`, `internal/service/restrequest/usecase.go`, `internal/service/requestruntime/resolver.go`
+**Last updated**: 2026-12-22
 
 ---
 
@@ -12,7 +12,7 @@ Path variables live in `Request.URL.Variable` (`url.variable` in JSON, omitted w
 
 ## Sync on endpoint change
 
-Socket event `request:update:url` (`UpdateURL`) calls `RequestURL.ResolvePath()` then, inside the update step, `RequestURL.SyncVariables(old.Variable)`:
+The `RestRequestService.UpdateURL` RPC (usecase `UpdateURL`) calls `RequestURL.ResolvePath()` then, inside the update step, `RequestURL.SyncVariables(old.Variable)`:
 
 - every unique path segment matching `^:\w+$` becomes a variable (`/user/:userId` gives key `userId`)
 - duplicate keys are collapsed, so two variables can never share a key
@@ -21,7 +21,7 @@ Socket event `request:update:url` (`UpdateURL`) calls `RequestURL.ResolvePath()`
 
 ## Editing a value
 
-Socket event `request:edit:path:variable` (`EditPathVariable`, payload `key` + `value`) updates the matching item. Unknown keys fail with `Path variable not found` before anything is written (via the new `updateReq.Validate` hook). Keys are read-only in the UI.
+The `RestRequestService.EditPathVariable` RPC (payload `key` + `value`) updates the matching item. Unknown keys fail with `Path variable not found` before anything is written (via the new `updateReq.Validate` hook). Keys are read-only in the UI.
 
 ## UI
 
@@ -29,7 +29,7 @@ Socket event `request:edit:path:variable` (`EditPathVariable`, payload `key` + `
 
 ## Sending
 
-`useRequestSender` calls `resolvePathVariables` (`useSendRequest.ts`): each `:key` segment is replaced by the variable value (`{{env}}` resolved first, then URL-encoded). Blank values leave `:key` unchanged.
+The Go request runtime resolves path variables (`resolvePathVariables` in `internal/service/requestruntime/resolver.go`) when `RuntimeService.Execute` runs. Each `:key` segment is replaced by its variable value: `{{var}}` is resolved first, then the result is `url.PathEscape`d. Blank values leave `:key` unchanged. The renderer no longer resolves path variables itself (see [[decisions/go-request-runtime]]).
 
 ## Known limits
 
@@ -40,4 +40,5 @@ Socket event `request:edit:path:variable` (`EditPathVariable`, payload `key` + `
 - [[concepts/query-params-lifecycle]]
 - [[concepts/base-url-lifecycle]]
 - [[decisions/debounced-request-config-mutations]]
+- [[decisions/go-request-runtime]]
 - [[tasks/backlog]]

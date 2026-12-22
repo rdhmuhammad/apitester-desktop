@@ -30,4 +30,3 @@ The configuration tabs use plain labels without item counts. Handshake headers u
 
 - [[decisions/file-backed-restrequest-editing]]
 - [[patterns/frontend/create-new-tabs-kind]]
-- [[patterns/frontend/socket-io-service-and-hook-wiring]]

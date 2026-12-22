@@ -1,8 +1,8 @@
 # Documentation Management and Markdown Editor
 
-**Summary**: Pure filesystem-backed `.md` and `.html` documentation tree discovery, file-only drag-and-drop relocation, and live Markdown editor with 500ms debounced UTF-16 slice synchronization over Socket.IO.
-**Sources**: `resource/document/raw/tasks/Initiate Mechanism for Document Management.md`, `resource/document/raw/tasks/Initiate Page type Document.md`, `resource/document/raw/tasks/Fixing Behavior of DocumentEditor.md`, `resource/document/raw/decisions/Markdown Basic Syntax.md`, `resource/document/raw/decisions/Markdown advance syntax.md`, `frontend/src/pages/editor/components/obsidian/LivePreviewEditor.tsx`
-**Last updated**: 2026-11-12
+**Summary**: Pure filesystem-backed `.md` and `.html` documentation tree discovery, file-only drag-and-drop relocation, and live Markdown editor with 500ms debounced UTF-16 slice synchronization over gRPC (`DocumentationService.EditDocumentContent`).
+**Sources**: `resource/document/raw/tasks/Initiate Mechanism for Document Management.md`, `resource/document/raw/tasks/Initiate Page type Document.md`, `resource/document/raw/tasks/Fixing Behavior of DocumentEditor.md`, `resource/document/raw/decisions/Markdown Basic Syntax.md`, `resource/document/raw/decisions/Markdown advance syntax.md`, `frontend/src/pages/editor/components/obsidian/LivePreviewEditor.tsx`, `frontend/src/pages/editor/services/documentation.ts`, `internal/adapter/grpc/documentation.go`
+**Last updated**: 2026-12-22
 
 ---
 
@@ -20,7 +20,7 @@ Instead of maintaining a separate BoltDB bucket that could drift out of sync wit
 - Switching active collections via `CollectionManage` invalidates `documentTreeQueryKey` (`["documentation", "tree"]`), instantly reloading the documentation tree for the newly selected collection.
 
 ### 2. File-Only Drag-and-Drop (`MoveDocument`)
-To prevent accidental relocation of source-code folders inside a user's repository, drag-and-drop in `DocumentationSidebar` and `PUT /documentation/move` only permits moving `DOC_MD` and `DOC_HTML` files into target folders (`FOLD`) or the project root. Folder nodes (`FOLD`) are drop targets only and cannot be dragged.
+To prevent accidental relocation of source-code folders inside a user's repository, drag-and-drop in `DocumentationSidebar` and the `DocumentationService.MoveDocument` RPC only permit moving `DOC_MD` and `DOC_HTML` files into target folders (`FOLD`) or the project root. Folder nodes (`FOLD`) are drop targets only and cannot be dragged.
 
 ### 3. External Browser Launch for `.html` Files
 Clicking a `.html` node (`DOC_HTML`) in `DocumentationSidebar` invokes `window.electronAPI.openExternal(node.path)` (backed by Electron's `shell.openPath` / `shell.openExternal` IPC handler `shell:open-external`) so static HTML reports and docs open in the user's default system browser without creating an editor tab.
@@ -46,16 +46,16 @@ Ctrl+B, Ctrl+I and the header Bold/Italic buttons call `toggleInlineFormat` in `
 - `parseInline` in `markdown.ts` shares one placeholder store between nested calls and stashes generated `strong`/`em`/`del`/`mark` HTML. Before, `**x**` re-parsed its own `md-syntax` stars as italic, which swallowed text up to the next `*`.
 - `useLiveTransform` ignores text typed inside `.md-syntax` markers, so typing a space after a revealed `*` can no longer turn the block into an empty list. All formatted ancestors get `.syntax-active`, so `***` shows when the cursor is in bold italic text.
 
-### 6. 500ms Debounced UTF-16 Slice Socket Sync and File Watcher Suppression
+### 6. 500ms Debounced UTF-16 Slice Sync and File Watcher Suppression
 When editing a Markdown document:
-- Frontend computes the changed UTF-16 slice (`{ id, content, startPos, lenght }`) via `computeDocumentDiff(prev, next)` and emits `document:content:edit` to the `/documentation` Socket.IO namespace after a 500ms debounce.
+- Frontend computes the changed UTF-16 slice (`{ id, content, startPos, lenght }`) via `computeDocumentDiff(prev, next)` and sends it as a unary `DocumentationService.EditDocumentContent` RPC after a 500ms debounce. Before Phase 4 this was the `document:content:edit` Socket.IO event.
 - Backend `EditDocumentContentRequest.ApplyTo` splices the replacement into the file's UTF-16 code-unit representation and writes atomically while calling `docWatcher.SuppressPath(absPath, 600*time.Millisecond)`.
-- The frontend does not re-fetch on its own `document:content:edit` emissions; it only re-fetches when an external file modification triggers `document:refresh` with payload `true`.
+- The frontend does not re-fetch after its own `EditDocumentContent` calls. It only re-fetches when an external file change pushes `refresh: true` on the `DocumentationService.WatchDocumentationRefresh` stream.
 
 ### 7. Project-Wide Workspace File Discovery, Gitignore Filtering & Antigravity-Style File Tagging
 To allow users to reference any workspace file while writing documentation (similar to `@` file tagging in Antigravity chat):
 - **Gitignore Engine**: Backend `GitIgnoreMatcher` (`internal/service/documentation/gitignore.go`) automatically ignores `.git/`, loads root `.gitignore`, and handles nested `.gitignore` files (e.g. `frontend/.gitignore`) with support for directory-only rules, wildcards (`*`, `**`), and negation (`!`).
-- **Workspace Tree with Visibility Flag (`show`)**: `GET /documentation/tree` scans all non-ignored files and folders across the workspace. A backend extension map (`.md`, `.html`, `.htm`) marks documentation items with `show: true` and code/config files with `show: false`. All non-gitignored folders receive `show: true` (even when empty or containing only non-documentation files) so users can browse and create folders/files anywhere in the project.
+- **Workspace Tree with Visibility Flag (`show`)**: `DocumentationService.GetDocumentTree` scans all non-ignored files and folders across the workspace. A backend extension map (`.md`, `.html`, `.htm`) marks documentation items with `show: true` and code/config files with `show: false`. All non-gitignored folders receive `show: true` (even when empty or containing only non-documentation files) so users can browse and create folders/files anywhere in the project.
 - **Sidebar Filtering & Delete File-Count Warning**: `DocumentationSidebar.tsx` renders only nodes where `node.show === true`. However, because `node.item` retains all non-ignored files (`Category: "FILE", Show: false`) inside each folder, deleting a folder recursively counts all contained files and subfolders (`countAllFolderFiles`) and warns the user in the confirmation dialog if `N > 0` items will be permanently deleted from disk.
 - **Right-Click & Double-Click Context Menu with Inline Creation/Rename**: Right-clicking (`onContextMenu`) or double-clicking (`onDoubleClick`) any item in `DocumentationSidebar.tsx` opens a floating context menu (`New folder` and `New file` when the target is a `FOLD` node, plus `Copy absolute path`, `Show in file system` via Electron `shell.showItemInFolder`, and `Rename` for both folders and files). Folder/file creation and renaming use inline `<input>` rows directly inside the sidebar tree.
 - **File Tagging Dropdown**: In `DocumentEditor.tsx`, typing `@` at a word boundary (in either Live Mode or Source Mode) triggers `FileTagDropdown.tsx` positioned near the caret. Filtering matches both file name and relative workspace path. Selecting a file (via Enter, Tab, or click) inserts a clean Markdown link `[filename.ext](relative/path/to/filename.ext)`.
@@ -70,5 +70,5 @@ To allow users to reference any workspace file while writing documentation (simi
 
 - [[decisions/project-folder-discovery-and-collection-hierarchy]]
 - [[patterns/frontend/create-new-tabs-kind]]
-- [[patterns/frontend/socket-io-service-and-hook-wiring]]
+- [[patterns/frontend/rpc-service-and-query-hook-wiring]]
 - [[patterns/usecase/usecase-rules-of-engagement]]

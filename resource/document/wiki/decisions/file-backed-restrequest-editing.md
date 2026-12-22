@@ -1,8 +1,8 @@
 # File-Backed Rest Request Editing
 
 **Summary**: Request definitions remain canonical in the collection file on the filesystem. Backend mutations are currently serialized and written directly without optimistic version checks, while SHA-256 hashes remain available for responses and history.
-**Sources**: `resource/document/raw/concepts/backend/IDE Like File Editor Design.md`, `shared/base/port.go`, `internal/service/restrequest/usecase.go`, `internal/service/collection/usecase.go`
-**Last updated**: 2026-10-27
+**Sources**: `resource/document/raw/concepts/backend/IDE Like File Editor Design.md`, `shared/base/port.go`, `internal/service/restrequest/usecase.go`, `internal/service/collection/usecase.go`, `proto/apitester/v1/restrequest.proto`, `internal/adapter/grpc/restrequest.go`
+**Last updated**: 2026-12-22
 
 ---
 
@@ -10,21 +10,18 @@
 
 Implement request editing as a dedicated `internal/service/restrequest` usecase over the existing collection JSON format. The service exposes request retrieval and updates for method, URL, headers, query parameters, JSON and multipart form-data bodies, post-request scripts, and folder/item lifecycle operations.
 
-The endpoints include:
+The service is exposed as `RestRequestService` over gRPC (`proto/apitester/v1/restrequest.proto`, handler `internal/adapter/grpc/restrequest.go`). The REST routes and `request:*` socket events from before Phase 4 map to these RPCs:
 
-- `GET /restrequest/:collectionId/:requestId`
-- `POST /restrequest/create/:collectionId` (supports optional `{ name, parentId }` to create inside a target folder)
-- `POST /restrequest/create-folder/:collectionId` (`{ name, parentId }` to create empty or nested folders with `Category: "FOLD"`)
-- `PUT /restrequest/rename/:collectionId/:itemId` (`{ name }` to rename either a `FOLD` or `REQ` item)
-- `PUT /restrequest/:collectionId/:requestId/url`
-- `PUT /restrequest/:collectionId/:requestId/headers`
-- `PUT /restrequest/:collectionId/:requestId/method`
-- `PUT /restrequest/:collectionId/:requestId/query`
-- `PUT /restrequest/:collectionId/:requestId/body/json`
-- `PUT /restrequest/:collectionId/:requestId/body/formdata`
-- `PUT /restrequest/:collectionId/:requestId/script/post-request`
-- `DELETE /restrequest/:collectionId/:requestId`
-- `PUT /restrequest/tree/:collectionId`
+- `GetRestRequest`: read one request.
+- `CreateRestRequest`: optional `name` and `parentId`, to create inside a target folder.
+- `CreateRestFolder`: `name` and `parentId`, to create empty or nested `FOLD` folders.
+- `RenameTreeItem`: rename a `FOLD` or `REQ` item.
+- `UpdateURL`, `EditPathVariable`, `UpdateHeaders`, `UpdateMethod`, `UpdateName`, `UpdateQuery`, and `UpdateRequestAuth`.
+- `UpdateJSONBody` and `UpdateFormDataBody`.
+- `UpdatePostRequestScript` and `SavePostRequestScript`.
+- `UpdateSocketRequest`, for WebSocket and Socket.IO collection items.
+- `SaveResponse`, which saves an example.
+- `DeleteRestRequest` and `UpdateRequestTree` (drag-and-drop reordering).
 
 The initial implementation required `baseVersion` and rejected stale updates. This check was temporarily removed on 2026-09-12: backend mutation DTOs no longer accept a version token, and stale clients are not rejected. SHA-256 versions remain in read and mutation responses and in [[decisions/collection-history-for-restrequest-mutations]].
 

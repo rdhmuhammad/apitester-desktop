@@ -1,8 +1,8 @@
 # New Usecase Workflow
 
 **Summary**: New Go usecases in this project are built around a dependency-owning `Usecase` struct, a constructor that initializes shared services and repositories, and methods that validate and persist domain entities. When a usecase needs a repository, its constructor receives the shared `*bbolt.DB` and creates the typed repository dependencies itself.
-**Sources**: `internal/service/collection/usecase.go`, `pkg/db/repository.go`, `shared/api/default.go`
-**Last updated**: 2026-09-15
+**Sources**: `internal/service/collection/usecase.go`, `pkg/db/repository.go`, `shared/api/default.go`, `cmd/bootstrap/register.go`, `internal/adapter/grpc/project.go`
+**Last updated**: 2026-12-22
 
 ---
 
@@ -16,7 +16,7 @@ The reference implementation is `internal/service/collection/usecase.go`. Its wo
 4. Create each required typed repository with `db.NewRepository` inside the constructor, including explicit bucket options when needed.
 5. Assign each repository to the usecase.
 6. Return the fully configured `*Usecase`, handling repository initialization failures immediately.
-7. Register the service's controller in `shared/api/default.go` so its routes are included in the API.
+7. Expose the usecase through a gRPC handler in `internal/adapter/grpc/` and register that handler in `cmd/bootstrap/register.go` (see [[patterns/grpc/example-of-grpc-service-module]]).
 
 ## Struct and constructor example
 
@@ -107,7 +107,7 @@ Keep related reconciliation in focused helpers. The collection usecase uses `ens
 - Implement methods following the mandatory [[patterns/usecase/usecase-rules-of-engagement]] (error return wrapping, context paragraphing, 4-line helper extraction, max 3 params, max 2 returns, struct setters/getters, and context propagation).
 - Validate missing entities and map errors consistently with `localerror`.
 - Keep cross-entity synchronization in helpers where it is non-trivial.
-- Wire the controller into `shared/api/default.go`.
+- Expose it through a gRPC handler and register it in `cmd/bootstrap/register.go`.
 - Add or update tests for constructor failures and each public operation.
 
 The exact dependencies and methods vary by feature. The collection usecase is a pattern to follow, not a requirement that every usecase needs a watcher or the same three repositories.
@@ -117,3 +117,5 @@ The exact dependencies and methods vary by feature. The collection usecase is a 
 - [[patterns/usecase/usecase-rules-of-engagement]]
 - [[decisions/usecase-rules-of-engagement]]
 - [[concepts/backend/usecase-design-rules]]
+- [[patterns/grpc/example-of-grpc-service-module]]
+- [[patterns/backend/grpc-server-composition]]

@@ -35,6 +35,6 @@ No changes to `createNamespaceCompletionSource`, `createJsCompletionSource`, or 
 ## Related pages
 
 - [[patterns/frontend/index]]
-- [[patterns/frontend/api-service-and-query-hook-wiring]]
+- [[patterns/frontend/rpc-service-and-query-hook-wiring]]
 - [[concepts/backend/postman-prerequest-script-dto]]
 - [[concepts/backend/postman-script-documentation/index]]

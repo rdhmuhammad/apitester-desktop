@@ -1,12 +1,12 @@
 # Debounced Request Configuration Mutations
 
-**Summary**: Historical decision for the removed frontend debounce and mutation coordinator. Request configuration writes now use Socket.IO; the backend serializes writes but currently performs no version conflict check.
+**Summary**: Historical decision for the removed frontend debounce and mutation coordinator. Request configuration writes now use unary `RestRequestService.Update*` gRPC calls. The backend serializes writes but doesn't check for version conflicts.
 **Sources**: `frontend/src/pages/editor/components/RequestConfig/hooks/useRequestConfig.ts`
-**Last updated**: 2026-09-12
+**Last updated**: 2026-12-22
 
 ---
 
-> **Superseded**: The coordinator was removed on 2026-09-11. Its `baseVersion` conflict assumptions also stopped applying when backend checks were removed on 2026-09-12. See [[patterns/frontend/socket-io-service-and-hook-wiring]] for the current wiring pattern.
+> **Superseded**: The coordinator was removed on 2026-09-11. Its `baseVersion` conflict assumptions also stopped applying when backend checks were removed on 2026-09-12. See [[patterns/frontend/rpc-service-and-query-hook-wiring]] for the current wiring pattern. The request runtime still relies on the in-memory React Query snapshot instead of disk (see [[decisions/go-request-runtime]]).
 
 ## Decision
 
@@ -89,5 +89,5 @@ Deletion follows the opposite order: cancel timers, await `coordinator.queue`, d
 ## Related Pages
 
 - [[decisions/file-backed-restrequest-editing]]
-- [[patterns/frontend/api-service-and-query-hook-wiring]]
+- [[patterns/frontend/rpc-service-and-query-hook-wiring]]
 - [[concepts/backend/file-backed-editor-sync]]

@@ -2,7 +2,7 @@
 
 **Summary**: Explains the end-to-end lifecycle and mechanism of `baseUrl` in API Tester, from backend collection variable categorization to frontend header selection, Go `requestruntime` template/script resolution, `BASE_URL` mutation handling, and `net/http` dispatch.
 **Sources**: `internal/service/collection/usecase.go`, `internal/service/requestruntime/resolver.go`, `internal/service/requestruntime/http_client.go`, `internal/service/requestruntime/usecase.go`, `frontend/src/layout/components/header/RequestHeader.tsx`, `frontend/src/layout/hooks/useSendRequest.ts`
-**Last updated**: 2026-12-06
+**Last updated**: 2026-12-22
 
 ---
 
@@ -51,13 +51,13 @@ Before an HTTP request is dispatched by `requestruntime.Usecase.Execute`, pre-re
 
 The final HTTP transmission executes directly inside Go (`internal/service/requestruntime/http_client.go`) when the frontend invokes `RuntimeService.Execute` over Electron gRPC IPC via `RequestConfigServices.executeRequest` and `useSendRequest.ts` (`useRequestSender`):
 
-- **Direct Transport**: Go's `net/http` client dispatches HTTP/HTTPS requests directly from localhost without browser CORS limits or Electron Axios workarounds (see [[decisions/go-request-runtime]]).
+- **Direct Transport**: Go's `net/http` client dispatches HTTP/HTTPS requests directly from localhost without browser CORS limits, and the renderer runs with `webSecurity: true` (see [[decisions/go-request-runtime]]).
 - **Wire Headers & Preview**: `buildRawRequest` formats the canonical HTTP/1.1 preview (`METHOD target HTTP/1.1\nHost: ...`), and `applyWireHeaders` sets `Host` (`httpReq.Host`), `User-Agent`, `Cookie`, `Origin`, and `Content-Length` on the wire.
 
 ## Related pages
 
 - [[decisions/go-request-runtime]]
 - [[concepts/backend/postman-prerequest-script-dto]]
-- [[patterns/frontend/api-service-and-query-hook-wiring]]
+- [[patterns/frontend/rpc-service-and-query-hook-wiring]]
 - [[decisions/debounced-request-config-mutations]]
 - [[patterns/usecase/new-usecase-workflow]]
