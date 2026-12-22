@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import {execFileSync} from "node:child_process"
-import {mkdtempSync, rmSync} from "node:fs"
+import {chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"
 import path from "node:path"
 import {test} from "node:test"
@@ -44,8 +44,58 @@ test("resolveBackendPaths handles dev and packaged layouts cross-platform", () =
         execPath: "C:\\Program Files\\Apitester\\apitester.exe",
         platform: "win32",
     })
-    assert.equal(winPkg.binaryPath, path.join("C:\\Program Files\\Apitester", backendBinaryName("win32")))
-    assert.equal(winPkg.envFilePath, path.join("C:\\Program Files\\Apitester", ".env.prod"))
+    assert.equal(winPkg.binaryPath, path.win32.join("C:\\Program Files\\Apitester", backendBinaryName("win32")))
+    assert.equal(winPkg.envFilePath, path.win32.join("C:\\Program Files\\Apitester", ".env.prod"))
+    assert.equal(winPkg.cwd, "C:\\Program Files\\Apitester")
+
+    const macPkg = resolveBackendPaths({
+        isPackaged: true,
+        moduleDir: "/Applications/Apitester.app/Contents/Resources/app/dist-electron",
+        execPath: "/Applications/Apitester.app/Contents/MacOS/Apitester",
+        platform: "darwin",
+    })
+    assert.equal(macPkg.binaryPath, "/Applications/Apitester.app/Contents/MacOS/apitester-backend")
+    assert.equal(macPkg.envFilePath, "/Applications/Apitester.app/Contents/MacOS/.env.prod")
+})
+
+test("startBackend stops restarting a backend that crashes right after READY and reports a fatal error", {
+    timeout: 30000,
+    skip: process.platform === "win32" ? "fake backend relies on a POSIX shebang script" : false,
+}, async () => {
+    const tempDir = mkdtempSync(path.join(tmpdir(), "apitester-crashloop-test-"))
+    const countFile = path.join(tempDir, "spawns.log")
+    const fakeBin = path.join(tempDir, "fake-backend.sh")
+    // Emits a valid READY line, then exits non-zero: the crash-after-READY loop from the Sync() bug.
+    writeFileSync(fakeBin, `#!/bin/sh\necho spawn >> "${countFile}"\necho 'READY {"grpcPort":45999}'\nexit 1\n`)
+    chmodSync(fakeBin, 0o755)
+
+    try {
+        let fatal = null
+        const fatalPromise = new Promise((resolve) => {
+            const handlePromise = startBackend({
+                binaryPath: fakeBin,
+                envFilePath: path.join(tempDir, ".env.missing"),
+                cwd: tempDir,
+                onLog: () => {},
+                onFatalError: (err) => {
+                    fatal = err
+                    resolve(err)
+                },
+            })
+            handlePromise.catch((err) => resolve(err))
+        })
+
+        await fatalPromise
+        assert.ok(fatal instanceof Error, "expected onFatalError to be called")
+        assert.match(fatal.message, /after 3 restart attempts/)
+
+        // Give any (incorrect) further restart a chance to show up before counting.
+        await new Promise((resolve) => setTimeout(resolve, 2500))
+        const spawns = readFileSync(countFile, "utf8").trim().split("\n").length
+        assert.equal(spawns, 4, "initial spawn + 3 restarts, then stop")
+    } finally {
+        rmSync(tempDir, {recursive: true, force: true})
+    }
 })
 
 test("startBackend spawns cmd/api over gRPC, enforces token auth, streams, and cleans up on stop", {timeout: 30000}, async () => {

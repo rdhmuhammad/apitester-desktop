@@ -230,6 +230,10 @@ func parseHTTPResponse(resp *http.Response, rawReq string, elapsedMs int64) (scr
 	if err != nil {
 		return scriptruntime.ScriptResponseInput{}, err
 	}
+	bodyBytes = decodeContentEncoding(resp, bodyBytes)
+	if len(bodyBytes) > maxResponseBodyBytes {
+		bodyBytes = bodyBytes[:maxResponseBodyBytes]
+	}
 
 	headers := make(map[string]string, len(resp.Header))
 	for k, vals := range resp.Header {

@@ -112,5 +112,8 @@ func writeReadyLine(w *os.File, grpcAddr net.Addr) error {
 	if _, err := fmt.Fprintf(w, "READY %s\n", payload); err != nil {
 		return err
 	}
-	return w.Sync()
+	// os.File writes are unbuffered, so READY has already reached the pipe. Sync is only a
+	// best-effort flush: on Linux/macOS fsync on a pipe fails with EINVAL, which must not be fatal.
+	_ = w.Sync()
+	return nil
 }

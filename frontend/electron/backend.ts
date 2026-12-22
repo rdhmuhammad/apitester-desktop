@@ -17,6 +17,8 @@ export interface StartBackendOptions {
     externalGrpcAddr?: string
     externalToken?: string
     handshakeTimeoutMs?: number
+    /** Uptime after which a restarted child counts as healthy again (default 10 s). */
+    stableUptimeMs?: number
     onFatalError?: (error: Error) => void
     onLog?: (chunk: string) => void
 }
@@ -48,20 +50,28 @@ export function resolveBackendPaths(opts: {
     platform?: NodeJS.Platform
 }): BackendPaths {
     const bin = backendBinaryName(opts.platform)
+    const p = pathForPlatform(opts.platform)
     if (!opts.isPackaged) {
-        const cwd = path.resolve(opts.moduleDir, "../..")
+        const cwd = p.resolve(opts.moduleDir, "../..")
         return {
-            binaryPath: path.resolve(opts.moduleDir, "../dist-backend", bin),
-            envFilePath: path.join(cwd, ".env.stag"),
+            binaryPath: p.resolve(opts.moduleDir, "../dist-backend", bin),
+            envFilePath: p.join(cwd, ".env.stag"),
             cwd,
         }
     }
-    const appDir = opts.portableDir || path.dirname(opts.execPath)
+    const appDir = opts.portableDir || p.dirname(opts.execPath)
     return {
-        binaryPath: path.join(appDir, bin),
-        envFilePath: path.join(appDir, ".env.prod"),
+        binaryPath: p.join(appDir, bin),
+        envFilePath: p.join(appDir, ".env.prod"),
         cwd: appDir,
     }
+}
+
+// Uses the host's path rules unless a different target platform is requested, so Windows
+// layouts resolve correctly when computed (e.g. in tests) on Linux/macOS and vice versa.
+function pathForPlatform(platform?: NodeJS.Platform): path.PlatformPath {
+    if (!platform || platform === process.platform) return path
+    return platform === "win32" ? path.win32 : path.posix
 }
 
 function isValidPort(value: unknown): value is number {
@@ -185,6 +195,7 @@ export async function startBackend(opts: StartBackendOptions): Promise<BackendHa
     const initialGrpcListen = opts.grpcListenAddr ?? "127.0.0.1:0"
     let current = await spawnAndWaitReady(opts, initialGrpcListen, token)
     const lockedGrpcPort = current.grpcPort
+    const stableUptimeMs = opts.stableUptimeMs ?? STABLE_UPTIME_MS
     const grpcTarget = `127.0.0.1:${lockedGrpcPort}`
 
     let stopping = false
@@ -206,11 +217,13 @@ export async function startBackend(opts: StartBackendOptions): Promise<BackendHa
             }
         })
 
-    const attachExitMonitor = (child: ChildProcessWithoutNullStreams) => {
+    const attachExitMonitor = (child: ChildProcessWithoutNullStreams, isRestart: boolean) => {
+        let reachedStableUptime = false
         if (stableTimer) clearTimeout(stableTimer)
         stableTimer = setTimeout(() => {
+            reachedStableUptime = true
             failedRestarts = 0
-        }, STABLE_UPTIME_MS)
+        }, stableUptimeMs)
         stableTimer.unref()
 
         child.once("exit", async (code, signal) => {
@@ -219,6 +232,11 @@ export async function startBackend(opts: StartBackendOptions): Promise<BackendHa
                 stableTimer = null
             }
             if (stopping) return
+            // A restarted child that reached READY but died before stable uptime is a failed
+            // restart too; otherwise a crash-after-READY loop would restart forever.
+            if (isRestart && !reachedStableUptime) {
+                failedRestarts++
+            }
 
             while (!stopping && failedRestarts < MAX_RESTART_ATTEMPTS) {
                 const delay = BACKOFF_MS[failedRestarts] ?? BACKOFF_MS[BACKOFF_MS.length - 1]
@@ -228,7 +246,7 @@ export async function startBackend(opts: StartBackendOptions): Promise<BackendHa
                 try {
                     const next = await spawnAndWaitReady(opts, `127.0.0.1:${lockedGrpcPort}`, token)
                     current = next
-                    attachExitMonitor(next.child)
+                    attachExitMonitor(next.child, true)
                     return
                 } catch (err) {
                     failedRestarts++
@@ -246,7 +264,7 @@ export async function startBackend(opts: StartBackendOptions): Promise<BackendHa
         })
     }
 
-    attachExitMonitor(current.child)
+    attachExitMonitor(current.child, false)
 
     const stop = (): Promise<void> => {
         if (stopPromise) return stopPromise
