@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package apitester.v1;
+
+import "google/protobuf/struct.proto";
+import "apitester/v1/types.proto";
+
+option go_package = "github.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1";
+
+service RuntimeService {
+  rpc Execute(ExecuteRequest) returns (ExecuteResponse);
+  rpc RunPreScript(RunPreScriptRequest) returns (RunPreScriptResponse);
+}
+
+message ExecuteRequest {
+  string collection_id = 1;
+  RequestResponse request = 2;
+  optional bool insecure_skip_verify = 3;
+}
+
+message ExecuteResponse {
+  optional ScriptResponseInput response = 1;
+  repeated ScriptResultEntry results = 2;
+  repeated VariableMutation mutations = 3;
+  repeated ScriptLog logs = 4;
+  repeated ScriptTestResult tests = 5;
+  bool skipped = 6;
+  bool canceled = 7;
+  optional string next_request = 8;
+  string error = 9;
+  string pre_script_error = 10;
+  string post_script_error = 11;
+}
+
+message RunPreScriptRequest {
+  string script = 1;
+  RequestResponse request = 2;
+  map<string, string> variables = 3;
+}
+
+message RunPreScriptResponse {
+  bool ok = 1;
+  string error = 2;
+  optional google.protobuf.Value result = 3;
+  RequestResponse request = 4;
+  repeated VariableMutation mutations = 5;
+  repeated ScriptLog logs = 6;
+  repeated ScriptTestResult tests = 7;
+  bool skip_request = 8;
+  optional string next_request = 9;
+}

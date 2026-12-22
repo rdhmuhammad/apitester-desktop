@@ -26,7 +26,6 @@ import {
     DocumentationServices,
     type DocumentTree,
 } from "@/pages/editor/services/documentation.ts"
-import {useCollection} from "@/layout/hooks/useCollection.ts"
 import {useProject} from "@/layout/hooks/useProject.ts"
 import {useAppDispatch, useAppSelector} from "@/app/store/hooks.ts"
 import {
@@ -324,7 +323,6 @@ const DocumentationSidebar: React.FC<{searchQuery: string}> = ({searchQuery}) =>
     const activeTabId = useAppSelector(selectEditorActiveTabId)
     const openTabs = useAppSelector(selectEditorTabs)
     const {activeProject} = useProject()
-    const {activeCollection} = useCollection()
 
     const {
         documentTree: rawDocumentTree,
@@ -362,7 +360,7 @@ const DocumentationSidebar: React.FC<{searchQuery: string}> = ({searchQuery}) =>
     useEffect(() => {
         if (!activeProject?.id) return
         void refetchDocumentTree()
-    }, [activeProject?.id, activeCollection?.id, refetchDocumentTree])
+    }, [activeProject?.id, refetchDocumentTree])
 
     useEffect(() => {
         return DocumentationServices.onDocumentRefresh((shouldRefresh) => {

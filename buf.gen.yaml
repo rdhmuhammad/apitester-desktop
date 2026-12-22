@@ -1,0 +1,21 @@
+version: v2
+plugins:
+  - local: protoc-gen-go
+    out: internal/adapter/grpc/gen
+    opt: paths=source_relative
+  - local: protoc-gen-go-grpc
+    out: internal/adapter/grpc/gen
+    opt: paths=source_relative
+  - local:
+      - node
+      - frontend/node_modules/ts-proto/build/src/plugin.js
+    out: frontend/electron/rpc/gen
+    opt:
+      - outputServices=grpc-js
+      - env=node
+      - esModuleInterop=true
+      - useOptionals=messages
+      - forceLong=number
+      - enumsAsLiterals=true
+      - importSuffix=.js
+      - unknownFields=false

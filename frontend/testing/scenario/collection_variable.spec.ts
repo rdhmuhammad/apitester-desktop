@@ -1,8 +1,9 @@
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { launchApp, type LaunchedApp } from '../fixtures/launchApp.ts';
 
 test.describe('Collection Manager - Manage Variables', () => {
-  let electronApp;
-  let window;
+  let app: LaunchedApp;
+  let window: LaunchedApp['window'];
 
   const annotations = [
     { type: 'component', description: 'TitleBar.tsx' },
@@ -15,16 +16,8 @@ test.describe('Collection Manager - Manage Variables', () => {
   ];
 
   test.beforeAll(async () => {
-    electronApp = await electron.launch({ args: ['dist-electron/main.js'] });
-    window = await electronApp.firstWindow();
-    window.on('console', (msg) => console.log('PAGE LOG:', msg.text()));
-    await window.waitForLoadState('domcontentloaded');
-    await electronApp.evaluate(async ({ BrowserWindow }) => {
-      const mainWindow = BrowserWindow.getAllWindows()[0];
-      if (mainWindow) {
-        mainWindow.maximize();
-      }
-    });
+    app = await launchApp();
+    window = app.window;
 
     // Ensure an active collection is selected
     const cmButton = window.locator('button[title="Collection manager"]');
@@ -34,7 +27,7 @@ test.describe('Collection Manager - Manage Variables', () => {
     const modal = window.locator('div[role="alertdialog"]');
     await expect(modal).toBeVisible({ timeout: 5000 });
 
-    const collectionRow = modal.locator('.grid.grid-cols-12.border-t.border-border').first();
+    const collectionRow = modal.locator('.grid.grid-cols-12.border-t').first();
     if (await collectionRow.isVisible()) {
       await collectionRow.click();
       await expect(modal).toBeHidden({ timeout: 5000 });
@@ -45,9 +38,7 @@ test.describe('Collection Manager - Manage Variables', () => {
   });
 
   test.afterAll(async () => {
-    if (electronApp) {
-      await electronApp.close();
-    }
+    await app?.close();
   });
 
   const openVariableManageTab = async () => {

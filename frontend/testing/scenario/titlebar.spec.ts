@@ -1,23 +1,21 @@
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { launchApp, type LaunchedApp } from '../fixtures/launchApp.ts';
 
 test.describe('TitleBar Buttons', () => {
-  let electronApp;
-  let window;
+  let app: LaunchedApp;
+  let window: LaunchedApp['window'];
 
   test.beforeAll(async () => {
-    electronApp = await electron.launch({ args: ['dist-electron/main.js'] });
-    window = await electronApp.firstWindow();
-    await window.waitForLoadState('domcontentloaded');
-    await electronApp.evaluate(async ({ BrowserWindow }) => {
-      const mainWindow = BrowserWindow.getAllWindows()[0];
-      if (mainWindow) {
-        mainWindow.maximize();
-      }
-    });
+    app = await launchApp();
+    window = app.window;
   });
 
   test.afterAll(async () => {
-    await electronApp.close();
+    await app?.close();
+  });
+
+  test('should launch without Disabled webSecurity warnings', async () => {
+    expect(app.securityWarnings).toEqual([]);
   });
 
   test('should display the settings (Collection manager) button', async () => {

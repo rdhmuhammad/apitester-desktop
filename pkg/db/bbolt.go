@@ -2,10 +2,14 @@ package db
 
 import (
 	"fmt"
-	"go.etcd.io/bbolt"
 	"os"
 	"path/filepath"
+	"time"
+
+	"go.etcd.io/bbolt"
 )
+
+const openLockTimeout = 3 * time.Second
 
 type BoltDB struct {
 	db *bbolt.DB
@@ -17,7 +21,7 @@ func NewBoltDB(path string) (*BoltDB, error) {
 		return nil, fmt.Errorf("create bolt db directory: %w", err)
 	}
 
-	db, err := bbolt.Open(path, 0644, nil)
+	db, err := bbolt.Open(path, 0644, &bbolt.Options{Timeout: openLockTimeout})
 	if err != nil {
 		return nil, fmt.Errorf("open bolt db: %w", err)
 	}

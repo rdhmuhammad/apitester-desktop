@@ -53,7 +53,6 @@ frontend/src/
 │   ├── hooks/
 │   │   ├── useSendRequest.ts      # Axios request builder: JSON, multipart, blob handling (153 lines)
 │   │   ├── useTestRunner.ts       # Multi-step test execution coordinator
-│   │   ├── useScriptRunner.ts     # Web Worker-based JS script executor (pm.environment mock)
 │   │   └── useCollectionPushPull.ts # Push/pull collection data to/from backend
 │   ├── services/
 │   │   ├── collection.ts         # CollectionService: CRUD + file operations (67 lines)

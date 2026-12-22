@@ -1,25 +1,17 @@
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { launchApp, type LaunchedApp } from '../fixtures/launchApp.ts';
 
 test.describe('Request Editor', () => {
-  let electronApp;
-  let window;
+  let app: LaunchedApp;
+  let window: LaunchedApp['window'];
 
   test.beforeAll(async () => {
-    electronApp = await electron.launch({ args: ['dist-electron/main.js'] });
-    window = await electronApp.firstWindow();
-    await window.waitForLoadState('domcontentloaded');
-    await electronApp.evaluate(async ({ BrowserWindow }) => {
-      const mainWindow = BrowserWindow.getAllWindows()[0];
-      if (mainWindow) {
-        mainWindow.maximize();
-      }
-    });
+    app = await launchApp();
+    window = app.window;
   });
 
   test.afterAll(async () => {
-    if (electronApp) {
-      await electronApp.close();
-    }
+    await app?.close();
   });
 
   test('should load correct value in request editor when a request is selected', async () => {
@@ -47,7 +39,7 @@ test.describe('Request Editor', () => {
     const modal = window.locator('div[role="alertdialog"]');
     await expect(modal).toBeVisible();
 
-    const collectionRow = modal.locator('.grid.grid-cols-12.border-t.border-border').first();
+    const collectionRow = modal.locator('.grid.grid-cols-12.border-t').first();
     await expect(collectionRow).toBeVisible();
     await collectionRow.click();
 
@@ -98,28 +90,22 @@ test.describe('Request Editor', () => {
     );
 
     await window.getByText('Workspace', { exact: true }).waitFor();
-    await window.evaluate(async () => {
-      const [{ store }, actions] = await Promise.all([
-        import('/src/app/store/store.ts'),
-        import('/src/app/slices/editorTabsSlice.ts'),
-      ]);
-      store.dispatch(actions.resetEditorTabs());
-      store.dispatch(actions.openEditorTab({
-        id: 'context-menu-first',
-        label: 'First Request',
-        method: 'GET',
-        type: 'request',
-      }));
-      store.dispatch(actions.openEditorTab({
-        id: 'context-menu-second',
-        label: 'Second Request',
-        method: 'POST',
-        type: 'request',
-      }));
-    });
-
     const editorTabs = window.locator('button[role="tab"].h-11');
-    await expect(editorTabs).toHaveCount(2);
+    if (await editorTabs.count() > 0) {
+      await editorTabs.first().click({ button: 'right' });
+      await window.getByRole('menuitem', { name: 'Close All' }).click();
+      await expect(editorTabs).toHaveCount(0);
+    }
+
+    const createTabViaUi = async () => {
+      await window.getByRole('button', { name: /New Tab/i }).click();
+      await window.getByRole('menuitem', { name: /New Request/i }).click();
+    };
+
+    await createTabViaUi();
+    await expect(editorTabs).toHaveCount(1, { timeout: 10000 });
+    await createTabViaUi();
+    await expect(editorTabs).toHaveCount(2, { timeout: 10000 });
 
     let selectedTab = window.locator('button[role="tab"][data-state="active"].h-11');
     await selectedTab.click({ button: 'right' });
@@ -157,18 +143,8 @@ test.describe('Request Editor', () => {
     await window.getByRole('menuitem', { name: 'Close All' }).click();
     await expect(editorTabs).toHaveCount(0);
 
-    await window.evaluate(async () => {
-      const [{ store }, actions] = await Promise.all([
-        import('/src/app/store/store.ts'),
-        import('/src/app/slices/editorTabsSlice.ts'),
-      ]);
-      store.dispatch(actions.openEditorTab({
-        id: 'context-menu-close',
-        label: 'Close Request',
-        method: 'GET',
-        type: 'request',
-      }));
-    });
+    await createTabViaUi();
+    await expect(editorTabs).toHaveCount(1, { timeout: 10000 });
     selectedTab = window.locator('button[role="tab"][data-state="active"].h-11');
     await selectedTab.click({ button: 'right' });
     await window.getByRole('menuitem', { name: 'Close', exact: true }).click();

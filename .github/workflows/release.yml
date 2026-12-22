@@ -50,7 +50,7 @@ jobs:
           New-Item -ItemType Directory -Force deployment/desktop/build | Out-Null
           Copy-Item frontend/public/app.ico deployment/desktop/build/app.ico
           Copy-Item frontend/public/app.ico deployment/desktop/build/favicon.ico
-          go build -ldflags='-s -w' -o deployment/desktop/build/apitester-backend.exe ./cmd/windows
+          go build -ldflags='-s -w' -o deployment/desktop/build/apitester-backend.exe ./cmd/api
           if ($LASTEXITCODE -ne 0) { throw 'Backend build failed' }
           Push-Location frontend
           pnpm install --frozen-lockfile

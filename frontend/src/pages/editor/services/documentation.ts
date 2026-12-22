@@ -1,7 +1,5 @@
-import axios from "@/config/axios.ts"
-import type {Response} from "@/types/response.ts"
-import {socketDocumentation} from "@/pages/editor/services/mainSocket.ts"
-import {SOCKET_EVENTS} from "@/config/socket.ts"
+import {rpcInvoke, rpcStream} from "@/rpc/client.ts"
+import {requireProtoField, toUiDocumentResponse, toUiDocumentTree} from "@/rpc/mappers.ts"
 
 export interface DocumentTree {
     id: string
@@ -114,73 +112,86 @@ export const documentContentQueryKey = (id: string) => ["documentation", "conten
 
 export const DocumentationServices = {
     getTree: async (): Promise<DocumentTree[]> => {
-        const response = await axios.get<Response<DocumentTree[]>>("/documentation/tree")
-        return response.data.data ?? []
+        const res = await rpcInvoke("DocumentationService", "getDocumentTree")
+        return res.items.map(toUiDocumentTree)
     },
 
     getContent: async (id: string): Promise<DocumentResponse> => {
-        const response = await axios.get<Response<DocumentResponse>>("/documentation/content", {
-            params: {id},
-        })
-        return response.data.data
+        const res = await rpcInvoke("DocumentationService", "getDocumentContent", {id})
+        return toUiDocumentResponse(requireProtoField(res.document, "document"))
     },
 
     createDocument: async (name?: string, parentId?: string): Promise<DocumentResponse> => {
-        const response = await axios.post<Response<DocumentResponse>>("/documentation/create", {
+        const res = await rpcInvoke("DocumentationService", "createDocument", {
             name: name ?? "",
             parentId: parentId ?? "",
         })
-        return response.data.data
+        return toUiDocumentResponse(requireProtoField(res.document, "document"))
     },
 
     createFolder: async (name: string, parentId?: string): Promise<DocumentTree> => {
-        const response = await axios.post<Response<DocumentTree>>("/documentation/folder", {
+        const res = await rpcInvoke("DocumentationService", "createDocumentFolder", {
             name,
             parentId: parentId ?? "",
         })
-        return response.data.data
+        return toUiDocumentTree(requireProtoField(res.folder, "folder"))
     },
 
     renameDocument: async (id: string, name: string): Promise<DocumentResponse> => {
-        const response = await axios.put<Response<DocumentResponse>>("/documentation/rename", {
-            id,
-            name,
-        })
-        return response.data.data
+        const res = await rpcInvoke("DocumentationService", "renameDocument", {id, name})
+        return toUiDocumentResponse(requireProtoField(res.document, "document"))
     },
 
     moveDocument: async (id: string, targetFolderId: string): Promise<DocumentResponse> => {
-        const response = await axios.put<Response<DocumentResponse>>("/documentation/move", {
-            id,
-            targetFolderId,
-        })
-        return response.data.data
+        const res = await rpcInvoke("DocumentationService", "moveDocument", {id, targetFolderId})
+        return toUiDocumentResponse(requireProtoField(res.document, "document"))
     },
 
     deleteItem: async (id: string): Promise<string> => {
-        const response = await axios.delete<Response<null>>("/documentation", {
-            params: {id},
-        })
-        return response.data.message
+        const res = await rpcInvoke("DocumentationService", "deleteDocumentItem", {id})
+        return res.message
     },
 
     emitContentEdit: (payload: EditDocumentContentPayload): void => {
-        if (socketDocumentation.disconnected) {
-            socketDocumentation.connect()
-        }
-        socketDocumentation.emit(SOCKET_EVENTS.documentContentEdit, payload)
+        void rpcInvoke("DocumentationService", "editDocumentContent", {
+            id: payload.id,
+            content: payload.content,
+            startPos: payload.startPos,
+            length: payload.lenght,
+        }).catch((err) => {
+            console.error("Failed to save document edit", err)
+        })
     },
 
     onDocumentRefresh: (callback: (refresh: boolean) => void): (() => void) => {
-        const handler = (payload: boolean | {refresh?: boolean}) => {
-            const shouldRefresh = typeof payload === "boolean" ? payload : Boolean(payload?.refresh)
-            if (shouldRefresh) {
-                callback(true)
-            }
+        let disposed = false
+        let closeStream: (() => void) | null = null
+        let retryTimer: ReturnType<typeof setTimeout> | null = null
+
+        const connect = () => {
+            if (disposed) return
+            closeStream = rpcStream("DocumentationService", "watchDocumentationRefresh", {}, {
+                onData: (ev) => {
+                    if (ev.refresh) callback(true)
+                },
+                onError: () => scheduleReconnect(),
+                onEnd: () => scheduleReconnect(),
+            })
         }
-        socketDocumentation.on(SOCKET_EVENTS.documentRefresh, handler)
+
+        const scheduleReconnect = () => {
+            if (disposed || retryTimer) return
+            retryTimer = setTimeout(() => {
+                retryTimer = null
+                connect()
+            }, 1000)
+        }
+
+        connect()
         return () => {
-            socketDocumentation.off(SOCKET_EVENTS.documentRefresh, handler)
+            disposed = true
+            if (retryTimer) clearTimeout(retryTimer)
+            closeStream?.()
         }
     },
 }

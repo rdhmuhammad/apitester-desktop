@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package apitester.v1;
+
+option go_package = "github.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1";
+
+service TreeService {
+  rpc GetRequestTree(GetRequestTreeRequest) returns (GetRequestTreeResponse);
+  rpc GetTestSuiteTree(GetTestSuiteTreeRequest) returns (GetTestSuiteTreeResponse);
+}
+
+message RequestTree {
+  string id = 1;
+  string name = 2;
+  repeated RequestTree item = 3;
+  bool is_active = 4;
+  string method = 5;
+  string type = 6;
+  string category = 7;
+}
+
+message GetRequestTreeRequest {}
+
+message GetRequestTreeResponse {
+  repeated RequestTree items = 1;
+}
+
+message GetTestSuiteTreeRequest {
+  string collection_id = 1;
+}
+
+message GetTestSuiteTreeResponse {
+  repeated RequestTree items = 1;
+}

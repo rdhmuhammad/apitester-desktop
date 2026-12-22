@@ -1,38 +1,20 @@
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { launchApp, startLocalHttpServer, type LaunchedApp, type LocalHttpServer } from '../fixtures/launchApp.ts';
 
 test.describe('Params Tab - Path Variables', () => {
-  let electronApp;
-  let window;
+  let app: LaunchedApp;
+  let window: LaunchedApp['window'];
+  let server: LocalHttpServer;
 
   test.beforeAll(async () => {
-    electronApp = await electron.launch({ args: ['dist-electron/main.js'] });
-    window = await electronApp.firstWindow();
-
-    // Intercept test endpoint so requests return immediately with 200 OK
-    await window.route(/test-path-variable/, route => {
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        json: {
-          success: true,
-          message: 'Path variable request received'
-        }
-      });
-    });
-
-    await window.waitForLoadState('domcontentloaded');
-    await electronApp.evaluate(async ({ BrowserWindow }) => {
-      const mainWindow = BrowserWindow.getAllWindows()[0];
-      if (mainWindow) {
-        mainWindow.maximize();
-      }
-    });
+    server = await startLocalHttpServer();
+    app = await launchApp({ baseUrl: server.baseUrl });
+    window = app.window;
   });
 
   test.afterAll(async () => {
-    if (electronApp) {
-      await electronApp.close();
-    }
+    await app?.close();
+    await server?.close();
   });
 
   test('should synchronize path variables from endpoint, allow value editing, resolve variables on send, and reset or add variables on endpoint modification', async () => {
@@ -56,7 +38,7 @@ test.describe('Params Tab - Path Variables', () => {
     const modal = window.locator('div[role="alertdialog"]');
     await expect(modal).toBeVisible();
 
-    const collectionRow = modal.locator('.grid.grid-cols-12.border-t.border-border').first();
+    const collectionRow = modal.locator('.grid.grid-cols-12.border-t').first();
     await expect(collectionRow).toBeVisible();
     await collectionRow.click();
     await expect(modal).toBeHidden();
@@ -114,16 +96,16 @@ test.describe('Params Tab - Path Variables', () => {
     const sendBtn = window.getByRole('button', { name: /Send Request/i });
     await expect(sendBtn).toBeVisible();
     await expect(sendBtn).toBeEnabled();
-    await sendBtn.click({ force: true });
-    await window.waitForTimeout(1000);
+    await sendBtn.click();
+    await expect.poll(() => server.requests.length, { timeout: 15000 }).toBe(1);
+    expect(server.requests[0].url).toBe('/test-path-variable/user-12345');
 
     // 8. Check at the console the path variable should be using the value from the Params tab
     const consoleTab = window.getByRole('tab', { name: 'Console', exact: true });
     await expect(consoleTab).toBeVisible({ timeout: 15000 });
-    await consoleTab.click({ force: true });
-    await window.waitForTimeout(500);
+    await consoleTab.click();
 
-    const requestRawPre = window.locator('pre').filter({ hasText: 'HTTP/1.1' });
+    const requestRawPre = window.locator('pre').filter({ hasText: 'HTTP/1.1' }).first();
     await expect(requestRawPre).toBeVisible({ timeout: 10000 });
     await expect(requestRawPre).toContainText('/test-path-variable/user-12345');
 
@@ -169,9 +151,10 @@ test.describe('Params Tab - Path Variables', () => {
     await expect(accountIdValueInput).toHaveValue('acc-999');
     await expect(orderIdValueInput).toHaveValue('ord-888');
 
-    await sendBtn.click({ force: true });
-    await window.waitForTimeout(1000);
-    await consoleTab.click({ force: true });
-    await expect(requestRawPre).toContainText('/test-path-variable/acc-999/orders/ord-888');
+    await sendBtn.click();
+    await expect.poll(() => server.requests.length, { timeout: 15000 }).toBe(2);
+    expect(server.requests[1].url).toBe('/test-path-variable/acc-999/orders/ord-888');
+    await consoleTab.click();
+    await expect(requestRawPre).toContainText('/test-path-variable/acc-999/orders/ord-888', { timeout: 15000 });
   });
 });

@@ -3,75 +3,75 @@ package api
 import (
 	"context"
 	"errors"
-	"net/http"
+	"net"
 	"os"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-	"github.com/rdhmuhammad/apitester/pkg/cio"
 	"github.com/rdhmuhammad/apitester/pkg/logger"
 	"github.com/rdhmuhammad/apitester/pkg/watcher"
 	"go.etcd.io/bbolt"
+	"google.golang.org/grpc"
 )
 
-type Api struct {
-	server     *gin.Engine
-	socket     *cio.IO
-	routers    []Router
-	namespaces []Namespace
-	srv        *http.Server
-	db         *bbolt.DB
-	logger     *logger.ReZero
-}
+type GRPCServerFactory func(Conns) *grpc.Server
+type GRPCRegistrar func(Conns, grpc.ServiceRegistrar)
 
 type Conns struct {
 	DB     *bbolt.DB
 	Logger *logger.ReZero
 }
 
-type Router interface {
-	Route(handler *gin.RouterGroup)
+type Api struct {
+	grpcFactory    GRPCServerFactory
+	grpcRegistrars []GRPCRegistrar
+	grpcServer     *grpc.Server
+	grpcLis        net.Listener
+	db             *bbolt.DB
+	logger         *logger.ReZero
 }
 
-type Namespace interface {
-	OnSpace(ns cio.NSInitiate)
+func (a *Api) ConfigureGRPC(factory GRPCServerFactory) {
+	a.grpcFactory = factory
 }
 
-func (a *Api) Register(r func(Conns) []Router) {
-	a.routers = append(a.routers, r(Conns{
-		DB:     a.db,
-		Logger: a.logger,
-	})...)
+func (a *Api) RegisterGRPC(r GRPCRegistrar) {
+	a.grpcRegistrars = append(a.grpcRegistrars, r)
 }
 
-func (a *Api) RegisterSocket(r func(Conns) []Namespace) {
-	a.namespaces = append(a.namespaces, r(Conns{
-		DB:     a.db,
-		Logger: a.logger,
-	})...)
+// ListenGRPC binds addr (use "127.0.0.1:0" for an ephemeral port) before Start begins serving.
+func (a *Api) ListenGRPC(addr string) (net.Addr, error) {
+	lis, err := net.Listen("tcp", addr)
+	if err != nil {
+		return nil, err
+	}
+	a.grpcLis = lis
+	return lis.Addr(), nil
 }
 
 func (a *Api) Start() error {
-	root := a.server.Group("/api/v1")
-
-	for _, router := range a.routers {
-		router.Route(root)
-	}
-	for _, namespace := range a.namespaces {
-		namespace.OnSpace(a.socket.NewSpace)
-	}
-
-	port := strings.TrimSpace(os.Getenv("APP_PORT"))
-	if port == "" {
-		port = "8999"
-	}
-	a.srv = &http.Server{
-		Addr:    "0.0.0.0:" + port,
-		Handler: a.server,
+	if a.grpcLis == nil {
+		port := strings.TrimSpace(os.Getenv("APP_PORT"))
+		if port == "" {
+			port = "8999"
+		}
+		if _, err := a.ListenGRPC("127.0.0.1:" + port); err != nil {
+			return err
+		}
 	}
 
-	err := a.srv.ListenAndServe()
-	if errors.Is(err, http.ErrServerClosed) {
+	conns := Conns{DB: a.db, Logger: a.logger}
+	if a.grpcServer == nil && a.grpcFactory != nil {
+		a.grpcServer = a.grpcFactory(conns)
+	}
+	if a.grpcServer == nil {
+		a.grpcServer = grpc.NewServer()
+	}
+	for _, reg := range a.grpcRegistrars {
+		reg(conns, a.grpcServer)
+	}
+
+	err := a.grpcServer.Serve(a.grpcLis)
+	if errors.Is(err, grpc.ErrServerStopped) {
 		return nil
 	}
 	return err
@@ -79,13 +79,19 @@ func (a *Api) Start() error {
 
 func (a *Api) Shutdown(ctx context.Context) error {
 	var errs []error
-	if a.srv != nil {
-		if err := a.srv.Shutdown(ctx); err != nil {
-			errs = append(errs, err)
+	if a.grpcServer != nil {
+		done := make(chan struct{})
+		go func() {
+			a.grpcServer.GracefulStop()
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-ctx.Done():
+			a.grpcServer.Stop()
 		}
-	}
-	if a.socket != nil {
-		if err := a.socket.Shutdown(ctx); err != nil {
+	} else if a.grpcLis != nil {
+		if err := a.grpcLis.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 			errs = append(errs, err)
 		}
 	}

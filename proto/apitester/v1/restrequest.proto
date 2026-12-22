@@ -1,0 +1,260 @@
+syntax = "proto3";
+
+package apitester.v1;
+
+import "apitester/v1/types.proto";
+import "google/protobuf/struct.proto";
+
+option go_package = "github.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1";
+
+service RestRequestService {
+  rpc GetMockData(GetMockDataRequest) returns (GetMockDataResponse);
+  rpc CreateRestRequest(CreateRestRequestRequest) returns (CreateRestRequestResponse);
+  rpc CreateRestFolder(CreateRestFolderRequest) returns (CreateRestFolderResponse);
+  rpc RenameTreeItem(RenameTreeItemRequest) returns (RenameTreeItemResponse);
+  rpc GetRestRequest(GetRestRequestRequest) returns (GetRestRequestResponse);
+  rpc UpdateSocketRequest(UpdateSocketRequestRequest) returns (UpdateSocketRequestResponse);
+  rpc DeleteRestRequest(DeleteRestRequestRequest) returns (DeleteRestRequestResponse);
+  rpc UpdateRequestTree(UpdateRequestTreeRequest) returns (UpdateRequestTreeResponse);
+  rpc UpdateMethod(UpdateMethodRequest) returns (UpdateMethodResponse);
+  rpc UpdateName(UpdateNameRequest) returns (UpdateNameResponse);
+  rpc UpdateURL(UpdateURLRequest) returns (UpdateURLResponse);
+  rpc EditPathVariable(EditPathVariableRequest) returns (EditPathVariableResponse);
+  rpc UpdateHeaders(UpdateHeadersRequest) returns (UpdateHeadersResponse);
+  rpc UpdateRequestAuth(UpdateRequestAuthRequest) returns (UpdateRequestAuthResponse);
+  rpc UpdateQuery(UpdateQueryRequest) returns (UpdateQueryResponse);
+  rpc UpdateJSONBody(UpdateJSONBodyRequest) returns (UpdateJSONBodyResponse);
+  rpc UpdateFormDataBody(UpdateFormDataBodyRequest) returns (UpdateFormDataBodyResponse);
+  rpc UpdatePostRequestScript(UpdatePostRequestScriptRequest) returns (UpdatePostRequestScriptResponse);
+  rpc SaveResponse(SaveResponseRequest) returns (SaveResponseResponse);
+  rpc SavePostRequestScript(SavePostRequestScriptRequest) returns (SavePostRequestScriptResponse);
+}
+
+message FolderResponse {
+  string id = 1;
+  string name = 2;
+  string version = 3;
+}
+
+message UpdateTreeItem {
+  string id = 1;
+  repeated UpdateTreeItem item = 2;
+}
+
+message GetMockDataRequest {
+  string key = 1;
+}
+
+message GetMockDataResponse {
+  google.protobuf.Value value = 1;
+}
+
+message CreateRestRequestRequest {
+  string collection_id = 1;
+  string name = 2;
+  string parent_id = 3;
+  string type = 4;
+}
+
+message CreateRestRequestResponse {
+  RequestResponse request = 1;
+}
+
+message CreateRestFolderRequest {
+  string collection_id = 1;
+  string name = 2;
+  string parent_id = 3;
+}
+
+message CreateRestFolderResponse {
+  FolderResponse folder = 1;
+}
+
+message RenameTreeItemRequest {
+  string collection_id = 1;
+  string item_id = 2;
+  string name = 3;
+}
+
+message RenameTreeItemResponse {
+  FolderResponse folder = 1;
+}
+
+message GetRestRequestRequest {
+  string collection_id = 1;
+  string request_id = 2;
+}
+
+message GetRestRequestResponse {
+  RequestResponse request = 1;
+}
+
+message UpdateSocketRequestRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  RequestURL url = 3;
+  repeated Header headers = 4;
+  repeated SocketMessage messages = 5;
+  repeated SocketListener listeners = 6;
+}
+
+message UpdateSocketRequestResponse {
+  RequestResponse request = 1;
+}
+
+message DeleteRestRequestRequest {
+  string collection_id = 1;
+  string request_id = 2;
+}
+
+message DeleteRestRequestResponse {
+  RequestResponse request = 1;
+}
+
+message UpdateRequestTreeRequest {
+  string collection_id = 1;
+  repeated UpdateTreeItem item = 2;
+}
+
+message UpdateRequestTreeResponse {
+  repeated CollectionItem item = 1;
+  string version = 2;
+}
+
+message UpdateMethodRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  string method = 3;
+}
+
+message UpdateMethodResponse {
+  RequestResponse request = 1;
+}
+
+message UpdateNameRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  string name = 3;
+}
+
+message UpdateNameResponse {
+  RequestResponse request = 1;
+}
+
+message UpdateURLRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  RequestURL url = 3;
+}
+
+message UpdateURLResponse {
+  RequestResponse request = 1;
+}
+
+message EditPathVariableRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  string key = 3;
+  string value = 4;
+}
+
+message EditPathVariableResponse {
+  RequestResponse request = 1;
+}
+
+message UpdateHeadersRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  repeated Header headers = 3;
+}
+
+message UpdateHeadersResponse {
+  RequestResponse request = 1;
+}
+
+message UpdateRequestAuthRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  string type = 3;
+  repeated Property bearer = 4;
+  string auth_source = 5;
+}
+
+message UpdateRequestAuthResponse {
+  RequestResponse request = 1;
+}
+
+message UpdateQueryRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  repeated Property query = 3;
+}
+
+message UpdateQueryResponse {
+  RequestResponse request = 1;
+}
+
+message UpdateJSONBodyRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  string raw = 3;
+}
+
+message UpdateJSONBodyResponse {
+  RequestResponse request = 1;
+}
+
+message UpdateFormDataBodyRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  repeated Property formdata = 3;
+}
+
+message UpdateFormDataBodyResponse {
+  RequestResponse request = 1;
+}
+
+message UpdatePostRequestScriptRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  repeated string exec = 3;
+  string type = 4;
+}
+
+message UpdatePostRequestScriptResponse {
+  RequestResponse request = 1;
+}
+
+message SaveResponseRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  string id = 3;
+  string action = 4;
+  repeated CollectionResponse responses = 5;
+  bool has_responses = 6;
+  optional CollectionResponse response = 7;
+  string name = 8;
+  optional Request original_request = 9;
+  string status = 10;
+  int32 code = 11;
+  optional string postman_previewlanguage = 12;
+  repeated Header header = 13;
+  repeated ResponseCookie cookie = 14;
+  string body = 15;
+}
+
+message SaveResponseResponse {
+  RequestResponse request = 1;
+}
+
+message SavePostRequestScriptRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  repeated string exec = 3;
+  string script = 4;
+  string type = 5;
+}
+
+message SavePostRequestScriptResponse {
+  RequestResponse request = 1;
+}

@@ -363,3 +363,11 @@ type VariableSearchDTO struct {
 	Key  string `json:"key"`
 	Type string `json:"type"`
 }
+
+type ExecutionContext struct {
+	CollectionID string
+	Variables    []CollectionVar
+	SelectedBase string
+	PreScript    string
+	Auth         *CollectionAuth
+}

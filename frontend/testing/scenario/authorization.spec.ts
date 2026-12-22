@@ -1,54 +1,20 @@
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { launchApp, startLocalHttpServer, type LaunchedApp, type LocalHttpServer } from '../fixtures/launchApp.ts';
 
 test.describe('Authorization Tab', () => {
-  let electronApp;
-  let window;
+  let app: LaunchedApp;
+  let window: LaunchedApp['window'];
+  let server: LocalHttpServer;
 
   test.beforeAll(async () => {
-    // Ensure parent collection has bearer auth configured
-    try {
-      const response = await fetch('http://localhost:8990/api/v1/collection/auth', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'bearer',
-          bearer: [{ key: 'token', value: 'parent-bearer-token-123' }]
-        })
-      });
-      console.log('Collection auth setup status:', response.status);
-    } catch (e) {
-      console.log('Failed to pre-set collection auth:', e);
-    }
-
-    electronApp = await electron.launch({ args: ['dist-electron/main.js'] });
-    window = await electronApp.firstWindow();
-    window.on('console', msg => console.log('PAGE LOG:', msg.text()));
-
-    // Intercept test endpoint so requests return immediately with 200 OK
-    await window.route('**/test-auth-endpoint*', route => {
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        json: {
-          success: true,
-          message: 'Authenticated successfully'
-        }
-      });
-    });
-
-    await window.waitForLoadState('domcontentloaded');
-    await electronApp.evaluate(async ({ BrowserWindow }) => {
-      const mainWindow = BrowserWindow.getAllWindows()[0];
-      if (mainWindow) {
-        mainWindow.maximize();
-      }
-    });
+    server = await startLocalHttpServer();
+    app = await launchApp({ baseUrl: server.baseUrl, bearerToken: 'parent-bearer-token-123' });
+    window = app.window;
   });
 
   test.afterAll(async () => {
-    if (electronApp) {
-      await electronApp.close();
-    }
+    await app?.close();
+    await server?.close();
   });
 
   test('should update headers tab and request console when changing auth to Bearer Token and Inherit From Parent', async () => {
@@ -73,7 +39,7 @@ test.describe('Authorization Tab', () => {
     const modal = window.locator('div[role="alertdialog"]');
     await expect(modal).toBeVisible();
 
-    const collectionRow = modal.locator('.grid.grid-cols-12.border-t.border-border').first();
+    const collectionRow = modal.locator('.grid.grid-cols-12.border-t').first();
     await expect(collectionRow).toBeVisible();
     await collectionRow.click();
     await expect(modal).toBeHidden();
@@ -135,7 +101,9 @@ test.describe('Authorization Tab', () => {
     const sendBtn = window.getByRole('button', { name: /Send Request/i });
     await expect(sendBtn).toBeVisible();
     await expect(sendBtn).toBeEnabled();
-    await sendBtn.click({ force: true });
+    await sendBtn.click();
+    await expect.poll(() => server.requests.length, { timeout: 15000 }).toBe(1);
+    expect(server.requests[0].headers['authorization']).toBe('Bearer my-custom-bearer-token');
 
     // Wait for response to arrive and switch to Console tab
     const consoleTab = window.getByRole('tab', { name: 'Console', exact: true });
@@ -163,8 +131,10 @@ test.describe('Authorization Tab', () => {
     await expect(authHeaderValInput).toHaveValue('Bearer parent-bearer-token-123');
 
     // 11. Hit the endpoint again and verify at the Console tab: parent token header appended
-    await sendBtn.click({ force: true });
-    await consoleTab.click({ force: true });
-    await expect(requestRawPre).toContainText('Authorization: Bearer parent-bearer-token-123');
+    await sendBtn.click();
+    await expect.poll(() => server.requests.length, { timeout: 15000 }).toBe(2);
+    expect(server.requests[1].headers['authorization']).toBe('Bearer parent-bearer-token-123');
+    await consoleTab.click();
+    await expect(requestRawPre).toContainText('Authorization: Bearer parent-bearer-token-123', { timeout: 15000 });
   });
 });

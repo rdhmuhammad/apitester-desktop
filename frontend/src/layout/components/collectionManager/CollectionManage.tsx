@@ -11,7 +11,6 @@ import {useQueryClient} from "@tanstack/react-query"
 import CustomToast from "@/components/common/toast"
 import {useAppDispatch} from "@/app/store/hooks.ts"
 import {resetEditorTabs} from "@/app/slices/editorTabsSlice.ts"
-import {documentTreeQueryKey} from "@/pages/editor/services/documentation.ts"
 
 interface CollectionManageProps {
     onOpenChange: (open: boolean) => void
@@ -88,7 +87,6 @@ const CollectionManage: React.FC<CollectionManageProps> = ({onOpenChange}) => {
             )
             dispatch(resetEditorTabs())
             await refetchTree()
-            await queryClient.invalidateQueries({queryKey: documentTreeQueryKey})
             onOpenChange(false)
         } catch (error) {
             CustomToast.error(error instanceof Error ? error.message : "Failed to select collection")

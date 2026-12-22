@@ -1,0 +1,110 @@
+syntax = "proto3";
+
+package apitester.v1;
+
+option go_package = "github.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1";
+
+service DocumentationService {
+  rpc GetDocumentTree(GetDocumentTreeRequest) returns (GetDocumentTreeResponse);
+  rpc GetDocumentContent(GetDocumentContentRequest) returns (GetDocumentContentResponse);
+  rpc CreateDocument(CreateDocumentRequest) returns (CreateDocumentResponse);
+  rpc CreateDocumentFolder(CreateDocumentFolderRequest) returns (CreateDocumentFolderResponse);
+  rpc RenameDocument(RenameDocumentRequest) returns (RenameDocumentResponse);
+  rpc MoveDocument(MoveDocumentRequest) returns (MoveDocumentResponse);
+  rpc DeleteDocumentItem(DeleteDocumentItemRequest) returns (DeleteDocumentItemResponse);
+  rpc EditDocumentContent(EditDocumentContentRequest) returns (EditDocumentContentResponse);
+  rpc WatchDocumentationRefresh(WatchDocumentationRefreshRequest) returns (stream WatchDocumentationRefreshResponse);
+}
+
+message DocumentTree {
+  string id = 1;
+  string name = 2;
+  string path = 3;
+  string category = 4;
+  bool is_active = 5;
+  bool show = 6;
+  repeated DocumentTree item = 7;
+}
+
+message DocumentResponse {
+  string id = 1;
+  string name = 2;
+  string path = 3;
+  string content = 4;
+  string version = 5;
+}
+
+message GetDocumentTreeRequest {}
+
+message GetDocumentTreeResponse {
+  repeated DocumentTree items = 1;
+}
+
+message GetDocumentContentRequest {
+  string id = 1;
+}
+
+message GetDocumentContentResponse {
+  DocumentResponse document = 1;
+}
+
+message CreateDocumentRequest {
+  string name = 1;
+  string parent_id = 2;
+}
+
+message CreateDocumentResponse {
+  DocumentResponse document = 1;
+}
+
+message CreateDocumentFolderRequest {
+  string parent_id = 1;
+  string name = 2;
+}
+
+message CreateDocumentFolderResponse {
+  DocumentTree folder = 1;
+}
+
+message RenameDocumentRequest {
+  string id = 1;
+  string name = 2;
+}
+
+message RenameDocumentResponse {
+  DocumentResponse document = 1;
+}
+
+message MoveDocumentRequest {
+  string id = 1;
+  string target_folder_id = 2;
+}
+
+message MoveDocumentResponse {
+  DocumentResponse document = 1;
+}
+
+message DeleteDocumentItemRequest {
+  string id = 1;
+}
+
+message DeleteDocumentItemResponse {
+  string message = 1;
+}
+
+message EditDocumentContentRequest {
+  string id = 1;
+  string content = 2;
+  int32 start_pos = 3;
+  int32 length = 4;
+}
+
+message EditDocumentContentResponse {
+  DocumentResponse document = 1;
+}
+
+message WatchDocumentationRefreshRequest {}
+
+message WatchDocumentationRefreshResponse {
+  bool refresh = 1;
+}

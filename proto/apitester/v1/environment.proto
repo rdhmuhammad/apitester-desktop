@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package apitester.v1;
+
+option go_package = "github.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1";
+
+service EnvironmentService {
+  rpc ReadEnvironments(ReadEnvironmentsRequest) returns (ReadEnvironmentsResponse);
+  rpc WriteEnvironments(WriteEnvironmentsRequest) returns (WriteEnvironmentsResponse);
+}
+
+message EnvironmentEntry {
+  string name = 1;
+  map<string, string> variables = 2;
+}
+
+message ReadEnvironmentsRequest {
+  string collection_id = 1;
+}
+
+message ReadEnvironmentsResponse {
+  repeated EnvironmentEntry environments = 1;
+}
+
+message WriteEnvironmentsRequest {
+  string collection_id = 1;
+  repeated EnvironmentEntry environments = 2;
+}
+
+message WriteEnvironmentsResponse {
+  string message = 1;
+}

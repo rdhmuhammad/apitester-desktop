@@ -1,0 +1,252 @@
+syntax = "proto3";
+
+package apitester.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1";
+
+message Project {
+  string id = 1;
+  string name = 2;
+  bool is_selected = 3;
+  string path = 4;
+  google.protobuf.Timestamp updated_at = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message Collection {
+  string id = 1;
+  string project_id = 2;
+  string name = 3;
+  bool is_selected = 4;
+  string path = 5;
+  string testsuite_id = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message ActiveCollection {
+  string id = 1;
+  string project_id = 2;
+  string name = 3;
+  string description = 4;
+  string version = 5;
+  string path = 6;
+  bool is_selected = 7;
+  string testsuite_id = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message CollectionVar {
+  string id = 1;
+  string key = 2;
+  string category = 3;
+  string value = 4;
+  string type = 5;
+  bool is_selected = 6;
+}
+
+message Property {
+  string id = 1;
+  string key = 2;
+  string value = 3;
+  string type = 4;
+  string src = 5;
+  string description = 6;
+  bool disabled = 7;
+}
+
+message Header {
+  string id = 1;
+  string key = 2;
+  string value = 3;
+  string description = 4;
+  bool disabled = 5;
+}
+
+message PathVariable {
+  string id = 1;
+  string key = 2;
+  string value = 3;
+}
+
+message URLAuth {
+  string user = 1;
+  string password = 2;
+}
+
+message RequestURL {
+  string raw = 1;
+  string protocol = 2;
+  repeated string host = 3;
+  string port = 4;
+  repeated string path = 5;
+  repeated Property query = 6;
+  string hash = 7;
+  optional URLAuth auth = 8;
+  repeated PathVariable variable = 9;
+}
+
+message CollectionAuth {
+  string type = 1;
+  repeated Property bearer = 2;
+}
+
+message ReqAuth {
+  string id = 1;
+  string name = 2;
+  string type = 3;
+  bool disabled = 4;
+  repeated Property bearer = 5;
+  repeated Property basic = 6;
+  repeated Property apikey = 7;
+  repeated Property oauth2 = 8;
+  string auth_source = 9;
+}
+
+message SocketMessage {
+  string id = 1;
+  string name = 2;
+  string format = 3;
+  string payload = 4;
+  string event = 5;
+  repeated google.protobuf.Value args = 6;
+  bool ack = 7;
+}
+
+message SocketListener {
+  string id = 1;
+  string event = 2;
+  bool enabled = 3;
+}
+
+message RequestBody {
+  string mode = 1;
+  string raw = 2;
+  repeated Property formdata = 3;
+  repeated Property urlencoded = 4;
+  optional google.protobuf.Value file = 5;
+  optional google.protobuf.Value graphql = 6;
+  optional google.protobuf.Struct options = 7;
+  bool disabled = 8;
+}
+
+message ResponseCookie {
+  string key = 1;
+  string value = 2;
+  string domain = 3;
+  string path = 4;
+  bool secure = 5;
+  bool http_only = 6;
+}
+
+message Request {
+  string fun_iden = 1;
+  string type = 2;
+  string method = 3;
+  optional ReqAuth auth = 4;
+  repeated Header header = 5;
+  optional RequestBody body = 6;
+  RequestURL url = 7;
+  repeated SocketMessage messages = 8;
+  repeated SocketListener listeners = 9;
+  string description = 10;
+}
+
+message CollectionResponse {
+  string id = 1;
+  string name = 2;
+  optional Request original_request = 3;
+  string status = 4;
+  int32 code = 5;
+  optional string postman_previewlanguage = 6;
+  repeated Header header = 7;
+  repeated ResponseCookie cookie = 8;
+  string body = 9;
+}
+
+message EventScript {
+  string id = 1;
+  string name = 2;
+  repeated string exec = 3;
+  string type = 4;
+  optional google.protobuf.Value src = 5;
+}
+
+message CollectionEvent {
+  string id = 1;
+  string listen = 2;
+  bool disabled = 3;
+  EventScript script = 4;
+}
+
+message CollectionItem {
+  string fun_iden = 1;
+  string name = 2;
+  repeated CollectionItem item = 3;
+  optional Request request = 4;
+  repeated CollectionResponse response = 5;
+  repeated CollectionEvent event = 6;
+  bool api_tester = 7;
+  string id = 8;
+  string description = 9;
+}
+
+message RequestResponse {
+  string id = 1;
+  string name = 2;
+  string type = 3;
+  string method = 4;
+  RequestURL url = 5;
+  repeated Header headers = 6;
+  repeated Property query = 7;
+  optional RequestBody body = 8;
+  optional ReqAuth auth = 9;
+  string pre_script = 10;
+  string script = 11;
+  repeated CollectionResponse responses = 12;
+  repeated SocketMessage messages = 13;
+  repeated SocketListener listeners = 14;
+  string version = 15;
+}
+
+message VariableMutation {
+  string key = 1;
+  optional string value = 2;
+}
+
+message ScriptLog {
+  string type = 1;
+  string message = 2;
+  int64 timestamp = 3;
+  string script_type = 4;
+}
+
+message ScriptTestResult {
+  string name = 1;
+  bool passed = 2;
+  string error = 3;
+}
+
+message ScriptResultEntry {
+  string type = 1;
+  optional google.protobuf.Value data = 2;
+}
+
+message ScriptResponseInput {
+  string raw_request = 1;
+  int64 response_time = 2;
+  string response_size = 3;
+  int64 response_size_bytes = 4;
+  string protocol = 5;
+  int32 status_code = 6;
+  string status_text = 7;
+  optional google.protobuf.Value data = 8;
+  string raw_text = 9;
+  string content_type = 10;
+  bool is_binary = 11;
+  map<string, string> headers = 12;
+}

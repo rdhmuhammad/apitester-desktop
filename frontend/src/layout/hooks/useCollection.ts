@@ -13,9 +13,7 @@ import {
 } from "../services/collection"
 import type {CollectionAuth, CollectionVar} from "@/pages/editor/types/api"
 import CustomToast from "@/components/common/toast"
-import type {AxiosError} from "axios"
-import type {Response} from "@/types/response"
-import {documentTreeQueryKey} from "@/pages/editor/services/documentation"
+import {rpcErrorMessage} from "@/rpc/client"
 
 const EMPTY_COLLECTIONS: Collection[] = []
 const EMPTY_TREE: RequestTree[] = []
@@ -83,8 +81,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
             await queryClient.invalidateQueries({queryKey: ["collection", "detail", collectionId]})
             CustomToast.success("Collection authorization updated")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to update collection authorization")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to update collection authorization"))
         },
     })
 
@@ -97,8 +95,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
             queryClient.setQueryData(["collection", "pre-script"], result.script)
             CustomToast.success("Pre-request script updated")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to update pre-request script")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to update pre-request script"))
         },
     })
 
@@ -108,8 +106,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
         onSuccess: () => {
             CustomToast.success("Collection created")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to create collection")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to create collection"))
         },
     })
 
@@ -119,8 +117,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
         onSuccess: () => {
             CustomToast.success("Collection updated")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to update collection")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to update collection"))
         },
     })
 
@@ -129,8 +127,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
         onSuccess: () => {
             CustomToast.success("Collection deleted")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to delete collection")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to delete collection"))
         },
     })
 
@@ -138,13 +136,11 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
         mutationFn: (id: string) => CollectionServices.selectCollection(id),
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: ["collection", "tree"]})
-            await queryClient.invalidateQueries({queryKey: documentTreeQueryKey})
-            await queryClient.invalidateQueries({queryKey: ["documentation"]})
             await queryClient.invalidateQueries({queryKey: ["collection", "active"]})
             CustomToast.success("Collection selected")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to select collection")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to select collection"))
         },
     })
 
@@ -155,8 +151,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
             await queryClient.invalidateQueries({queryKey: ["collection", "variables"]})
             CustomToast.success("Variable created")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to create variable")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to create variable"))
         },
     })
 
@@ -168,8 +164,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
             await queryClient.invalidateQueries({queryKey: ["collection", "detail", collectionId]})
             CustomToast.success("Variable updated")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to update variable")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to update variable"))
         },
     })
 
@@ -181,8 +177,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
             await queryClient.invalidateQueries({queryKey: ["collection", "detail", collectionId]})
             CustomToast.success("Variable deleted")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to delete variable")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to delete variable"))
         },
     })
 
@@ -193,8 +189,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
             await queryClient.invalidateQueries({queryKey: ["collection", "variables"]})
             await queryClient.invalidateQueries({queryKey: ["collection", "detail", collectionId]})
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to update selected base URL")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to update selected base URL"))
         },
     })
 
@@ -209,9 +205,9 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: ["collection", "tree"]})
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
+        onError: (error: unknown) => {
             queryClient.invalidateQueries({queryKey: ["collection", "tree"]})
-            CustomToast.error(error.response?.data.message || "Failed to update collection tree")
+            CustomToast.error(rpcErrorMessage(error, "Failed to update collection tree"))
         },
     })
 
@@ -227,8 +223,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
             await queryClient.invalidateQueries({queryKey: ["collection", "tree"]})
             CustomToast.success("Request created")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to create request")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to create request"))
         },
     })
 
@@ -244,8 +240,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
             await queryClient.invalidateQueries({queryKey: ["collection", "tree"]})
             CustomToast.success("Folder created")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to create folder")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to create folder"))
         },
     })
 
@@ -261,8 +257,8 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
             await queryClient.invalidateQueries({queryKey: ["collection", "tree"]})
             CustomToast.success("Renamed")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data.message || "Failed to rename item")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to rename item"))
         },
     })
 

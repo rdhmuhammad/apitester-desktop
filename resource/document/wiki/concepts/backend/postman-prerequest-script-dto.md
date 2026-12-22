@@ -1,8 +1,8 @@
 # Postman Pre-Request Script DTO
 
-**Summary**: Data transfer object specifications for Postman pre-request and post-request scripts, detailing the collection serialization schema (v2.1.0 JSON), Go and TypeScript DTO mappings, and the sandboxed Web Worker execution runtime (`pm.*` and Postman Collection SDK classes).
-**Sources**: `https://schema.getpostman.com/json/collection/v2.1.0/collection.json`, Postman Sandbox API Reference, `internal/service/collection/dto.go`, `internal/service/restrequest/dto.go`, `frontend/src/layout/hooks/useScriptRunner.ts`, `frontend/src/layout/hooks/useSendRequest.ts`
-**Last updated**: 2026-10-28
+**Summary**: Data transfer object specifications for Postman pre-request and post-request scripts, detailing the collection serialization schema (v2.1.0 JSON), Go and TypeScript DTO mappings, and the sandboxed Extism/QuickJS WASM execution runtime in Go (`pm.*` and Postman Collection SDK classes).
+**Sources**: `https://schema.getpostman.com/json/collection/v2.1.0/collection.json`, Postman Sandbox API Reference, `internal/service/collection/dto.go`, `internal/service/restrequest/dto.go`, `internal/service/scriptruntime/dto.go`, `internal/service/scriptruntime/scripthost/index.js`, `internal/adapter/grpc/runtime.go`, `frontend/src/layout/hooks/useSendRequest.ts`, `frontend/src/layout/components/collectionManager/ScriptManage.tsx`
+**Last updated**: 2026-12-06
 
 ---
 
@@ -12,7 +12,7 @@ Pre-request (`listen: "prerequest"`) and post-request (`listen: "test"`) scripts
 
 Representing and executing scripts involves two complementary layers:
 1. **Collection Schema DTO**: How scripts, request URLs, headers, bodies, and authentication configurations are persisted, imported, and exported within Postman collection JSON files.
-2. **Sandbox Runtime Context DTO**: The data models and Postman Collection SDK classes (`Url`, `HeaderList`, `PropertyList`, `RequestBody`, `RequestAuth`) hydrated inside the isolated Web Worker under the `pm.*`, `request`, and `res` globals.
+2. **Sandbox Runtime Context DTO**: The data models and Postman Collection SDK classes (`Url`, `HeaderList`, `PropertyList`, `RequestBody`, `RequestAuth`) hydrated inside Go's Extism/QuickJS WASM sandbox (`scripthost.wasm`) under the `pm.*`, `request`, and `res` globals.
 
 ---
 
@@ -73,9 +73,9 @@ In the Postman Collection format, scripts are stored in an `event` array attache
 
 ---
 
-## 3. Postman Sandbox Runtime DTO (`pm.*` Context in `useScriptRunner.ts`)
+## 3. Postman Sandbox Runtime DTO (`pm.*` Context in Go `scriptruntime` / `scripthost.wasm`)
 
-Inside the isolated Web Worker (`frontend/src/layout/hooks/useScriptRunner.ts`), outgoing requests and incoming responses are hydrated into Postman Collection SDK instances (`Url`, `HeaderList`, `PropertyList`, `RequestBody`, `RequestAuth`), which are also exposed globally and via `require('postman-collection')`.
+Inside Go's Extism/QuickJS WASM runtime (`internal/service/scriptruntime/scripthost/index.js`, invoked by `RuntimeService.Execute` and Collection Manager's dry-run `RuntimeService.RunPreScript` RPC), outgoing requests and incoming responses are hydrated into Postman Collection SDK instances (`Url`, `HeaderList`, `PropertyList`, `RequestBody`, `RequestAuth`), which are also exposed globally and via `require('postman-collection')`. (The browser Web Worker `useScriptRunner.ts` was removed in Phase 5.)
 
 ### `pm.request` (`request` alias)
 Available in both **pre-request** (mutable) and **post-request** (read-only body) phases:
@@ -112,6 +112,7 @@ Available in both **pre-request** and **post-request** phases with immediate in-
 
 ## Related pages
 
+- [[decisions/extism-wasm-script-runtime]]
 - [[concepts/index]]
 - [[concepts/backend/postman-script-documentation/index]]
 - [[patterns/frontend/script-editor-and-code-completion]]

@@ -1,37 +1,36 @@
-import {app, BrowserWindow, dialog, ipcMain, Menu, session, shell} from "electron"
-import {readFileSync} from "fs"
+import {app, BrowserWindow, dialog, ipcMain, Menu, shell} from "electron"
 import {readFile as fsReadFile} from "fs/promises"
 import path from "path"
 import {fileURLToPath} from "url"
+import {resolveBackendPaths, startBackend, type BackendHandle} from "./backend.js"
+import {createGrpcRpcClient, registerRpcIPC, type GrpcRpcClient} from "./rpcClient.js"
 import {checkForUpdate, getUpdateState, initializeUpdater, startUpdate} from "./updater.js"
 import {closeAllSocketSessions, registerSocketSessionIPC} from "./socketSessions.js"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-const isDev = process.env.NODE_ENV === "development" || !app.isPackaged
+const isDev = process.env.APITESTER_UI_MODE !== "dist" && (process.env.NODE_ENV === "development" || !app.isPackaged)
 
-// Disable web security and CORS restrictions for API testing
-app.commandLine.appendSwitch("disable-web-security")
-app.commandLine.appendSwitch("disable-features", "OutOfBlinkCors")
-app.commandLine.appendSwitch("allow-insecure-localhost", "true")
-app.commandLine.appendSwitch("ignore-certificate-errors", "true")
+if (process.env.APITESTER_USER_DATA_DIR) {
+    app.setPath("userData", process.env.APITESTER_USER_DATA_DIR)
+}
+
+const gotInstanceLock = app.requestSingleInstanceLock()
+if (!gotInstanceLock) {
+    app.quit()
+}
 
 let mainWindow: BrowserWindow | null = null
+let backend: BackendHandle | null = null
+let rpcClient: GrpcRpcClient | null = null
+let unregisterRpcIPC: (() => void) | null = null
+let isQuitting = false
 
-function getBackendPort() {
-    const envPath = isDev
-        ? path.join(__dirname, "../../.env.stag")
-        : path.join(process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(process.execPath), ".env.prod")
-    try {
-        const match = readFileSync(envPath, "utf8").match(/^APP_PORT\s*=\s*(\d+)\s*$/m)
-        const port = Number(match?.[1])
-        if (port >= 1 && port <= 65535) return String(port)
-    } catch (error) {
-        if (isDev) throw new Error(`Cannot read ${envPath}`, {cause: error})
-    }
-    if (isDev) throw new Error(`Invalid APP_PORT in ${envPath}`)
-    return "8999"
-}
+app.on("second-instance", () => {
+    if (!mainWindow) return
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.focus()
+})
 
 function createWindow() {
     if (!isDev) {
@@ -51,9 +50,7 @@ function createWindow() {
             preload: path.join(__dirname, "preload.cjs"),
             contextIsolation: true,
             nodeIntegration: false,
-            webSecurity: false,
-            allowRunningInsecureContent: true,
-            additionalArguments: [`--apitester-backend-url=http://localhost:${getBackendPort()}`],
+            webSecurity: true,
         },
     })
 
@@ -148,45 +145,53 @@ ipcMain.handle("show-item-in-folder", (_event, targetPath: string) => {
 })
 
 app.whenReady().then(async () => {
-    // Intercept all HTTP/HTTPS responses to inject permissive CORS headers
-    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-        const responseHeaders = { ...(details.responseHeaders || {}) }
+    if (!gotInstanceLock) return
 
-        // Remove any existing restrictive CORS headers
-        for (const key of Object.keys(responseHeaders)) {
-            if (/^access-control-/i.test(key)) {
-                delete responseHeaders[key]
-            }
-        }
-
-        responseHeaders["Access-Control-Allow-Origin"] = ["*"]
-        responseHeaders["Access-Control-Allow-Headers"] = ["*"]
-        responseHeaders["Access-Control-Allow-Methods"] = [
-            "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD",
-        ]
-        responseHeaders["Access-Control-Allow-Credentials"] = ["true"]
-        responseHeaders["Access-Control-Expose-Headers"] = ["*"]
-
-        callback({ responseHeaders })
+    const paths = resolveBackendPaths({
+        isPackaged: app.isPackaged,
+        moduleDir: __dirname,
+        execPath: process.execPath,
+        portableDir: process.env.PORTABLE_EXECUTABLE_DIR,
     })
 
-    // Remove origin header for external requests so remote servers don't reject preflight
-    session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
-        const requestHeaders = { ...(details.requestHeaders || {}) }
-        if (details.url && !details.url.startsWith("http://localhost:5173") && !details.url.startsWith("file://")) {
-            delete requestHeaders["Origin"]
-            delete requestHeaders["origin"]
-        }
-        callback({ requestHeaders })
-    })
+    try {
+        backend = await startBackend({
+            ...paths,
+            externalGrpcAddr: process.env.APITESTER_EXTERNAL_GRPC_ADDR,
+            externalToken: process.env.APITESTER_LAUNCH_TOKEN,
+            onFatalError: (err) => {
+                if (isQuitting) return
+                dialog.showErrorBox("Apitester Backend Error", err.message)
+                app.quit()
+            },
+        })
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        dialog.showErrorBox("Failed to Start Apitester Backend", message)
+        app.quit()
+        return
+    }
+
+    if (backend.grpcTarget) {
+        rpcClient = createGrpcRpcClient({target: backend.grpcTarget, token: backend.token})
+        unregisterRpcIPC = registerRpcIPC(ipcMain, rpcClient, () => mainWindow?.webContents)
+    }
 
     createWindow()
 })
 
-app.on("certificate-error", (event, webContents, url, error, certificate, callback) => {
-    // Bypass self-signed SSL certificate errors when testing local or development APIs
+app.on("before-quit", (event) => {
+    if (isQuitting || !backend) return
     event.preventDefault()
-    callback(true)
+    isQuitting = true
+    unregisterRpcIPC?.()
+    unregisterRpcIPC = null
+    rpcClient?.close()
+    rpcClient = null
+    void backend.stop().finally(() => {
+        backend = null
+        app.quit()
+    })
 })
 
 app.on("window-all-closed", () => {
@@ -196,7 +201,7 @@ app.on("window-all-closed", () => {
 })
 
 app.on("activate", () => {
-    if (mainWindow === null) {
+    if (mainWindow === null && backend) {
         createWindow()
     }
 })

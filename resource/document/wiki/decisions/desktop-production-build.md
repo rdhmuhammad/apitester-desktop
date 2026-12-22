@@ -1,17 +1,17 @@
 # Desktop Production Build and Packaging Pipeline
 
-**Summary**: Production build and packaging workflow for Apitester Desktop, including in-place upgrades, optional user-data removal, and a user-selected backend port shared by the service and Electron frontend.
-**Sources**: `cmd/windows/main.go`, `frontend/package.json`, `frontend/electron/main.ts`, `frontend/electron/preload.cjs`, `frontend/src/config/backend.ts`, `deployment/desktop/setup.iss`
-**Last updated**: 2026-12-03
+**Summary**: Production build and packaging workflow for Apitester Desktop, including Electron-managed child-process backend compilation, in-place upgrades with legacy service cleanup, ProgramData ACLs, and optional user-data removal.
+**Sources**: `cmd/api/main.go`, `frontend/package.json`, `frontend/electron/backend.ts`, `frontend/electron/rpcClient.ts`, `frontend/electron/main.ts`, `frontend/electron/preload.cjs`, `deployment/desktop/setup.iss`, `.github/workflows/release.yml`
+**Last updated**: 2026-12-06
 
 ---
 
 ## Context and Decision
 
 Apitester Desktop consists of two primary runtime binaries and an installer:
-1. **Backend Service (`apitester-backend.exe`)**: A Go HTTP/Socket server implemented with Windows Service bindings (`golang.org/x/sys/windows/svc`) in `cmd/windows/main.go`. It runs as a background Windows service (`Apitester-backend`) initialized with `--env <path-to-.env.prod>`.
+1. **Backend Child Process (`apitester-backend.exe`)**: A Go gRPC server built from `cmd/api/main.go`, spawned directly by Electron Main (`frontend/electron/backend.ts`) on `127.0.0.1:0` with `--grpc-listen`, `--handshake-stdout`, `--exit-on-stdin-eof`, `--env <path-to-.env.prod>`, and an environment-injected per-launch token (`APITESTER_LAUNCH_TOKEN`). See [[decisions/electron-managed-backend-process]] and [[decisions/grpc-ipc-contract]].
 2. **Frontend UI (`apitester.exe`)**: An Electron application wrapping the React + Vite single-page application, packaged as a portable Win32 executable.
-3. **Inno Setup Installer (`Apitester-Setup-vX.Y.Z.exe`)**: A Windows installer script (`deployment/desktop/setup.iss`) that copies the application binaries and configuration to `C:\Program Files\Apitester`, configures and starts the backend Windows service via `sc.exe`, registers shortcuts, and launches the UI.
+3. **Inno Setup Installer (`Apitester-Setup-vX.Y.Z.exe`)**: A Windows installer script (`deployment/desktop/setup.iss`) that copies the application binaries and configuration to `C:\Program Files\Apitester`, removes any legacy `Apitester-backend` service on upgrade, grants `Users:Modify` on `{commonappdata}\Apitester`, registers shortcuts, and launches the UI.
 
 The packaging pipeline compiles both targets into `deployment/desktop/build/` and executes the Inno Setup compiler (`ISCC.exe`) to produce the standalone distribution installer in `deployment/desktop/installer/`.
 
@@ -21,13 +21,13 @@ The packaging pipeline compiles both targets into `deployment/desktop/build/` an
 
 ### 1. Build Backend (`apitester-backend.exe`)
 
-Compile the Windows-specific entry point (`cmd/windows`) with stripped debug symbols:
+Compile the cross-platform `cmd/api` entry point with stripped debug symbols:
 
 ```powershell
-go build -ldflags="-s -w" -o deployment/desktop/build/apitester-backend.exe ./cmd/windows
+go build -ldflags="-s -w" -o deployment/desktop/build/apitester-backend.exe ./cmd/api
 ```
 
-- **Entry point**: `cmd/windows/main.go` implements the `WinService` lifecycle hooks (`Execute`, `logEvent`) and command-line flags (`--env` to supply the environment configuration file path).
+- **Entry point**: `cmd/api/main.go` accepts `--env`, `--grpc-listen`, `--handshake-stdout`, and `--exit-on-stdin-eof`. (`cmd/windows` was retired in Phase 5.)
 - **Target path**: `deployment/desktop/build/apitester-backend.exe`.
 
 ### 2. Build Frontend (`apitester.exe`)
@@ -67,25 +67,19 @@ $version = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).version
 - **Installer Actions**:
   - Installs files from `deployment/desktop/build/*` into `{app}` (`C:\Program Files\Apitester`).
   - Shows an **Upgrade options** page with an unchecked checkbox to clear saved data and logs from `{commonappdata}\Apitester`.
-  - Shows a **Backend configuration** page whose port defaults to the previous installation's `APP_PORT`, or 8999 for a new installation, and validates the range 1-65535. The existing configuration is read when this page is first shown, after the installer has initialized the selected application directory.
-  - Stops and deletes the existing `Apitester-backend` service, checks that the selected TCP port is free, then overwrites application files in place and optionally clears user data.
-  - Generates `{app}\.env.prod` with the selected `APP_PORT` plus database and log paths under `{commonappdata}\Apitester`.
-  - Creates the database and log directories under `{commonappdata}\Apitester`.
-  - Registers the backend service via `sc.exe`:
-    ```cmd
-    sc.exe create Apitester-backend binPath= "{app}\apitester-backend.exe --env \"{app}\.env.prod\"" start= auto
-    ```
-  - Starts the backend service: `sc.exe start Apitester-backend`.
-  - Electron reads the installed `.env.prod` from `PORTABLE_EXECUTABLE_DIR`, passes the resulting backend URL through its preload bridge, and uses it for Axios and every Socket.IO connection. This keeps the frontend on the same user-selected port as the service without rebuilding the bundled Vite assets.
+  - Stops and deletes any legacy `Apitester-backend` service from `v0.2.x`–`v0.5.0` upgrades, terminates any running `apitester-backend.exe` via `taskkill`, then overwrites application files in place and optionally clears user data.
+  - Generates `{app}\.env.prod` with database and log paths under `{commonappdata}\Apitester` (no `APP_PORT`; port is ephemeral per Electron launch).
+  - Creates the database and log directories under `{commonappdata}\Apitester` with `Users:Modify` permissions and applies `icacls` `*S-1-5-32-545:(OI)(CI)M` recursively so pre-existing service-owned files remain writable.
+  - Electron Main spawns `{app}\apitester-backend.exe` beside `apitester.exe` (resolved via `PORTABLE_EXECUTABLE_DIR`), waits for `READY {"grpcPort":M}`, opens a shared `@grpc/grpc-js` channel over `127.0.0.1:M` with `Authorization: Bearer <token>` metadata per call, and bridges calls/streams to the renderer via `preload.cjs` (`electronAPI.rpc`).
   - Creates desktop and start menu shortcuts for `{app}\apitester.exe`.
   - Launches `{app}\apitester.exe` upon setup completion.
-  - On uninstall: stops and deletes `Apitester-backend` via `sc.exe`, and prompts to purge `{commonappdata}\Apitester`.
+  - On uninstall: terminates `apitester-backend.exe` via `taskkill` and prompts to purge `{commonappdata}\Apitester`.
 
 ---
 
-## Development backend port
+## Development backend workflow
 
-Electron development reads `APP_PORT` from the repository's `.env.stag`. A missing or invalid development port stops Electron startup with an error. Packaged Electron reads `APP_PORT` from the installed `.env.prod` and defaults to `8999` when the configuration is unavailable or invalid.
+`pnpm dev:electron` compiles `cmd/api` into `frontend/dist-backend/` via `pnpm build:backend` and launches Electron Main, which spawns Go with `.env.stag` on `127.0.0.1:0`. Set `APITESTER_EXTERNAL_GRPC_ADDR` (and optionally `APITESTER_LAUNCH_TOKEN`) to attach Electron to an externally launched Go gRPC process (such as a GoLand debug session).
 
 ## Unified Build Automation Script
 
@@ -94,7 +88,7 @@ To execute the entire build and packaging workflow end-to-end in PowerShell:
 ```powershell
 # 1. Build Backend
 Write-Host "Building Backend..." -ForegroundColor Cyan
-go build -ldflags="-s -w" -o deployment/desktop/build/apitester-backend.exe ./cmd/windows
+go build -ldflags="-s -w" -o deployment/desktop/build/apitester-backend.exe ./cmd/api
 if ($LASTEXITCODE -ne 0) { throw "Backend build failed" }
 
 # 2. Build Frontend & Electron
@@ -121,6 +115,7 @@ Write-Host "Build complete: deployment/desktop/installer/Apitester-Setup-v$versi
 
 ## Related pages
 
+- [[decisions/electron-managed-backend-process]]
 - [[decisions/index]]
 - [[decisions/github-release-updates]]
 - [[index]]

@@ -1,8 +1,8 @@
 # Base URL Lifecycle
 
-**Summary**: Explains the end-to-end lifecycle and mechanism of `baseUrl` in API Tester, from regex-based backend collection variable categorization to frontend header selection, template resolution, pre-request script mutation, and CORS proxy routing.
-**Sources**: `internal/service/collection/usecase.go`, `frontend/src/layout/components/header/RequestHeader.tsx`, `frontend/src/layout/hooks/useSendRequest.ts`
-**Last updated**: 2026-09-23
+**Summary**: Explains the end-to-end lifecycle and mechanism of `baseUrl` in API Tester, from backend collection variable categorization to frontend header selection, Go `requestruntime` template/script resolution, `BASE_URL` mutation handling, and `net/http` dispatch.
+**Sources**: `internal/service/collection/usecase.go`, `internal/service/requestruntime/resolver.go`, `internal/service/requestruntime/http_client.go`, `internal/service/requestruntime/usecase.go`, `frontend/src/layout/components/header/RequestHeader.tsx`, `frontend/src/layout/hooks/useSendRequest.ts`
+**Last updated**: 2026-12-06
 
 ---
 
@@ -19,7 +19,7 @@ In the backend collection service, collection variables are evaluated to detect 
 - **Lifecycle Evaluation**:
   - `PrepareCreate()`: When a collection is created or imported, any variable key matching `baseURLRegex` is assigned `Category = "BASE_URL"` and persisted directly to the collection JSON on disk.
   - `PrepareVariables()`: When a collection is loaded, any variable key matching `baseURLRegex` without an existing category is tagged with `Category = "BASE_URL"`. If no variable has `IsSelected == true`, the first `BASE_URL` found is automatically marked `IsSelected = true`. It also updates `RequestUrl.host` of every request to `{{<selected_key>}}` and replaces the old host inside `RequestUrl.raw` with the new host (e.g. `{{oldDev}}/auth/login` => `{{dev}}/auth/login`).
-  - `SelectBaseURL()`: Endpoint (`PUT /collection/select-base-url`) to select a base URL by ID, key, or value, updating `isSelected` and persisting the change.
+  - `SelectBaseURL()`: gRPC RPC (`CollectionService.SelectBaseURL`) to select a base URL by ID, key, or value, updating `isSelected` and persisting the change.
   - `AddVariable()` and `UpdateVariable()`: When a variable is inserted or updated via collection usecases, if `isBaseURLVar(key)` evaluates to `true`, the variable's category is set to `"BASE_URL"`.
 
 ## 2. Frontend Header Selection & Provisioning
@@ -41,26 +41,22 @@ During request preparation in `RequestHeader.tsx`, variable interpolation replac
 
 ## 4. Pre-Request Script Sandboxing & Mutation
 
-Before an HTTP request is dispatched, pre-request scripts have the ability to inspect and mutate the base URL:
+Before an HTTP request is dispatched by `requestruntime.Usecase.Execute`, pre-request scripts run inside Go's Extism/QuickJS WASM sandbox (`scriptruntime`) and can inspect or mutate `BASE_URL`:
 
-- **Sandbox Injection**: In `useSendRequest.ts`, `varsObj["BASE_URL"] = config.baseUrl` exposes the base URL to the execution sandbox.
-- **Script Mutation**: If a pre-request script mutates `BASE_URL` (e.g. `pm.environment.set("BASE_URL", "https://api.staging.example.com")`), the request runner overrides `config.baseUrl` with `String(preOutput.mutations["BASE_URL"])`.
-- **Origin Re-parsing**: If the script rewrites `request.url` to an absolute URL (`https://...`), `applyMutatedRequestToSendConfig()` parses the URL using `new URL(rawUrl)` to split and update `baseUrl = parsed.origin` and `endpoint = parsed.pathname + ...`.
+- **Sandbox Injection**: `LoadExecutionContext` loads active collection variables and `SelectedBase` (`BASE_URL`), and `prepareInitialState` exposes `BASE_URL` in the script environment variable map.
+- **Script Mutation & Persistence**: If a pre-request script mutates `BASE_URL` (e.g. `pm.environment.set("BASE_URL", "https://api.staging.example.com")`), mutations persist atomically via `collection.Usecase.ApplyVariableMutations`. When `pm.request.url` was not directly rewritten, Go retains the original relative `baseEndpoint` and resolves against the updated `BASE_URL`.
+- **Origin Re-parsing**: If the script rewrites `pm.request.url` to an absolute URL (`https://...`), `buildRawRequest` / `buildTargetURL` preserve and resolve the full rewritten URL against any remaining path/query rules.
 
-## 5. Network Dispatch & CORS Proxying
+## 5. Go `net/http` Dispatch
 
-The final HTTP transmission in `sendApiRequest()` adapts depending on the runtime target:
+The final HTTP transmission executes directly inside Go (`internal/service/requestruntime/http_client.go`) when the frontend invokes `RuntimeService.Execute` over Electron gRPC IPC via `RequestConfigServices.executeRequest` and `useSendRequest.ts` (`useRequestSender`):
 
-- **Electron Runtime**: When running inside desktop Electron (`window.electronAPI`), requests bypass browser security models and are dispatched directly through Axios with `baseURL` and `url`.
-- **Browser Dev Mode**: Outside Electron during local development, cross-origin requests are routed via a Vite proxy path:
-  ```ts
-  baseURL = ""
-  url = `/__cors_proxy__?target=${encodeURIComponent(fullTarget)}`
-  ```
-- **Raw Request Protocol Preview**: `generateRawRequest()` parses `new URL(request.baseUrl).host` to construct the canonical HTTP/1.1 wire lines for debugging (`METHOD baseUrl/endpoint HTTP/1.1\nHost: ...`).
+- **Direct Transport**: Go's `net/http` client dispatches HTTP/HTTPS requests directly from localhost without browser CORS limits or Electron Axios workarounds (see [[decisions/go-request-runtime]]).
+- **Wire Headers & Preview**: `buildRawRequest` formats the canonical HTTP/1.1 preview (`METHOD target HTTP/1.1\nHost: ...`), and `applyWireHeaders` sets `Host` (`httpReq.Host`), `User-Agent`, `Cookie`, `Origin`, and `Content-Length` on the wire.
 
 ## Related pages
 
+- [[decisions/go-request-runtime]]
 - [[concepts/backend/postman-prerequest-script-dto]]
 - [[patterns/frontend/api-service-and-query-hook-wiring]]
 - [[decisions/debounced-request-config-mutations]]

@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package apitester.v1;
+
+option go_package = "github.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1";
+
+service TestSuiteService {
+  rpc ListTests(ListTestsRequest) returns (ListTestsResponse);
+  rpc ReadTest(ReadTestRequest) returns (ReadTestResponse);
+  rpc WriteTest(WriteTestRequest) returns (WriteTestResponse);
+  rpc DeleteTest(DeleteTestRequest) returns (DeleteTestResponse);
+}
+
+message TestFileInfo {
+  string name = 1;
+  string filename = 2;
+  int32 total_steps = 3;
+}
+
+message TestHeader {
+  string key = 1;
+  string value = 2;
+}
+
+message AssertionRule {
+  string id = 1;
+  string expression = 2;
+}
+
+message CaptureRule {
+  string id = 1;
+  string var_name = 2;
+  string expression = 3;
+}
+
+message TestStep {
+  string id = 1;
+  string name = 2;
+  string method = 3;
+  string url = 4;
+  repeated TestHeader headers = 5;
+  string body = 6;
+  repeated AssertionRule assertions = 7;
+  repeated CaptureRule captures = 8;
+}
+
+message TestFileContent {
+  string name = 1;
+  repeated TestStep steps = 2;
+}
+
+message ListTestsRequest {
+  string collection_id = 1;
+}
+
+message ListTestsResponse {
+  repeated TestFileInfo tests = 1;
+}
+
+message ReadTestRequest {
+  string collection_id = 1;
+  string name = 2;
+}
+
+message ReadTestResponse {
+  TestFileContent content = 1;
+}
+
+message WriteTestRequest {
+  string collection_id = 1;
+  string name = 2;
+  TestFileContent content = 3;
+}
+
+message WriteTestResponse {
+  string message = 1;
+}
+
+message DeleteTestRequest {
+  string collection_id = 1;
+  string name = 2;
+}
+
+message DeleteTestResponse {
+  string message = 1;
+}

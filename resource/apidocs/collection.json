@@ -1260,6 +1260,52 @@
             }
           },
           "id": "f72f5de2-d7b9-4d68-9536-38b647ee4477"
+        },
+        {
+          "funIden": "",
+          "name": "Test",
+          "request": {
+            "funIden": "",
+            "type": "socketio",
+            "header": [
+              {
+                "id": "1c4c7724-0e2b-455c-8186-2dca5f790c99",
+                "key": "",
+                "value": "",
+                "disabled": false
+              }
+            ],
+            "url": {
+              "raw": "",
+              "host": [],
+              "path": [],
+              "query": []
+            },
+            "listeners": [
+              {
+                "id": "f36e048e-f484-4ed8-960e-c7bb69b4dbd2",
+                "event": "",
+                "enabled": true
+              }
+            ]
+          },
+          "id": "efc7f3a5-dbd0-4cac-9353-6180be20b3dc"
+        },
+        {
+          "funIden": "",
+          "name": "te",
+          "request": {
+            "funIden": "",
+            "type": "websocket",
+            "header": [],
+            "url": {
+              "raw": "",
+              "host": [],
+              "path": [],
+              "query": []
+            }
+          },
+          "id": "9d5b050d-7703-429f-9013-49406f5aa749"
         }
       ],
       "id": "5705ab8e-c918-48ed-80bf-d5cbf42f575a"

@@ -1,14 +1,6 @@
 const {contextBridge, ipcRenderer, webUtils} = require("electron")
 
-const backendUrlArgument = process.argv.find((argument) =>
-    argument.startsWith("--apitester-backend-url="),
-)
-const backendBaseUrl = backendUrlArgument
-    ? backendUrlArgument.slice("--apitester-backend-url=".length)
-    : "http://localhost:8999"
-
 contextBridge.exposeInMainWorld("electronAPI", {
-    backendBaseUrl,
     openFileDialog: () => ipcRenderer.invoke("open-file-dialog"),
     openFolderDialog: () => ipcRenderer.invoke("open-folder-dialog"),
     getPathForFile: (file) => {
@@ -41,5 +33,31 @@ contextBridge.exposeInMainWorld("electronAPI", {
         const listener = (_event, value) => callback(value)
         ipcRenderer.on("socket-session-event", listener)
         return () => ipcRenderer.removeListener("socket-session-event", listener)
+    },
+    rpc: {
+        invoke: (service, method, payload, callId) =>
+            ipcRenderer.invoke("rpc-invoke", {service, method, payload, callId}),
+        cancel: (callId) => ipcRenderer.send("rpc-cancel", callId),
+        getState: () => ipcRenderer.invoke("rpc-get-state"),
+        onStateChange: (callback) => {
+            const listener = (_event, state) => callback(state)
+            ipcRenderer.on("rpc-state", listener)
+            return () => ipcRenderer.removeListener("rpc-state", listener)
+        },
+        stream: (service, method, payload, handlers) => {
+            const streamId = `s-${Date.now()}-${Math.random().toString(36).slice(2)}`
+            const listener = (_event, msg) => {
+                if (!msg || msg.streamId !== streamId) return
+                if (msg.kind === "data") handlers.onData(msg.data)
+                else if (msg.kind === "error") handlers.onError?.(msg.error)
+                else if (msg.kind === "end") handlers.onEnd?.()
+            }
+            ipcRenderer.on("rpc-stream-event", listener)
+            ipcRenderer.send("rpc-stream-open", {streamId, service, method, payload})
+            return () => {
+                ipcRenderer.removeListener("rpc-stream-event", listener)
+                ipcRenderer.send("rpc-stream-close", streamId)
+            }
+        },
     },
 })

@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -633,6 +635,69 @@ func (u *Usecase) SelectBaseURL(ctx context.Context, req SelectBaseURLRequest) (
 	}, nil
 }
 
+func (u *Usecase) LoadExecutionContext(ctx context.Context, collectionID string) (ExecutionContext, error) {
+	col, content, err := u.LoadCollection(ctx, collectionID)
+	if err != nil {
+		return ExecutionContext{}, err
+	}
+
+	var docs DocsContent
+	if err := json.Unmarshal(content, &docs); err != nil {
+		return ExecutionContext{}, localerror.InvalidData("Invalid collection.json file")
+	}
+
+	return docs.ToExecutionContext(col.ID), nil
+}
+
+func (u *Usecase) ApplyVariableMutations(ctx context.Context, collectionID string, mutations map[string]*string) error {
+	if len(mutations) == 0 {
+		return nil
+	}
+
+	targetID, err := u.resolveCollectionID(ctx, collectionID)
+	if err != nil {
+		return err
+	}
+
+	_, err = u.Update(ctx, targetID, "", "script_variables", "variable", func(oldContent []byte) (any, any, []byte, error) {
+		return applyMutationsToContent(oldContent, mutations)
+	})
+	if err != nil {
+		return u.ErrHandler.ErrorReturn(err)
+	}
+
+	return nil
+}
+
+func (u *Usecase) resolveCollectionID(ctx context.Context, collectionID string) (string, error) {
+	if trimmed := strings.TrimSpace(collectionID); trimmed != "" {
+		return trimmed, nil
+	}
+	selected := u.FindSelectedCollection(ctx)
+	if selected == nil {
+		return "", localerror.InvalidData("No active collection")
+	}
+	return selected.ID, nil
+}
+
+func applyMutationsToContent(oldContent []byte, mutations map[string]*string) (any, any, []byte, error) {
+	var docs DocsContent
+	if err := json.Unmarshal(oldContent, &docs); err != nil {
+		return nil, nil, nil, localerror.InvalidData("Invalid collection.json file")
+	}
+
+	oldVars := slices.Clone(docs.Variable)
+	if err := docs.ApplyMutations(mutations); err != nil {
+		return nil, nil, nil, err
+	}
+
+	newContent, err := json.MarshalIndent(docs, "", "  ")
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return oldVars, docs.Variable, newContent, nil
+}
+
 // ================================ Helper Function ================================
 
 func setId(item []CollectionItem) []CollectionItem {
@@ -1192,4 +1257,62 @@ func (d *DocsContent) SelectBaseURL(req SelectBaseURLRequest) (CollectionVar, er
 	d.PrepareVariables()
 
 	return d.Variable[targetIdx], nil
+}
+
+func (d *DocsContent) ToExecutionContext(collectionID string) ExecutionContext {
+	d.PrepareVariables()
+	selectedBase := ""
+	for _, v := range d.Variable {
+		if v.Category == "BASE_URL" && v.IsSelected {
+			selectedBase = v.Value
+			break
+		}
+	}
+	return ExecutionContext{
+		CollectionID: collectionID,
+		Variables:    d.Variable,
+		SelectedBase: selectedBase,
+		PreScript:    d.ExtractPreScript(),
+		Auth:         d.Auth,
+	}
+}
+
+func (d *DocsContent) ApplyMutations(mutations map[string]*string) error {
+	for _, key := range slices.Sorted(maps.Keys(mutations)) {
+		if err := d.applySingleMutation(key, mutations[key]); err != nil {
+			return err
+		}
+	}
+	d.PrepareVariables()
+	return nil
+}
+
+func (d *DocsContent) applySingleMutation(key string, value *string) error {
+	trimmed := strings.TrimSpace(key)
+	if trimmed == "" {
+		return nil
+	}
+	for _, existing := range d.Variable {
+		if existing.Key != trimmed {
+			continue
+		}
+		if value == nil {
+			_, err := d.RemoveVariable(existing.ID)
+			return err
+		}
+		_, _, err := d.UpdateVariable(existing.ID, UpdateVariableRequest{
+			Key:   existing.Key,
+			Value: *value,
+			Type:  existing.Type,
+		})
+		return err
+	}
+	if value == nil {
+		return nil
+	}
+	_, err := d.AddVariable(CreateVariableRequest{
+		Key:   trimmed,
+		Value: *value,
+	})
+	return err
 }

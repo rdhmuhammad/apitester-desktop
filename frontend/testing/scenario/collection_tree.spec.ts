@@ -1,8 +1,9 @@
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { launchApp, type LaunchedApp } from '../fixtures/launchApp.ts';
 
 test.describe('Collection Tree - SidebarLayout', () => {
-  let electronApp;
-  let window;
+  let app: LaunchedApp;
+  let window: LaunchedApp['window'];
 
   const annotations = [
     { type: 'component', description: 'SidebarLayout.tsx' },
@@ -16,22 +17,12 @@ test.describe('Collection Tree - SidebarLayout', () => {
   ];
 
   test.beforeAll(async () => {
-    electronApp = await electron.launch({ args: ['dist-electron/main.js'] });
-    window = await electronApp.firstWindow();
-    window.on('console', (msg) => console.log('PAGE LOG:', msg.text()));
-    await window.waitForLoadState('domcontentloaded');
-    await electronApp.evaluate(async ({ BrowserWindow }) => {
-      const mainWindow = BrowserWindow.getAllWindows()[0];
-      if (mainWindow) {
-        mainWindow.maximize();
-      }
-    });
+    app = await launchApp();
+    window = app.window;
   });
 
   test.afterAll(async () => {
-    if (electronApp) {
-      await electronApp.close();
-    }
+    await app?.close();
   });
 
   const selectActiveCollection = async () => {
@@ -42,7 +33,7 @@ test.describe('Collection Tree - SidebarLayout', () => {
     const modal = window.locator('div[role="alertdialog"]');
     await expect(modal).toBeVisible({ timeout: 5000 });
 
-    const collectionRow = modal.locator('.grid.grid-cols-12.border-t.border-border').first();
+    const collectionRow = modal.locator('.grid.grid-cols-12.border-t').first();
     await expect(collectionRow).toBeVisible();
     await collectionRow.click();
 

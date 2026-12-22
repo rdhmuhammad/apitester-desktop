@@ -1,14 +1,14 @@
 # Go Request Runtime, Electron Child-Process IPC, and gRPC Migration
 
 **Summary**: Proposed architecture, blockers, priority ranking, per-phase goals, and development timeline for spawning the Go backend as an Electron-managed child process, replacing REST/Socket.IO with gRPC, executing pre/post-request scripts in Go via Extism (QuickJS WASM), and moving HTTP request execution out of `useSendRequest.ts`.
-**Sources**: `frontend/src/layout/hooks/useSendRequest.ts`, `frontend/src/layout/hooks/useScriptRunner.ts`, `frontend/electron/main.ts`, `frontend/electron/preload.cjs`, `frontend/vite.config.ts`, `shared/api/api.go`, `shared/api/default.go`, `pkg/middleware/cors.go`, `cmd/windows/main.go`, `cmd/api/main.go`, `deployment/desktop/setup.iss`, `frontend/playwright.config.ts`
-**Last updated**: 2026-11-13
+**Sources**: `frontend/src/layout/hooks/useSendRequest.ts`, `frontend/src/layout/components/collectionManager/ScriptManage.tsx`, `frontend/electron/main.ts`, `frontend/electron/preload.cjs`, `frontend/vite.config.ts`, `shared/api/api.go`, `shared/api/default.go`, `cmd/api/main.go`, `deployment/desktop/setup.iss`, `frontend/playwright.config.ts`, `frontend/testing/fixtures/launchApp.ts`
+**Last updated**: 2026-12-06
 
 ---
 
 > [!IMPORTANT]
-> **Status: Proposed Design (Backlogged — Pending Open Decisions & Phase 0 Spikes).**
-> Do not start production implementation of Phase 2–4 until the **Phase 0 Gate Spikes** validate Extism JS `eval`/pure-Go behavior and Electron `@grpc/grpc-js` IPC transport.
+> **Status: Phase 5 Complete — Full gRPC, Hardened Electron & Electron E2E Migration Complete.**
+> Phase 0 Gate passed (**GO**; see [[decisions/runtime-phase0-spike-results]]), Phase 1 child-process lifecycle + loopback token auth is complete (see [[decisions/electron-managed-backend-process]]), Phase 2 `scriptruntime` Extism WASM engine is complete (see [[decisions/extism-wasm-script-runtime]]), Phase 3 Go `requestruntime` execution pipeline is complete (see [[decisions/go-request-runtime]]), Phase 4 full typed gRPC migration + legacy HTTP/Socket removal is complete (see [[decisions/grpc-ipc-contract]]), and Phase 5 security hardening & cleanup (`webSecurity: true`, CORS/cert/Vite proxy/`useScriptRunner.ts`/`cmd/windows` removed, `RuntimeService.RunPreScript`, and isolated 11-spec Electron Playwright E2E) is complete.
 
 ## 1. Context & Architectural Pushback
 
@@ -203,20 +203,27 @@ flowchart LR
 
 ---
 
-## 5. Open Decisions (Must Resolve Before Execution)
+## 5. Open Decisions (Resolved)
 
-1. **gRPC Scope**: Migrate all 53 endpoints + 3 socket modules (Phases 0–5), or keep legacy loopback REST/Socket.IO with launch-token auth and use gRPC only for new `requestruntime` / streaming features?
-2. **IPC Wire Transport**: Start with `127.0.0.1:0` + per-launch metadata token (recommended) and treat Windows named pipes (`go-winio`) as an optional post-spike upgrade, or require named pipes from Day 1?
-3. **E2E & Dev Gateway**: Retain REST adapters temporarily for browser-only Vite dev and the 11 Playwright specs in `frontend/testing/scenario/`, or convert Playwright to `_electron.launch` immediately?
-4. **Data Directory on Upgrade**: Migrate `{commonappdata}\Apitester` -> `%APPDATA%\apitester` on first user-level run, or retain ProgramData with permissive user ACLs?
-5. **Script Sandbox Fallback & Limits**: Confirm initial synchronous-only script parity + 5 s timeout + ~64 MB memory cap (`pm.sendRequest` / async deferred to a later task), and choose fallback if Spike S2 fails (`wazero` raw QuickJS vs `goja`).
-6. **Target Platforms**: Windows only (matching current `setup.iss`) or macOS/Linux support needed now?
-7. **Phase Ordering**: Confirm executing in `Phase 0 -> 1 -> 2 -> 3 -> 4 -> 5` order with a Go/No-Go review after Phase 0.
+See [[decisions/runtime-phase0-spike-results]] for full Phase 0 measurements.
+
+1. **gRPC Scope:** **Resolved** — Migrate all 53 endpoints + 3 socket modules (Phases 0–5).
+2. **IPC Wire Transport:** **Resolved** — Use `127.0.0.1:0` + per-launch metadata token (Windows named pipes skipped).
+3. **E2E & Dev Gateway:** **Resolved** — Drop browser-only Vite dev; focus solely on Electron app and migrate Playwright specs to `_electron.launch`.
+4. **Data Directory on Upgrade:** **Resolved** — Keep `{commonappdata}\Apitester` for backward compatibility (grant permissive user ACLs in installer).
+5. **Script Sandbox Fallback & Limits:** **Resolved** — Extism QuickJS WASM passed S2 (`5 s` timeout, `64 MB` / `1024` pages, sync-only parity first; fallback ladder raw QuickJS on `wazero` -> `goja` not needed).
+6. **Target Platforms:** **Resolved** — Windows first, macOS planned soon (`darwin/arm64` cross-compile verified in Phase 0).
+7. **Phase Ordering:** **Resolved** — Confirmed `Phase 0 -> 1 -> 2 -> 3 -> 4 -> 5`; Phase 0 Gate passed (**GO**).
 
 ---
 
 ## Related pages
 
+- [[decisions/runtime-phase0-spike-results]]
+- [[decisions/electron-managed-backend-process]]
+- [[decisions/extism-wasm-script-runtime]]
+- [[decisions/go-request-runtime]]
+- [[decisions/grpc-ipc-contract]]
 - [[decisions/index]]
 - [[decisions/desktop-production-build]]
 - [[decisions/github-release-updates]]

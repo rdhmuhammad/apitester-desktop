@@ -4,7 +4,7 @@ import {Button} from "@/components/ui/button.tsx"
 import {ArrowRight, LoaderCircle, Maximize2, Minimize2, Minus, Moon, RotateCw, Settings, Sun, TriangleAlert, Wifi, WifiOff, X} from "lucide-react"
 import CollectionManager from "@/layout/components/collectionManager"
 import ProjectSwitcher from "@/layout/components/header/ProjectSwitcher.tsx"
-import {socketCollection} from "@/pages/editor/services/mainSocket.ts"
+import {getRpcState, onRpcStateChange} from "@/rpc/client.ts"
 import {useTheme} from "next-themes"
 import {cn} from "@/lib/utils"
 
@@ -12,9 +12,7 @@ const TitleBar: React.FC = () => {
     const [managerOpen, setManagerOpen] = useState(false)
     const [isMaximized, setIsMaximized] = useState(false)
     const [update, setUpdate] = useState<UpdateState>({status: "idle"})
-    const [socketStatus, setSocketStatus] = useState<'connecting' | 'connected' | 'disconnected' | 'error'>(
-        socketCollection.connected ? 'connected' : 'connecting'
-    )
+    const [socketStatus, setSocketStatus] = useState<'connecting' | 'connected' | 'disconnected' | 'error'>('connecting')
     const {theme, setTheme} = useTheme()
 
     useEffect(() => {
@@ -26,22 +24,16 @@ const TitleBar: React.FC = () => {
     }, [])
 
     useEffect(() => {
-        const onConnect = () => setSocketStatus('connected')
-        const onDisconnect = () => setSocketStatus('disconnected')
-        const onError = () => setSocketStatus('error')
-
-        socketCollection.on('connect', onConnect)
-        socketCollection.on('disconnect', onDisconnect)
-        socketCollection.on('connect_error', onError)
-
-        if (socketCollection.connected) {
-            setSocketStatus('connected')
-        }
-
+        let active = true
+        void getRpcState().then((state) => {
+            if (active) setSocketStatus(state)
+        })
+        const unsubscribe = onRpcStateChange((state) => {
+            setSocketStatus(state)
+        })
         return () => {
-            socketCollection.off('connect', onConnect)
-            socketCollection.off('disconnect', onDisconnect)
-            socketCollection.off('connect_error', onError)
+            active = false
+            unsubscribe()
         }
     }, [])
 

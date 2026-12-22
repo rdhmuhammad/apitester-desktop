@@ -1,83 +1,17 @@
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { launchApp, type LaunchedApp } from '../fixtures/launchApp.ts';
 
 test.describe('Multipart Form Data Body Editor', () => {
-  let electronApp;
-  let window;
+  let app: LaunchedApp;
+  let window: LaunchedApp['window'];
 
   test.beforeAll(async () => {
-    electronApp = await electron.launch({ args: ['dist-electron/main.js'] });
-    window = await electronApp.firstWindow();
-    window.on('console', msg => console.log('PAGE LOG:', msg.text()));
-
-    // Mock API responses
-    await window.route('**/collection/get-active', route => {
-      route.fulfill({
-        json: {
-          success: true,
-          data: {
-            id: 'mock-col-1',
-            name: 'Mocked Collection',
-            is_selected: true,
-            description: '',
-            version: '1',
-            path: ''
-          }
-        }
-      });
-    });
-
-    await window.route('**/collection/list', route => {
-      route.fulfill({ json: { success: true, data: [] } });
-    });
-
-    await window.route('**/restrequest/tree*', route => {
-      route.fulfill({ json: { success: true, data: [] } });
-    });
-
-    await window.route('**/restrequest/create-request/*', route => {
-      route.fulfill({
-        json: {
-          success: true,
-          data: {
-            id: 'mock-req-1',
-            name: 'New Request',
-            method: 'GET',
-            body: { mode: 'raw', raw: '{}' }
-          }
-        }
-      });
-    });
-
-    await window.route('**/restrequest/*/*', route => {
-      route.fulfill({
-        json: {
-          success: true,
-          data: {
-            id: 'mock-req-1',
-            name: 'New Request',
-            method: 'GET',
-            url: { path: '' },
-            headers: [],
-            query: [],
-            body: { mode: 'raw', raw: '{}' },
-            script: '',
-            version: '1'
-          }
-        }
-      });
-    });
-
-    await window.waitForLoadState('domcontentloaded');
-    await electronApp.evaluate(async ({ BrowserWindow }) => {
-      const mainWindow = BrowserWindow.getAllWindows()[0];
-      if (mainWindow) {
-        mainWindow.maximize();
-      }
-    });
+    app = await launchApp();
+    window = app.window;
   });
 
   test.afterAll(async () => {
-    await electronApp.close();
+    await app?.close();
   });
 
   test('should manipulate multipart form data fields', async () => {

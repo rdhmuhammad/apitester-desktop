@@ -1,11 +1,3 @@
-export interface Response<T>{
-    errorServer: string
-    message: string
-    messageTitle: string
-    success: boolean
-    data: T
-}
-
 export interface SendResponse {
     rawRequest: string;
     responseTime: number;
@@ -14,7 +6,7 @@ export interface SendResponse {
     protocol: string;
     statusCode: number;
     statusText: string;
-    data: any;
+    data: unknown;
     rawText?: string;
     contentType?: string;
     isBinary?: boolean;

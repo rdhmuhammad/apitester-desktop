@@ -5,7 +5,6 @@
 #ifndef MyAppVersion
   #define MyAppVersion "0.5.0"
 #endif
-#define MyDefaultBackendPort "8999"
 #define MyAppPublisher "Ridho Muhammad"
 #define MyAppURL "https://apitester.app"
 
@@ -38,74 +37,26 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 Source: "build\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Dirs]
-Name: "{commonappdata}\Apitester\data"
-Name: "{commonappdata}\Apitester\logs"
+Name: "{commonappdata}\Apitester"; Permissions: users-modify
+Name: "{commonappdata}\Apitester\data"; Permissions: users-modify
+Name: "{commonappdata}\Apitester\logs"; Permissions: users-modify
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\apitester.exe"; WorkingDir: "{app}"
 Name: "{commondesktop}\{#MyAppName}"; Filename: "{app}\apitester.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{sys}\sc.exe"; Parameters: "create Apitester-backend binPath= ""{app}\apitester-backend.exe --env """"{app}\.env.prod"""""" start= auto"; StatusMsg: "Registering backend service..."; Flags: runhidden
-Filename: "{sys}\sc.exe"; Parameters: "start Apitester-backend"; StatusMsg: "Starting backend service..."; Flags: runhidden
+; Grant Users Modify recursively so pre-existing LocalSystem-owned DB/logs from v0.2.x-v0.5.0 stay writable by user-owned child processes.
+Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\Apitester"" /grant *S-1-5-32-545:(OI)(CI)M /T /C"; StatusMsg: "Updating application data permissions..."; Flags: runhidden
 Filename: "{app}\apitester.exe"; Description: "Launch {#MyAppName}"; Flags: postinstall nowait skipifsilent shellexec
 
 [UninstallRun]
-Filename: "{sys}\sc.exe"; Parameters: "stop Apitester-backend"; Flags: runhidden; RunOnceId: "StopBackendService"
-Filename: "{sys}\sc.exe"; Parameters: "delete Apitester-backend"; Flags: runhidden; RunOnceId: "DeleteBackendService"
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM apitester-backend.exe /T"; Flags: runhidden; RunOnceId: "KillBackendProcess"
 
 [Code]
 var
-  PortPage: TInputQueryWizardPage;
   UpgradeOptionsPage: TInputOptionWizardPage;
   RemoveDataOnUninstall: Boolean;
-  ExistingPortLoaded: Boolean;
-
-function ReadExistingBackendPort(const InstallDir: String): String;
-var
-  Lines: TArrayOfString;
-  I: Integer;
-  Line: String;
-begin
-  Result := '{#MyDefaultBackendPort}';
-  if not LoadStringsFromFile(AddBackslash(InstallDir) + '.env.prod', Lines) then
-    exit;
-
-  for I := 0 to GetArrayLength(Lines) - 1 do
-  begin
-    Line := Trim(Lines[I]);
-    if Pos('APP_PORT=', Line) = 1 then
-    begin
-      Result := Trim(Copy(Line, Length('APP_PORT=') + 1, MaxInt));
-      exit;
-    end;
-  end;
-end;
-
-function NormalizeBackendPort(var Port: String): Boolean;
-var
-  PortNumber: Integer;
-begin
-  Port := Trim(Port);
-  PortNumber := StrToIntDef(Port, 0);
-  Result := (PortNumber >= 1) and (PortNumber <= 65535);
-  if Result then
-    Port := IntToStr(PortNumber);
-end;
-
-function SelectedBackendPort: String;
-begin
-  Result := Trim(PortPage.Values[0]);
-end;
-
-function IsBackendPortInUse(const Port: String): Boolean;
-var
-  ResultCode: Integer;
-begin
-  Result := Exec(ExpandConstant('{cmd}'),
-    '/C netstat -ano -p TCP | findstr LISTENING | findstr /C:":' + Port + ' "',
-    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
-end;
 
 function IsBackendServiceInstalled: Boolean;
 var
@@ -161,6 +112,14 @@ begin
   Result := not IsBackendServiceInstalled;
 end;
 
+procedure StopRunningBackendProcess;
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'),
+    '/F /IM apitester-backend.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
 function WriteEnvironmentFile: Boolean;
 var
   Content: String;
@@ -174,7 +133,6 @@ begin
     exit;
 
   Content :=
-    'APP_PORT=' + SelectedBackendPort + #13#10 +
     'LOG_LEVEL=debug' + #13#10 +
     'LOG_PATH=' + DataRoot + '\logs\debug.log' + #13#10 +
     'BOLT_DB_PATH=' + DataRoot + '\data\collection.db' + #13#10 +
@@ -186,52 +144,15 @@ procedure InitializeWizard;
 begin
   UpgradeOptionsPage := CreateInputOptionPage(wpSelectTasks,
     'Upgrade options', 'Choose what happens to existing data',
-    'The backend service will be restarted and application files updated.',
+    'Application files will be updated and any legacy backend service removed.',
     False, False);
   UpgradeOptionsPage.Add('Clear existing Apitester user data (saved data and logs)');
   UpgradeOptionsPage.Values[0] := False;
-
-  PortPage := CreateInputQueryPage(UpgradeOptionsPage.ID,
-    'Backend configuration', 'Choose the backend service port',
-    'Enter an available TCP port between 1 and 65535.');
-  PortPage.Add('Backend port:', False);
-  PortPage.Values[0] := '{#MyDefaultBackendPort}';
-end;
-
-procedure CurPageChanged(CurPageID: Integer);
-begin
-  if (CurPageID = PortPage.ID) and not ExistingPortLoaded then
-  begin
-    PortPage.Values[0] := ReadExistingBackendPort(WizardDirValue);
-    ExistingPortLoaded := True;
-  end;
-end;
-
-function NextButtonClick(CurPageID: Integer): Boolean;
-var
-  Port: String;
-begin
-  Result := True;
-  if CurPageID <> PortPage.ID then
-    exit;
-
-  Port := PortPage.Values[0];
-  if not NormalizeBackendPort(Port) then
-  begin
-    MsgBox('Enter a valid backend port between 1 and 65535.', mbError, MB_OK);
-    Result := False;
-    exit;
-  end;
-  PortPage.Values[0] := Port;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
-var
-  I: Integer;
-  Port: String;
 begin
   Result := '';
-  Port := SelectedBackendPort;
 
   if not StopExistingBackendService then
   begin
@@ -245,18 +166,7 @@ begin
     exit;
   end;
 
-  for I := 1 to 20 do
-  begin
-    if not IsBackendPortInUse(Port) then
-      break;
-    Sleep(500);
-  end;
-
-  if IsBackendPortInUse(Port) then
-  begin
-    Result := 'Backend port ' + Port + ' is already in use by another application.';
-    exit;
-  end;
+  StopRunningBackendProcess;
 
   if UpgradeOptionsPage.Values[0] and
     DirExists(ExpandConstant('{commonappdata}\Apitester')) and

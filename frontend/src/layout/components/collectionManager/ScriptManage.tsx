@@ -12,10 +12,9 @@ import {
 import {cn} from "@/lib/utils.ts";
 import {Maximize2, Minimize2, Play, Plus, RotateCcw, Save, SlidersHorizontal, Trash2, X} from "lucide-react";
 import {SandpackScriptEditor} from "@/components/ui/sandpack-script-editor.tsx";
-import {runPreRequestScript} from "@/layout/hooks/useScriptRunner.ts";
 import {useCollection} from "@/layout/hooks/useCollection.ts";
 import type {ScriptLog} from "@/types/response.ts";
-import type {RestRequestResponse} from "@/pages/editor/services/requestConfig.ts";
+import {RequestConfigServices, type RestRequestResponse} from "@/pages/editor/services/requestConfig.ts";
 import {SCRIPT_DEPENDENCIES} from "@/types/codeEditor.ts";
 import {DEFAULT_MOCK_REQUEST} from "@/types/scriptCompletionSchemas.ts";
 import {useCodeCompletions} from "@/hooks/useCodeCompletions.ts";
@@ -66,13 +65,13 @@ const ScriptManage: React.FC<ScriptManageProps> = ({isExpanded, onExpand, onColl
             const varMap: Record<string, string> = {}
             for (const variable of variables) varMap[variable.key] = variable.value
 
-            const output = await runPreRequestScript({
+            const output = await RequestConfigServices.runPreScript({
                 script,
                 request: mockRequest,
                 variables: varMap,
             })
 
-            setRunResult(typeof output.result === "string" ? output.result : JSON.stringify(output.result, null, 2))
+            setRunResult(typeof output.result === "string" ? output.result : (JSON.stringify(output.result, null, 2) ?? ""))
             setRunLogs(output.logs)
             setRunMutations(output.mutations)
             setMutatedOutputRequest(output.request)

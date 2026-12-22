@@ -1,0 +1,206 @@
+syntax = "proto3";
+
+package apitester.v1;
+
+import "apitester/v1/types.proto";
+
+option go_package = "github.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1";
+
+service CollectionService {
+  rpc ListCollections(ListCollectionsRequest) returns (ListCollectionsResponse);
+  rpc StartWatching(StartWatchingRequest) returns (StartWatchingResponse);
+  rpc StopWatching(StopWatchingRequest) returns (StopWatchingResponse);
+  rpc GetVariables(GetVariablesRequest) returns (GetVariablesResponse);
+  rpc SearchVariables(SearchVariablesRequest) returns (SearchVariablesResponse);
+  rpc ResolveVariable(ResolveVariableRequest) returns (ResolveVariableResponse);
+  rpc GetPreScript(GetPreScriptRequest) returns (GetPreScriptResponse);
+  rpc UpdatePreScript(UpdatePreScriptRequest) returns (UpdatePreScriptResponse);
+  rpc GetCollectionAuth(GetCollectionAuthRequest) returns (GetCollectionAuthResponse);
+  rpc UpdateCollectionAuth(UpdateCollectionAuthRequest) returns (UpdateCollectionAuthResponse);
+  rpc CreateCollection(CreateCollectionRequest) returns (CreateCollectionResponse);
+  rpc UpdateCollection(UpdateCollectionRequest) returns (UpdateCollectionResponse);
+  rpc DeleteCollection(DeleteCollectionRequest) returns (DeleteCollectionResponse);
+  rpc SelectCollection(SelectCollectionRequest) returns (SelectCollectionResponse);
+  rpc GetActiveCollection(GetActiveCollectionRequest) returns (GetActiveCollectionResponse);
+  rpc CreateVariable(CreateVariableRequest) returns (CreateVariableResponse);
+  rpc UpdateVariable(UpdateVariableRequest) returns (UpdateVariableResponse);
+  rpc DeleteVariable(DeleteVariableRequest) returns (DeleteVariableResponse);
+  rpc SelectBaseURL(SelectBaseURLRequest) returns (SelectBaseURLResponse);
+  rpc WatchCollectionRefresh(WatchCollectionRefreshRequest) returns (stream WatchCollectionRefreshResponse);
+}
+
+message VariableSearchItem {
+  string key = 1;
+  string type = 2;
+}
+
+message WatchStatus {
+  bool watching = 1;
+  string project_id = 2;
+}
+
+message ListCollectionsRequest {
+  bool rescan = 1;
+}
+
+message ListCollectionsResponse {
+  repeated Collection collections = 1;
+}
+
+message StartWatchingRequest {}
+
+message StartWatchingResponse {
+  WatchStatus status = 1;
+}
+
+message StopWatchingRequest {}
+
+message StopWatchingResponse {
+  string message = 1;
+}
+
+message GetVariablesRequest {}
+
+message GetVariablesResponse {
+  repeated CollectionVar variables = 1;
+}
+
+message SearchVariablesRequest {
+  string key = 1;
+}
+
+message SearchVariablesResponse {
+  repeated VariableSearchItem variables = 1;
+}
+
+message ResolveVariableRequest {
+  string key = 1;
+}
+
+message ResolveVariableResponse {
+  string value = 1;
+}
+
+message GetPreScriptRequest {}
+
+message GetPreScriptResponse {
+  string script = 1;
+}
+
+message UpdatePreScriptRequest {
+  repeated string exec = 1;
+  string type = 2;
+}
+
+message UpdatePreScriptResponse {
+  string script = 1;
+  string version = 2;
+}
+
+message GetCollectionAuthRequest {}
+
+message GetCollectionAuthResponse {
+  optional CollectionAuth auth = 1;
+}
+
+message UpdateCollectionAuthRequest {
+  string type = 1;
+  repeated Property bearer = 2;
+}
+
+message UpdateCollectionAuthResponse {
+  optional CollectionAuth auth = 1;
+}
+
+message CreateCollectionRequest {
+  string project_id = 1;
+  string name = 2;
+  string path = 3;
+}
+
+message CreateCollectionResponse {
+  Collection collection = 1;
+}
+
+message UpdateCollectionRequest {
+  string id = 1;
+  string name = 2;
+  string path = 3;
+}
+
+message UpdateCollectionResponse {
+  Collection collection = 1;
+}
+
+message DeleteCollectionRequest {
+  string id = 1;
+}
+
+message DeleteCollectionResponse {
+  string message = 1;
+}
+
+message SelectCollectionRequest {
+  string id = 1;
+}
+
+message SelectCollectionResponse {
+  Collection collection = 1;
+}
+
+message GetActiveCollectionRequest {}
+
+message GetActiveCollectionResponse {
+  ActiveCollection collection = 1;
+}
+
+message CreateVariableRequest {
+  string key = 1;
+  string value = 2;
+  string category = 3;
+}
+
+message CreateVariableResponse {
+  CollectionVar variable = 1;
+  string version = 2;
+}
+
+message UpdateVariableRequest {
+  string id = 1;
+  string key = 2;
+  string value = 3;
+  string type = 4;
+}
+
+message UpdateVariableResponse {
+  CollectionVar variable = 1;
+  string version = 2;
+}
+
+message DeleteVariableRequest {
+  string id = 1;
+}
+
+message DeleteVariableResponse {
+  CollectionVar variable = 1;
+  string version = 2;
+}
+
+message SelectBaseURLRequest {
+  string id = 1;
+  string key = 2;
+  string value = 3;
+}
+
+message SelectBaseURLResponse {
+  CollectionVar variable = 1;
+  string version = 2;
+}
+
+message WatchCollectionRefreshRequest {}
+
+message WatchCollectionRefreshResponse {
+  bool refresh = 1;
+  string scope = 2;
+  bool selected_changed = 3;
+}

@@ -1,16 +1,12 @@
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query"
-import type {AxiosError} from "axios"
+import {rpcErrorMessage} from "@/rpc/client"
 import {CollectionServices, type Project} from "../services/collection"
 import CustomToast from "@/components/common/toast"
-import type {Response} from "@/types/response"
 import {useAppDispatch} from "@/app/store/hooks"
 import {resetEditorTabs} from "@/app/slices/editorTabsSlice"
 
 const EMPTY_PROJECTS: Project[] = []
 export const projectListQueryKey = ["project", "list"] as const
-
-const errorMessage = (error: AxiosError<Response<unknown>>, fallback: string) =>
-    error.response?.data.message || fallback
 
 export const useProject = () => {
     const queryClient = useQueryClient()
@@ -36,16 +32,16 @@ export const useProject = () => {
     const openProjectMutation = useMutation({
         mutationFn: (path: string) => CollectionServices.openProject(path),
         onSuccess: resetWorkspace,
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(errorMessage(error, "Failed to open project"))
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to open project"))
         },
     })
 
     const selectProjectMutation = useMutation({
         mutationFn: (id: string) => CollectionServices.selectProject(id),
         onSuccess: resetWorkspace,
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(errorMessage(error, "Failed to select project"))
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to select project"))
         },
     })
 
@@ -56,8 +52,8 @@ export const useProject = () => {
             await resetWorkspace()
             CustomToast.success("Project updated")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(errorMessage(error, "Failed to update project"))
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to update project"))
         },
     })
 
@@ -71,8 +67,8 @@ export const useProject = () => {
             }
             CustomToast.success("Project deleted")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(errorMessage(error, "Failed to delete project"))
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to delete project"))
         },
     })
 

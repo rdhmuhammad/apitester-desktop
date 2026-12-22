@@ -7,8 +7,7 @@ import {
     type DocumentTree,
 } from "@/pages/editor/services/documentation.ts"
 import CustomToast from "@/components/common/toast"
-import type {AxiosError} from "axios"
-import type {Response} from "@/types/response.ts"
+import {rpcErrorMessage} from "@/rpc/client.ts"
 
 const EMPTY_DOC_TREE: DocumentTree[] = []
 
@@ -48,8 +47,8 @@ export const useDocumentation = (docId: string | null = null, enabledTree = true
             await queryClient.invalidateQueries({queryKey: documentTreeQueryKey})
             CustomToast.success("Document created")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data?.message || "Failed to create document")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to create document"))
         },
     })
 
@@ -60,8 +59,8 @@ export const useDocumentation = (docId: string | null = null, enabledTree = true
             await queryClient.invalidateQueries({queryKey: documentTreeQueryKey})
             CustomToast.success("Folder created")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data?.message || "Failed to create folder")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to create folder"))
         },
     })
 
@@ -74,8 +73,8 @@ export const useDocumentation = (docId: string | null = null, enabledTree = true
             await queryClient.invalidateQueries({queryKey: documentTreeQueryKey})
             CustomToast.success("Document renamed")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data?.message || "Failed to rename document")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to rename document"))
         },
     })
 
@@ -85,9 +84,9 @@ export const useDocumentation = (docId: string | null = null, enabledTree = true
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: documentTreeQueryKey})
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
+        onError: (error: unknown) => {
             void queryClient.invalidateQueries({queryKey: documentTreeQueryKey})
-            CustomToast.error(error.response?.data?.message || "Failed to move document")
+            CustomToast.error(rpcErrorMessage(error, "Failed to move document"))
         },
     })
 
@@ -97,8 +96,8 @@ export const useDocumentation = (docId: string | null = null, enabledTree = true
             await queryClient.invalidateQueries({queryKey: documentTreeQueryKey})
             CustomToast.success("Deleted")
         },
-        onError: (error: AxiosError<Response<unknown>>) => {
-            CustomToast.error(error.response?.data?.message || "Failed to delete item")
+        onError: (error: unknown) => {
+            CustomToast.error(rpcErrorMessage(error, "Failed to delete item"))
         },
     })
 

@@ -22,8 +22,7 @@ import {
 } from './obsidian/LivePreviewEditor.tsx';
 import { HoverPreview, type HoverAnchorRect } from './obsidian/HoverPreview.tsx';
 import { parseWikiLinkInner, resolveLinkTarget } from './obsidian/linkResolver.ts';
-import type { AxiosError } from 'axios';
-import type { Response as ApiResponse } from '@/types/response.ts';
+import {rpcErrorMessage} from '@/rpc/client.ts';
 
 const BRACKET_PAIRS: Record<string, string> = {
   '`': '`',
@@ -420,11 +419,7 @@ const DocumentEditor: React.FC = () => {
             })
           );
         } catch (err) {
-          const axiosErr = err as AxiosError<ApiResponse<unknown>>;
-          const message =
-            axiosErr?.response?.data?.message ||
-            (err instanceof Error ? err.message : `Failed to create note "${cleanTarget}"`);
-          toast.error(message, { id: 'create-note' });
+          toast.error(rpcErrorMessage(err, `Failed to create note "${cleanTarget}"`), { id: 'create-note' });
         }
       }
     },

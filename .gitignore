@@ -25,3 +25,6 @@ credentials.json
 oauth*.json
 token.json
 
+frontend/dist-backend
+internal/service/scriptruntime/scripthost/node_modules
+internal/service/scriptruntime/scripthost/dist

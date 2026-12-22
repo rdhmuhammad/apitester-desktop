@@ -5,8 +5,19 @@ interface UpdateState {
     message?: string
 }
 
+type RpcConnectionState = "connecting" | "connected" | "disconnected" | "error"
+
+interface RpcSerializedError {
+    code: number
+    message: string
+    details: string
+}
+
+type RpcInvokeResult<T = unknown> =
+    | {ok: true; data: T}
+    | {ok: false; error: RpcSerializedError}
+
 interface ElectronAPI {
-    backendBaseUrl: string
     openFileDialog(): Promise<{canceled: boolean; filePaths: string[]}>
     openFolderDialog(): Promise<{canceled: boolean; filePaths: string[]}>
     getPathForFile?(file: File): string
@@ -26,6 +37,22 @@ interface ElectronAPI {
     updateSocketListeners(key: string, enabled: string[]): Promise<void>
     sendSocketMessage(key: string, message: {payload?: string; event?: string; args?: unknown[]; ack?: boolean}): Promise<unknown>
     onSocketSessionEvent(callback: (event: {key: string; kind: "status" | "incoming" | "error"; status?: "connected" | "disconnected"; event?: string; payload?: string; message?: string}) => void): () => void
+    rpc: {
+        invoke<T = unknown>(service: string, method: string, payload?: unknown, callId?: string): Promise<RpcInvokeResult<T>>
+        cancel(callId: string): void
+        getState(): Promise<RpcConnectionState>
+        onStateChange(callback: (state: RpcConnectionState) => void): () => void
+        stream<T = unknown>(
+            service: string,
+            method: string,
+            payload: unknown,
+            handlers: {
+                onData: (data: T) => void
+                onError?: (err: RpcSerializedError) => void
+                onEnd?: () => void
+            },
+        ): () => void
+    }
 }
 
 interface Window {
