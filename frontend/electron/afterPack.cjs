@@ -9,7 +9,13 @@ exports.default = async function afterPack(context) {
   const appOutDir = context.appOutDir
   const productName = context.packager.appInfo.productName
   const version = context.packager.appInfo.version
-  const parts = version.split(".").map(Number)
+  // Windows file versions are numeric: use X.Y.Z from versions like 0.6.0-staging.1.
+  const parts = version.split("-")[0].split(".").map(Number)
+  if (parts.length !== 3 || parts.some(n => !Number.isInteger(n) || n < 0)) {
+    throw new Error(`[afterPack] unsupported version for Windows resources: ${version}`)
+  }
+  // e.g. "Apitester" -> "apitester", "Apitester Staging" -> "apitester-staging"
+  const internalName = productName.toLowerCase().replace(/\s+/g, "-")
   const exePath = path.join(appOutDir, `${productName}.exe`)
 
   if (!fs.existsSync(exePath)) {
@@ -35,11 +41,11 @@ exports.default = async function afterPack(context) {
       { lang, codepage: 1200 },
       {
         FileDescription: "Development tools",
-        ProductName: "Apitester",
+        ProductName: productName,
         CompanyName: "Ridho Muhammad",
         LegalCopyright: "Ridho muhammad 2026",
-        InternalName: "apitester",
-        OriginalFilename: "apitester.exe",
+        InternalName: internalName,
+        OriginalFilename: `${internalName}.exe`,
         FileVersion: version,
         ProductVersion: version,
       }

@@ -17,7 +17,14 @@ type RpcInvokeResult<T = unknown> =
     | {ok: true; data: T}
     | {ok: false; error: RpcSerializedError}
 
+interface AppInfo {
+    channel: "production" | "staging"
+    productName: string
+    version: string
+}
+
 interface ElectronAPI {
+    getAppInfo?(): Promise<AppInfo>
     openFileDialog(): Promise<{canceled: boolean; filePaths: string[]}>
     openFolderDialog(): Promise<{canceled: boolean; filePaths: string[]}>
     getPathForFile?(file: File): string

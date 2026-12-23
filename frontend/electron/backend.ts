@@ -1,6 +1,7 @@
 import {execFile, spawn, type ChildProcessWithoutNullStreams} from "node:child_process"
 import {randomBytes} from "node:crypto"
 import path from "node:path"
+import {channelConfig, type ReleaseChannel} from "./channel.js"
 
 export interface BackendPaths {
     binaryPath: string
@@ -38,8 +39,9 @@ const MAX_RESTART_ATTEMPTS = 3
 const STABLE_UPTIME_MS = 10_000
 const STDERR_TAIL_LIMIT = 4096
 
-export function backendBinaryName(platform: NodeJS.Platform = process.platform): string {
-    return platform === "win32" ? "apitester-backend.exe" : "apitester-backend"
+export function backendBinaryName(platform: NodeJS.Platform = process.platform, channel: ReleaseChannel = "production"): string {
+    const base = channelConfig(channel).backendBinaryBase
+    return platform === "win32" ? `${base}.exe` : base
 }
 
 export function resolveBackendPaths(opts: {
@@ -48,8 +50,10 @@ export function resolveBackendPaths(opts: {
     execPath: string
     portableDir?: string
     platform?: NodeJS.Platform
+    channel?: ReleaseChannel
 }): BackendPaths {
-    const bin = backendBinaryName(opts.platform)
+    // Dev builds always use the plain `go build` output; only packaged builds carry a channel name.
+    const bin = backendBinaryName(opts.platform, opts.isPackaged ? opts.channel : "production")
     const p = pathForPlatform(opts.platform)
     if (!opts.isPackaged) {
         const cwd = p.resolve(opts.moduleDir, "../..")

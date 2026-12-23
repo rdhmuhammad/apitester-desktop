@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     isMaximized: () => ipcRenderer.invoke("window-is-maximized"),
     openExternal: (targetPathOrUrl) => ipcRenderer.invoke("open-external", targetPathOrUrl),
     showItemInFolder: (targetPath) => ipcRenderer.invoke("show-item-in-folder", targetPath),
+    getAppInfo: () => ipcRenderer.invoke("app-info"),
     getUpdateState: () => ipcRenderer.invoke("update-get-state"),
     checkForUpdate: () => ipcRenderer.invoke("update-check"),
     startUpdate: () => ipcRenderer.invoke("update-start"),

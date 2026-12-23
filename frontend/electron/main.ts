@@ -3,6 +3,7 @@ import {readFile as fsReadFile} from "fs/promises"
 import path from "path"
 import {fileURLToPath} from "url"
 import {resolveBackendPaths, startBackend, type BackendHandle} from "./backend.js"
+import {channelConfig, resolveChannel} from "./channel.js"
 import {createGrpcRpcClient, registerRpcIPC, type GrpcRpcClient} from "./rpcClient.js"
 import {checkForUpdate, getUpdateState, initializeUpdater, startUpdate} from "./updater.js"
 import {closeAllSocketSessions, registerSocketSessionIPC} from "./socketSessions.js"
@@ -10,6 +11,16 @@ import {closeAllSocketSessions, registerSocketSessionIPC} from "./socketSessions
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const isDev = process.env.APITESTER_UI_MODE !== "dist" && (process.env.NODE_ENV === "development" || !app.isPackaged)
+
+const releaseChannel = resolveChannel({env: process.env, appPath: app.getAppPath()})
+const channelInfo = channelConfig(releaseChannel)
+
+// Staging must not share production's user-data folder: it holds the single-instance lock, so a
+// shared folder would make one app refuse to start while the other runs. Set before the lock below.
+if (releaseChannel === "staging") {
+    app.setName(channelInfo.productName)
+    app.setPath("userData", path.join(app.getPath("appData"), channelInfo.productName))
+}
 
 if (process.env.APITESTER_USER_DATA_DIR) {
     app.setPath("userData", process.env.APITESTER_USER_DATA_DIR)
@@ -43,6 +54,7 @@ function createWindow() {
         minWidth: 1000,
         minHeight: 700,
         frame: false,
+        title: channelInfo.productName,
         icon: isDev
             ? path.join(__dirname, "../public/app.ico")
             : path.join(__dirname, "../dist/app.ico"),
@@ -76,10 +88,15 @@ function createWindow() {
         closeAllSocketSessions()
         mainWindow = null
     })
-    initializeUpdater(mainWindow)
+    initializeUpdater(mainWindow, releaseChannel)
 }
 
 ipcMain.handle("update-get-state", () => getUpdateState())
+ipcMain.handle("app-info", () => ({
+    channel: releaseChannel,
+    productName: channelInfo.productName,
+    version: app.getVersion(),
+}))
 registerSocketSessionIPC(ipcMain)
 ipcMain.handle("update-check", () => checkForUpdate())
 ipcMain.handle("update-start", () => startUpdate())
@@ -152,6 +169,7 @@ app.whenReady().then(async () => {
         moduleDir: __dirname,
         execPath: process.execPath,
         portableDir: process.env.PORTABLE_EXECUTABLE_DIR,
+        channel: releaseChannel,
     })
 
     try {

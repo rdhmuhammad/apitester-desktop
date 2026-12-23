@@ -13,6 +13,7 @@ const TitleBar: React.FC = () => {
     const [isMaximized, setIsMaximized] = useState(false)
     const [update, setUpdate] = useState<UpdateState>({status: "idle"})
     const [socketStatus, setSocketStatus] = useState<'connecting' | 'connected' | 'disconnected' | 'error'>('connecting')
+    const [isStaging, setIsStaging] = useState(false)
     const {theme, setTheme} = useTheme()
 
     useEffect(() => {
@@ -58,6 +59,20 @@ const TitleBar: React.FC = () => {
     }[socketStatus]
     const SocketIcon = socketIndicator.icon
 
+    useEffect(() => {
+        let active = true
+        void window.electronAPI?.getAppInfo?.()
+            .then(info => {
+                if (!active) return
+                setIsStaging(info.channel === "staging")
+                document.title = info.productName
+            })
+            .catch(() => {})
+        return () => {
+            active = false
+        }
+    }, [])
+
     const handleMinimize = () => window.electronAPI?.minimizeWindow()
     const handleMaximize = () => {
         window.electronAPI?.maximizeWindow()
@@ -77,6 +92,15 @@ const TitleBar: React.FC = () => {
                 <span className="text-sm italic font-semibold text-foreground mr-2">
                     Apitester
                 </span>
+                {isStaging && (
+                    <span
+                        data-testid="staging-badge"
+                        title="Staging build: separate install and data from the production app"
+                        className="mr-2 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/40"
+                    >
+                        Staging
+                    </span>
+                )}
 
                 <ProjectSwitcher/>
 

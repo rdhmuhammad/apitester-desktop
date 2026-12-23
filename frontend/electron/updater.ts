@@ -2,15 +2,20 @@ import {app, shell, type BrowserWindow} from "electron"
 import {createHash} from "node:crypto"
 import {mkdir, open, rename, rm} from "node:fs/promises"
 import path from "node:path"
-import {findInstaller, type Asset, type Release} from "./release.js"
+import type {ReleaseChannel} from "./channel.js"
+import {findInstaller, pickLatestStagingRelease, type Asset, type Release} from "./release.js"
 
-const releaseUrl = "https://api.github.com/repos/rdhmuhammad/apitester-desktop/releases/latest"
+const releasesApi = "https://api.github.com/repos/rdhmuhammad/apitester-desktop/releases"
+// Production reads /latest, which never resolves to a prerelease, so staging builds stay invisible to it.
+const latestReleaseUrl = `${releasesApi}/latest`
+const stagingReleasesUrl = `${releasesApi}?per_page=30`
 type UpdateState = {status: "idle" | "available" | "downloading" | "installing" | "error"; version?: string; progress?: number; message?: string}
 
 let state: UpdateState = {status: "idle"}
 let selectedAsset: Asset | null = null
 let downloadInProgress = false
 let window: BrowserWindow | null = null
+let channel: ReleaseChannel = "production"
 
 function setState(next: UpdateState) {
     state = next
@@ -25,18 +30,8 @@ export async function checkForUpdate() {
     if (!app.isPackaged || process.platform !== "win32" || downloadInProgress) return state
     const previousStatus = state.status
     try {
-        const response = await fetch(releaseUrl, {
-            headers: {Accept: "application/vnd.github+json", "User-Agent": `Apitester/${app.getVersion()}`},
-            signal: AbortSignal.timeout(12000),
-        })
-        if (response.status === 404) {
-            selectedAsset = null
-            setState({status: "idle"})
-            return state
-        }
-        if (!response.ok) throw new Error(`GitHub returned ${response.status}`)
-        const release = await response.json() as Release
-        const installer = findInstaller(release, app.getVersion())
+        const release = await fetchChannelRelease()
+        const installer = release ? findInstaller(release, app.getVersion(), channel) : null
         if (!installer) {
             selectedAsset = null
             setState({status: "idle"})
@@ -52,6 +47,19 @@ export async function checkForUpdate() {
             : {status: "idle"})
     }
     return state
+}
+
+async function fetchChannelRelease(): Promise<Release | null> {
+    const response = await fetch(channel === "staging" ? stagingReleasesUrl : latestReleaseUrl, {
+        headers: {Accept: "application/vnd.github+json", "User-Agent": `Apitester/${app.getVersion()}`},
+        signal: AbortSignal.timeout(12000),
+    })
+    if (response.status === 404) return null
+    if (!response.ok) throw new Error(`GitHub returned ${response.status}`)
+    if (channel === "staging") {
+        return pickLatestStagingRelease(await response.json() as Release[])
+    }
+    return await response.json() as Release
 }
 
 async function downloadInstaller(asset: Asset, version: string): Promise<string> {
@@ -115,8 +123,9 @@ export async function startUpdate() {
     return state
 }
 
-export function initializeUpdater(mainWindow: BrowserWindow) {
+export function initializeUpdater(mainWindow: BrowserWindow, releaseChannel: ReleaseChannel = "production") {
     window = mainWindow
+    channel = releaseChannel
     mainWindow.on("closed", () => { window = null })
     if (app.isPackaged && process.platform === "win32") void checkForUpdate()
 }
