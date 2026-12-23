@@ -32,6 +32,7 @@ type ScriptResponseInput struct {
 	ContentType       string            `json:"contentType,omitempty"`
 	IsBinary          bool              `json:"isBinary,omitempty"`
 	Headers           map[string]string `json:"headers,omitempty"`
+	BodyTruncated     bool              `json:"bodyTruncated,omitempty"`
 }
 
 type PreRequestInput struct {

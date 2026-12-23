@@ -412,13 +412,15 @@ func buildQueryString(params []collection.Property) string {
 	if len(params) == 0 {
 		return ""
 	}
-	vals := url.Values{}
+	// Encode pair by pair instead of url.Values.Encode, which sorts by key: the wire order must
+	// match the Params table, since some APIs sign or interpret the query in order.
+	pairs := make([]string, 0, len(params))
 	for _, p := range params {
 		if !p.Disabled {
-			vals.Add(p.Key, p.Value)
+			pairs = append(pairs, url.QueryEscape(p.Key)+"="+url.QueryEscape(p.Value))
 		}
 	}
-	encoded := vals.Encode()
+	encoded := strings.Join(pairs, "&")
 	return percent25Regex.ReplaceAllStringFunc(encoded, func(m string) string {
 		return "%" + m[3:]
 	})

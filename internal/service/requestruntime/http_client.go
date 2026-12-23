@@ -21,7 +21,8 @@ import (
 	"github.com/rdhmuhammad/apitester/internal/service/scriptruntime"
 )
 
-const maxResponseBodyBytes = 50 << 20
+// maxResponseBodyBytes caps response bodies (50 MiB); a var only so tests can lower it.
+var maxResponseBodyBytes = 50 << 20
 
 var httpHeaderNameRegex = regexp.MustCompile("^[!#$%&'*+\\-.^_`|~0-9A-Za-z]+$")
 
@@ -226,12 +227,17 @@ func applyWireHeaders(httpReq *http.Request, cfg preparedConfig, effectiveCT str
 }
 
 func parseHTTPResponse(resp *http.Response, rawReq string, elapsedMs int64) (scriptruntime.ScriptResponseInput, error) {
-	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBodyBytes))
+	// Read one byte past the cap so an oversized body can be reported instead of silently cut.
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, int64(maxResponseBodyBytes)+1))
 	if err != nil {
 		return scriptruntime.ScriptResponseInput{}, err
 	}
-	bodyBytes = decodeContentEncoding(resp, bodyBytes)
+	truncated := len(bodyBytes) > maxResponseBodyBytes
+	if !truncated {
+		bodyBytes = decodeContentEncoding(resp, bodyBytes)
+	}
 	if len(bodyBytes) > maxResponseBodyBytes {
+		truncated = true
 		bodyBytes = bodyBytes[:maxResponseBodyBytes]
 	}
 
@@ -274,6 +280,7 @@ func parseHTTPResponse(resp *http.Response, rawReq string, elapsedMs int64) (scr
 		ContentType:       ct,
 		IsBinary:          isBinary,
 		Headers:           headers,
+		BodyTruncated:     truncated,
 	}, nil
 }
 

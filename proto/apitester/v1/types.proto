@@ -249,4 +249,6 @@ message ScriptResponseInput {
   string content_type = 10;
   bool is_binary = 11;
   map<string, string> headers = 12;
+  // True when the body exceeded the 50 MiB runtime cap and was cut off.
+  bool body_truncated = 13;
 }

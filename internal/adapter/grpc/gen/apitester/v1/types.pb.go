@@ -2169,8 +2169,10 @@ type ScriptResponseInput struct {
 	ContentType       string                 `protobuf:"bytes,10,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	IsBinary          bool                   `protobuf:"varint,11,opt,name=is_binary,json=isBinary,proto3" json:"is_binary,omitempty"`
 	Headers           map[string]string      `protobuf:"bytes,12,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// True when the body exceeded the 50 MiB runtime cap and was cut off.
+	BodyTruncated bool `protobuf:"varint,13,opt,name=body_truncated,json=bodyTruncated,proto3" json:"body_truncated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ScriptResponseInput) Reset() {
@@ -2285,6 +2287,13 @@ func (x *ScriptResponseInput) GetHeaders() map[string]string {
 		return x.Headers
 	}
 	return nil
+}
+
+func (x *ScriptResponseInput) GetBodyTruncated() bool {
+	if x != nil {
+		return x.BodyTruncated
+	}
+	return false
 }
 
 var File_apitester_v1_types_proto protoreflect.FileDescriptor
@@ -2510,7 +2519,7 @@ const file_apitester_v1_types_proto_rawDesc = "" +
 	"\x11ScriptResultEntry\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\tR\x04type\x12/\n" +
 	"\x04data\x18\x02 \x01(\v2\x16.google.protobuf.ValueH\x00R\x04data\x88\x01\x01B\a\n" +
-	"\x05_data\"\xa9\x04\n" +
+	"\x05_data\"\xd0\x04\n" +
 	"\x13ScriptResponseInput\x12\x1f\n" +
 	"\vraw_request\x18\x01 \x01(\tR\n" +
 	"rawRequest\x12#\n" +
@@ -2527,7 +2536,8 @@ const file_apitester_v1_types_proto_rawDesc = "" +
 	"\fcontent_type\x18\n" +
 	" \x01(\tR\vcontentType\x12\x1b\n" +
 	"\tis_binary\x18\v \x01(\bR\bisBinary\x12H\n" +
-	"\aheaders\x18\f \x03(\v2..apitester.v1.ScriptResponseInput.HeadersEntryR\aheaders\x1a:\n" +
+	"\aheaders\x18\f \x03(\v2..apitester.v1.ScriptResponseInput.HeadersEntryR\aheaders\x12%\n" +
+	"\x0ebody_truncated\x18\r \x01(\bR\rbodyTruncated\x1a:\n" +
 	"\fHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\a\n" +

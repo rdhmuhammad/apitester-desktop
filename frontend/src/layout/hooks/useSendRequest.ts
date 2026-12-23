@@ -77,6 +77,9 @@ export const useRequestSender = () => {
                 if (outcome.error) {
                     CustomToast.error(outcome.error)
                 }
+                if (outcome.response.bodyTruncated) {
+                    CustomToast.error("Response body is larger than 50 MiB; only the first 50 MiB is shown")
+                }
                 dispatch(setResponse({requestId: request.id, response: outcome.response}))
             } else if (outcome.error) {
                 CustomToast.error(outcome.error)

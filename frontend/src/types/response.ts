@@ -11,6 +11,8 @@ export interface SendResponse {
     contentType?: string;
     isBinary?: boolean;
     headers?: Record<string, string>;
+    /** Set when the body exceeded the runtime's 50 MiB cap and was cut off. */
+    bodyTruncated?: boolean;
 }
 
 export interface ScriptLog {

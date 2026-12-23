@@ -255,6 +255,8 @@ export interface ScriptResponseInput {
   contentType: string;
   isBinary: boolean;
   headers: { [key: string]: string };
+  /** True when the body exceeded the 50 MiB runtime cap and was cut off. */
+  bodyTruncated: boolean;
 }
 
 export interface ScriptResponseInput_HeadersEntry {
@@ -4259,6 +4261,7 @@ function createBaseScriptResponseInput(): ScriptResponseInput {
     contentType: "",
     isBinary: false,
     headers: {},
+    bodyTruncated: false,
   };
 }
 
@@ -4300,6 +4303,9 @@ export const ScriptResponseInput: MessageFns<ScriptResponseInput> = {
     globalThis.Object.entries(message.headers).forEach(([key, value]: [string, string]) => {
       ScriptResponseInput_HeadersEntry.encode({ key: key as any, value }, writer.uint32(98).fork()).join();
     });
+    if (message.bodyTruncated !== false) {
+      writer.uint32(104).bool(message.bodyTruncated);
+    }
     return writer;
   },
 
@@ -4415,6 +4421,14 @@ export const ScriptResponseInput: MessageFns<ScriptResponseInput> = {
             }
             continue;
           }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.bodyTruncated = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4490,6 +4504,11 @@ export const ScriptResponseInput: MessageFns<ScriptResponseInput> = {
           {},
         )
         : {},
+      bodyTruncated: isSet(object.bodyTruncated)
+        ? globalThis.Boolean(object.bodyTruncated)
+        : isSet(object.body_truncated)
+        ? globalThis.Boolean(object.body_truncated)
+        : false,
     };
   },
 
@@ -4537,6 +4556,9 @@ export const ScriptResponseInput: MessageFns<ScriptResponseInput> = {
         });
       }
     }
+    if (message.bodyTruncated !== false) {
+      obj.bodyTruncated = message.bodyTruncated;
+    }
     return obj;
   },
 
@@ -4565,6 +4587,7 @@ export const ScriptResponseInput: MessageFns<ScriptResponseInput> = {
       },
       {},
     );
+    message.bodyTruncated = object.bodyTruncated ?? false;
     return message;
   },
 };

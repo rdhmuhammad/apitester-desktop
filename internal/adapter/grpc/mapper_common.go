@@ -615,5 +615,6 @@ func scriptResponseInputToProto(r *scriptruntime.ScriptResponseInput) (*apiteste
 		ContentType:       r.ContentType,
 		IsBinary:          r.IsBinary,
 		Headers:           maps.Clone(r.Headers),
+		BodyTruncated:     r.BodyTruncated,
 	}, nil
 }

@@ -412,6 +412,7 @@ export const toUiExecuteResponse = (res: ProtoExecuteResponse): ExecuteRuntimeRe
                   contentType: res.response.contentType,
                   isBinary: res.response.isBinary,
                   headers: res.response.headers,
+                  ...(res.response.bodyTruncated ? {bodyTruncated: true} : {}),
               },
           }
         : {}),

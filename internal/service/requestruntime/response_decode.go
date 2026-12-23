@@ -77,7 +77,7 @@ func readLimited(r io.Reader) ([]byte, bool) {
 	if c, ok := r.(io.Closer); ok {
 		defer c.Close()
 	}
-	out, err := io.ReadAll(io.LimitReader(r, maxResponseBodyBytes+1))
+	out, err := io.ReadAll(io.LimitReader(r, int64(maxResponseBodyBytes)+1))
 	if err != nil {
 		return nil, false
 	}
