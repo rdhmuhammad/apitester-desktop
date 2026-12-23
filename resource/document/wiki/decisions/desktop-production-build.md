@@ -2,7 +2,7 @@
 
 **Summary**: Production build and packaging workflow for Apitester Desktop, including Electron-managed child-process backend compilation, in-place upgrades with legacy service cleanup, ProgramData ACLs, and optional user-data removal.
 **Sources**: `cmd/api/main.go`, `frontend/package.json`, `frontend/electron/backend.ts`, `frontend/electron/rpcClient.ts`, `frontend/electron/main.ts`, `frontend/electron/preload.cjs`, `deployment/desktop/setup.iss`, `.github/workflows/release.yml`
-**Last updated**: 2026-12-06
+**Last updated**: 2026-12-23
 
 ---
 
@@ -73,7 +73,11 @@ $version = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).version
   - Electron Main spawns `{app}\apitester-backend.exe` beside `apitester.exe` (resolved via `PORTABLE_EXECUTABLE_DIR`), waits for `READY {"grpcPort":M}`, opens a shared `@grpc/grpc-js` channel over `127.0.0.1:M` with `Authorization: Bearer <token>` metadata per call, and bridges calls/streams to the renderer via `preload.cjs` (`electronAPI.rpc`).
   - Creates desktop and start menu shortcuts for `{app}\apitester.exe`.
   - Launches `{app}\apitester.exe` upon setup completion.
-  - On uninstall: terminates `apitester-backend.exe` via `taskkill` and prompts to purge `{commonappdata}\Apitester`.
+  - On uninstall: terminates `apitester-backend.exe` via `taskkill`, removes the code-written `{app}\.env.prod` (`[UninstallDelete]`), and prompts to purge `{commonappdata}\Apitester`.
+
+### Staging variant
+
+`pnpm build:electron:dist:staging` (electron-builder with `frontend/electron-builder.staging.cjs`, output `frontend/release-staging/Apitester Staging <version>.exe`) and `ISCC /DStaging` build **Apitester Staging**. It is a separate app with its own AppId, install and data folders, executable names (`apitester-staging.exe`, `apitester-staging-backend.exe`) and updater channel, and it never touches the legacy production service. The release workflow selects the variant from the tag (`vX.Y.Z-staging.N`). See [[decisions/staging-release-channel]].
 
 ---
 

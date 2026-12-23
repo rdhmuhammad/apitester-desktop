@@ -34,10 +34,11 @@ This index lists the maintained knowledge pages for the API Tester codebase. Rep
 - [[decisions/runtime-phase0-spike-results]] - Historical Phase 0 gate measurements (S1 Electron-Go gRPC IPC, S2 Extism QuickJS WASM sandbox) and GO verdict.
 - [[decisions/electron-managed-backend-process]] - Electron-spawned `cmd/api` lifecycle: `READY {grpcPort}` handshake, gRPC metadata token auth, bounded same-port restart, stdin-EOF shutdown, installer service cleanup, and ProgramData ACLs.
 - [[decisions/extism-wasm-script-runtime]] - Pure-Go Extism/QuickJS WASM script runtime (`internal/service/scriptruntime`), embedded `scripthost.wasm`, `wazero` walltime/CSPRNG config, bounds, and frozen golden parity suite.
-- [[decisions/go-request-runtime]] - Native Go HTTP request execution (`internal/service/requestruntime`) via `RuntimeService.Execute`: resolution, scripts, restricted headers, gzip/deflate/br decoding, error isolation, and known gaps.
+- [[decisions/go-request-runtime]] - Native Go HTTP request execution (`internal/service/requestruntime`) via `RuntimeService.Execute`: resolution, scripts, restricted headers, gzip/deflate/br decoding, truncation flag, error isolation, and known gaps.
 - [[decisions/grpc-ipc-contract]] - Full typed `.proto` contracts (`proto/apitester/v1/*.proto`), `buf` Go + `ts-proto` codegen, Main-process `@grpc/grpc-js` bridge, bidirectional mappers, `RefreshHub` streaming, and legacy HTTP/Socket removal.
 - [[decisions/desktop-production-build]] - Windows packaging, in-place upgrades, optional data purge, and environment-based backend port selection for development and production.
-- [[decisions/github-release-updates]] - Version-tag releases with maintained notes, direct GitHub update checks, verified installer download, and Windows upgrade flow.
+- [[decisions/github-release-updates]] - Version-tag releases with maintained notes, channel-aware GitHub update checks, verified installer download, and Windows upgrade flow.
+- [[decisions/staging-release-channel]] - "Apitester Staging": a separate app identity (AppId, folders, executables, userData, prerelease update feed) that installs side by side with production.
 - [[decisions/self-signed-windows-release-signing]] - Temporary self-signed PFX preparation, configured GitHub secrets, draft-safe release verification, and remaining owner checklist.
 - [[decisions/file-backed-restrequest-editing]] - Filesystem-backed request editing with serialized direct writes and no current version check.
 - [[decisions/collection-history-for-restrequest-mutations]] - `collection_history` audit records preserving old and new content hashes for successful mutations.
@@ -56,7 +57,7 @@ This index lists the maintained knowledge pages for the API Tester codebase. Rep
 - [[concepts/index]] - Reusable domain and codebase concepts.
 - [[concepts/base-url-lifecycle]] - End-to-end lifecycle, variable categorization, template resolution, and dispatch mechanism of baseUrl.
 - [[concepts/path-variable-lifecycle]] - How `:word` endpoint segments become path variables, are synced, edited, and resolved at send time.
-- [[concepts/query-params-lifecycle]] - Endpoint and Params table synchronization, plus Go-side query serialization (keeps existing percent escapes; sorts keys).
+- [[concepts/query-params-lifecycle]] - Endpoint and Params table synchronization, plus Go-side query serialization (keeps existing percent escapes and Params table order).
 - [[concepts/backend/file-backed-editor-sync]] - Target design for filesystem-backed editor coordination, versioning, hashing, and conflict handling.
 - [[concepts/backend/postman-prerequest-script-dto]] - Postman pre-request and post-request script DTO specifications across collection schema, Go/TS models, and Go Extism/QuickJS WASM sandbox runtime.
 - [[concepts/backend/postman-script-documentation/index]] - Comprehensive reference for Postman scripting, runtime sandbox APIs (pm.request, pm.response), and Collection SDK classes (Url, RequestAuth, HeaderList, RequestBody).

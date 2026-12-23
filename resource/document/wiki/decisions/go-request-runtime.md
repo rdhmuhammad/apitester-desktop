@@ -1,8 +1,8 @@
 # Go Request Runtime (`requestruntime`)
 
 **Summary**: Go-native HTTP/GraphQL request execution, called through `RuntimeService.Execute`. It combines the frontend's debounced request snapshot, collection variable / `BASE_URL` / `mock.*` / path-variable resolution, Extism WASM pre/post-request scripts, `net/http` execution that keeps restricted headers, transparent response decoding, and atomic variable persistence.
-**Sources**: `internal/service/requestruntime/dto.go`, `internal/service/requestruntime/resolver.go`, `internal/service/requestruntime/http_client.go`, `internal/service/requestruntime/response_decode.go`, `internal/service/requestruntime/usecase.go`, `internal/service/requestruntime/usecase_test.go`, `internal/service/requestruntime/response_decode_test.go`, `internal/adapter/grpc/runtime.go`, `internal/service/collection/usecase.go`, `frontend/src/layout/hooks/useSendRequest.ts`, `frontend/src/pages/editor/services/requestConfig.ts`, `frontend/src/pages/editor/components/RequestConfig/BodyEditor.tsx`
-**Last updated**: 2026-12-22
+**Sources**: `internal/service/requestruntime/dto.go`, `internal/service/requestruntime/resolver.go`, `internal/service/requestruntime/http_client.go`, `internal/service/requestruntime/response_decode.go`, `internal/service/requestruntime/usecase.go`, `internal/service/requestruntime/usecase_test.go`, `internal/service/requestruntime/response_decode_test.go`, `internal/service/requestruntime/truncation_test.go`, `internal/service/requestruntime/query_string_test.go`, `internal/adapter/grpc/runtime.go`, `internal/service/collection/usecase.go`, `frontend/src/layout/hooks/useSendRequest.ts`, `frontend/src/pages/editor/services/requestConfig.ts`, `frontend/src/pages/editor/components/RequestConfig/BodyEditor.tsx`
+**Last updated**: 2026-12-23
 
 ---
 
@@ -39,7 +39,7 @@ sequenceDiagram
    - Body modes: `raw`, `urlencoded`, `graphql`, `formdata`, and `file`. Multipart files and `file` bodies are read from disk paths. The renderer sends `webUtils.getPathForFile(file)` through `window.electronAPI.getPathForFile`.
    - `Host` goes to `httpReq.Host`. `User-Agent`, `Cookie`, `Origin`, and `Accept-Encoding` are sent as written. A numeric `Content-Length` sets `ContentLength`.
    - TLS: `InsecureSkipVerify` defaults to `true`, matching desktop API-testing expectations for self-signed hosts. `insecureSkipVerify` overrides it. Transports are cloned from `http.DefaultTransport`, so system proxy variables are honoured.
-   - Response: the real `resp.Proto` (`HTTP/1.1` / `HTTP/2.0`), timing, size, lowercased headers, and JSON or text body. Non-text content types come back as a base64 data URL with `isBinary: true`. Bodies are capped at 50 MiB.
+   - Response: the real `resp.Proto` (`HTTP/1.1` / `HTTP/2.0`), timing, size, lowercased headers, and JSON or text body. Non-text content types come back as a base64 data URL with `isBinary: true`. Bodies are capped at 50 MiB. A cut body sets `bodyTruncated` (proto `ScriptResponseInput.body_truncated`), and the request sender shows a toast. The cap also applies after decoding, so a small compressed body that expands past 50 MiB is flagged too. *(Added 2026-12-23.)*
    - **Transparent decoding**: `net/http` only decompresses when it added `Accept-Encoding` itself. When the user sets that header (common in imported Postman collections), `decodeContentEncoding` undoes `gzip`/`x-gzip`, `deflate` (zlib-wrapped or raw), and `br` (via `github.com/andybalholm/brotli`), including stacked encodings in reverse order. Unknown encodings (e.g. `zstd`) and corrupt data leave the body unchanged. The `content-encoding` response header is still reported. *(Added 2026-12-22. Before this, those bodies showed as compressed garbage.)*
 5. **Post-request script**: if the request has a `script` and a response, `RunPostRequest` runs against it. Its mutations are persisted atomically the same way, and errors go to `postScriptError`.
 
@@ -57,7 +57,6 @@ Only infrastructure failures, such as a missing collection or a failed persisten
 ## Known gaps
 
 - Redirects always follow Go's default policy (up to 10). There is no per-request "don't follow redirects" toggle yet.
-- Bodies over 50 MiB are truncated without a visible flag in the response.
 - No client-side timeout. A hung target waits until the user cancels.
 - If the renderer can't resolve a dropped file to a disk path, the file name alone is sent and read relative to the backend's working directory.
 

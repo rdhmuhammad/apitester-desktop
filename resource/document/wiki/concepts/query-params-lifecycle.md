@@ -2,7 +2,7 @@
 
 **Summary**: How the endpoint input and Params table stay in sync, and how Apitester serializes the query when sending a request.
 **Sources**: `frontend/src/pages/editor/components/RequestConfig/ParamsContent.tsx`, `frontend/src/layout/components/header/RequestHeader.tsx`, `frontend/src/pages/editor/hooks/useRequestConfig.ts`, `frontend/src/pages/editor/services/requestConfig.ts`, `internal/service/restrequest/usecase.go`, `internal/service/requestruntime/resolver.go`
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-23
 
 ---
 
@@ -52,7 +52,7 @@ All modifications invoke `updateQuery(nextQuery)`:
 
 The Go request runtime (`buildQueryString` / `buildTargetURL` in `internal/service/requestruntime/resolver.go`) builds the query from the enabled Params rows after variable resolution and the pre-request script. It encodes unescaped characters, and it keeps valid percent escapes such as `%3A`, which Postman collections may already contain. The request on the wire and the Request Raw preview use the same query string (see [[decisions/go-request-runtime]]).
 
-**Known limit**: serialization goes through Go's `url.Values.Encode()`, which **sorts parameters by key**, with duplicate keys grouped together. The wire order can therefore differ from the order in the Params table (e.g. `b=2&a=1` is sent as `a=1&b=2`). This matters for APIs that sign or depend on parameter order.
+**Order**: pairs are encoded one by one with `url.QueryEscape` and joined in **Params table order**, duplicates included (`b=2&a=1` stays `b=2&a=1`). This matters for APIs that sign the query or depend on parameter order. *(Until 2026-12-23 the runtime used `url.Values.Encode()`, which sorted by key.)*
 
 ## UI
 

@@ -38,5 +38,5 @@
 ## Related pages
 
 - [[decisions/go-runtime-electron-ipc-and-grpc-migration]]
-- [[wiki/index]]
-- [[wiki/log]]
+- [[index]]
+- [[log]]
