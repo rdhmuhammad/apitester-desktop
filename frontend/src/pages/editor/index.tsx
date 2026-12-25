@@ -17,12 +17,12 @@ import {
 // React & Utils Imports
 import {useCallback, useEffect, useRef, useState} from "react";
 import {cn} from "@/lib/utils.ts";
-import {BookOpen, FileCode2, FileText, Pin, Plus, Wifi, XIcon} from "lucide-react";
+import {BookOpen, FileCode2, FileText, Pin, Plus, Waypoints, Wifi, XIcon} from "lucide-react";
 
 
 // Store Imports
 import {useAppDispatch, useAppSelector} from "@/app/store/hooks.ts";
-import type {ColtReqMethod, EditorTab} from "@/pages/editor/types/editor.ts";
+import type {EditorTab} from "@/pages/editor/types/editor.ts";
 import {
     closeAllEditorTabs,
     closeOtherEditorTabs,
@@ -46,6 +46,7 @@ import {
 } from "@/pages/editor/services/documentation.ts";
 import {useQueryClient} from "@tanstack/react-query";
 import CustomToast from "@/components/common/toast";
+import {requestLabel} from "@/layout/components/sidebar/constants.ts";
 import {graphqlSubscriptionKey, socketSessionKey, socketSessions} from "@/pages/editor/services/socketSessionStore.ts";
 
 const methodStyle: Record<EditorTab['method'], string> = {
@@ -58,6 +59,7 @@ const methodStyle: Record<EditorTab['method'], string> = {
     DOC: "bg-sky-100 text-sky-700",
     WS: "bg-indigo-100 text-indigo-700",
     IO: "bg-violet-100 text-violet-700",
+    GQL: "bg-pink-100 text-pink-700",
 };
 
 const contextMenuItemClass = "flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50";
@@ -131,17 +133,22 @@ const Editor: React.FC = () => {
         }
     }, [contextMenu])
 
-    const handleCreateRequest = useCallback(async (protocol?: "websocket" | "socketio") => {
+    const handleCreateRequest = useCallback(async (kind?: "websocket" | "socketio" | "graphql") => {
         if (!collectionId || isCreatingRequest) return
 
         setIsCreatingRequest(true)
         try {
-            const request = await RequestConfigServices.create(collectionId, protocol ? {type: protocol} : undefined)
+            // Save the default name too: an unnamed request showed a blank
+            // label in the sidebar, and in the tab after the next tree sync.
+            const defaultName = kind === "websocket" ? "New WebSocket" : kind === "socketio" ? "New Socket.IO" : kind === "graphql" ? "New GraphQL Request" : "New Request"
+            const request = await RequestConfigServices.create(collectionId, {name: defaultName, ...(kind ? {type: kind} : {})})
+            // GraphQL is a body mode of an HTTP request, not a socket protocol.
+            const protocol = kind === "websocket" || kind === "socketio" ? kind : undefined
             queryClient.setQueryData(requestConfigQueryKey(collectionId, request.id), request)
             dispatch(openEditorTab({
                 id: request.id,
-                label: request.name || (protocol === "websocket" ? "New WebSocket" : protocol === "socketio" ? "New Socket.IO" : "New Request"),
-                method: protocol === "websocket" ? "WS" : protocol === "socketio" ? "IO" : (request.method || 'GET') as ColtReqMethod,
+                label: request.name || defaultName,
+                method: requestLabel({type: protocol, method: request.method, bodyMode: request.body?.mode}),
                 type: 'request',
                 protocol,
             }))
@@ -345,6 +352,9 @@ const Editor: React.FC = () => {
                                     </DropdownMenuItem>
                                     <DropdownMenuItem disabled={!collectionId || isCreatingRequest} onClick={() => void handleCreateRequest("socketio")}>
                                         <Wifi className="mr-2 h-4 w-4 text-violet-600"/>New Socket.IO
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem disabled={!collectionId || isCreatingRequest} onClick={() => void handleCreateRequest("graphql")}>
+                                        <Waypoints className="mr-2 h-4 w-4 text-pink-600"/>New GraphQL Request
                                     </DropdownMenuItem>
                                     <DropdownMenuItem >
                                         <FileText className="mr-2 h-4 w-4 text-indigo-600"/>

@@ -11,7 +11,9 @@ import {BodyEditor, type BodyEditorHandle} from "@/pages/editor/components/Reque
 import {contentTypeHeaderValue, type ContentType} from "@/pages/editor/utils/bodyContentType.ts"
 import ScriptEditor from "@/pages/editor/components/RequestConfig/ScriptEditor.tsx"
 import {useAppDispatch, useAppSelector} from "@/app/store/hooks.ts"
-import {selectEditorActiveTabId, setActiveExampleId} from "@/app/slices/editorTabsSlice.ts"
+import {selectEditorActiveTabId, setActiveExampleId, updateEditorTab} from "@/app/slices/editorTabsSlice.ts"
+import {requestLabel} from "@/layout/components/sidebar/constants.ts"
+import {useQueryClient} from "@tanstack/react-query"
 import {useCollection} from "@/layout/hooks/useCollection.ts"
 import {useRequestConfig} from "@/pages/editor/hooks/useRequestConfig.ts"
 import type {ItemUrl} from "@/pages/editor/types/api.ts"
@@ -19,6 +21,7 @@ import {readGraphQLBody} from "@/pages/editor/utils/graphqlBody.ts"
 
 const RequestConfigTabs: React.FC = () => {
     const dispatch = useAppDispatch()
+    const queryClient = useQueryClient()
     const activeTabId = useAppSelector(selectEditorActiveTabId)
     const {activeCollection} = useCollection()
     const {
@@ -89,6 +92,7 @@ const RequestConfigTabs: React.FC = () => {
         }
 
         const body = request?.body
+        const wasGraphQL = body?.mode === "graphql"
         if (newType === "multipart/form-data" && body?.mode !== "formdata") {
             await updateFormDataBody(body?.formdata ?? [])
         } else if (newType === "application/json" && body?.mode !== "raw") {
@@ -96,6 +100,15 @@ const RequestConfigTabs: React.FC = () => {
         } else if (newType === "graphql" && body?.mode !== "graphql") {
             const {query, variables} = readGraphQLBody(body)
             await updateGraphQLBody({query, variables})
+        }
+        // The sidebar and tab label GraphQL requests GQL: refresh them when the
+        // request (not an example) switches to or from GraphQL.
+        if (!isExampleMode && activeTabId && wasGraphQL !== (newType === "graphql")) {
+            dispatch(updateEditorTab({
+                id: activeTabId,
+                method: requestLabel({method: request?.method, bodyMode: newType === "graphql" ? "graphql" : undefined}),
+            }))
+            await queryClient.invalidateQueries({queryKey: ["collection", "tree"]})
         }
     }
 

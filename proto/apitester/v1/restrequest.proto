@@ -54,6 +54,9 @@ message CreateRestRequestRequest {
   string collection_id = 1;
   string name = 2;
   string parent_id = 3;
+  // "" (HTTP), "websocket", "socketio", or "graphql": an HTTP POST request
+  // whose body is already in GraphQL mode (GraphQL is a body mode, not a
+  // request type).
   string type = 4;
 }
 

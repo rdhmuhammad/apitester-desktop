@@ -645,6 +645,13 @@ func appendNewRequestToDocs(docs *collectionService.DocsContent, opts ...CreateR
 		item.Request.Type = opt.Type
 		item.Request.Body = nil
 		item.Request.Auth = nil
+	case "graphql":
+		// GraphQL is a body mode of an HTTP request (as in Postman), not a
+		// request type: a POST with a JSON content type and an empty query.
+		item.Request.Method = "POST"
+		item.Request.Header = []collectionService.Header{{Id: uuid.NewString(), Key: "Content-Type", Value: "application/json"}}
+		item.Request.Body.Mode = "graphql"
+		item.Request.Body.GraphQL = map[string]any{"query": "", "variables": ""}
 	default:
 		return collectionService.CollectionItem{}, localerror.InvalidData("Unsupported request type")
 	}

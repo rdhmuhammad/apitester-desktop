@@ -128,6 +128,9 @@ func buildRequestTree(items []collectionService.CollectionItem) []RequestTree {
 		if item.Request != nil {
 			node.Method = strings.ToUpper(item.Request.Method)
 			node.Type = item.Request.Type
+			if item.Request.Type == "" && item.Request.Body != nil {
+				node.BodyMode = item.Request.Body.Mode
+			}
 		}
 		if item.Request == nil || len(item.Item) > 0 {
 			node.Category = "FOLD"

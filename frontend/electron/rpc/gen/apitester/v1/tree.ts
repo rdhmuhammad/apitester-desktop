@@ -31,6 +31,12 @@ export interface RequestTree {
   method: string;
   type: string;
   category: string;
+  /**
+   * The HTTP request's body mode (raw, formdata, graphql, ...), so the
+   * sidebar and tabs can label GraphQL requests GQL. Empty for folders and
+   * socket requests.
+   */
+  bodyMode: string;
 }
 
 export interface GetRequestTreeRequest {
@@ -49,7 +55,7 @@ export interface GetTestSuiteTreeResponse {
 }
 
 function createBaseRequestTree(): RequestTree {
-  return { id: "", name: "", item: [], isActive: false, method: "", type: "", category: "" };
+  return { id: "", name: "", item: [], isActive: false, method: "", type: "", category: "", bodyMode: "" };
 }
 
 export const RequestTree: MessageFns<RequestTree> = {
@@ -74,6 +80,9 @@ export const RequestTree: MessageFns<RequestTree> = {
     }
     if (message.category !== "") {
       writer.uint32(58).string(message.category);
+    }
+    if (message.bodyMode !== "") {
+      writer.uint32(66).string(message.bodyMode);
     }
     return writer;
   },
@@ -147,6 +156,14 @@ export const RequestTree: MessageFns<RequestTree> = {
             message.category = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.bodyMode = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -172,6 +189,11 @@ export const RequestTree: MessageFns<RequestTree> = {
       method: isSet(object.method) ? globalThis.String(object.method) : "",
       type: isSet(object.type) ? globalThis.String(object.type) : "",
       category: isSet(object.category) ? globalThis.String(object.category) : "",
+      bodyMode: isSet(object.bodyMode)
+        ? globalThis.String(object.bodyMode)
+        : isSet(object.body_mode)
+        ? globalThis.String(object.body_mode)
+        : "",
     };
   },
 
@@ -198,6 +220,9 @@ export const RequestTree: MessageFns<RequestTree> = {
     if (message.category !== "") {
       obj.category = message.category;
     }
+    if (message.bodyMode !== "") {
+      obj.bodyMode = message.bodyMode;
+    }
     return obj;
   },
 
@@ -213,6 +238,7 @@ export const RequestTree: MessageFns<RequestTree> = {
     message.method = object.method ?? "";
     message.type = object.type ?? "";
     message.category = object.category ?? "";
+    message.bodyMode = object.bodyMode ?? "";
     return message;
   },
 };

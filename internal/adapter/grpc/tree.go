@@ -56,5 +56,6 @@ func requestTreeToProto(n tree.RequestTree) *apitesterv1.RequestTree {
 		Method:   n.Method,
 		Type:     n.Type,
 		Category: n.Category,
+		BodyMode: n.BodyMode,
 	}
 }

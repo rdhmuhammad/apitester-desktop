@@ -22,14 +22,18 @@ const (
 )
 
 type RequestTree struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Item          []*RequestTree         `protobuf:"bytes,3,rep,name=item,proto3" json:"item,omitempty"`
-	IsActive      bool                   `protobuf:"varint,4,opt,name=is_active,json=isActive,proto3" json:"is_active,omitempty"`
-	Method        string                 `protobuf:"bytes,5,opt,name=method,proto3" json:"method,omitempty"`
-	Type          string                 `protobuf:"bytes,6,opt,name=type,proto3" json:"type,omitempty"`
-	Category      string                 `protobuf:"bytes,7,opt,name=category,proto3" json:"category,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name     string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Item     []*RequestTree         `protobuf:"bytes,3,rep,name=item,proto3" json:"item,omitempty"`
+	IsActive bool                   `protobuf:"varint,4,opt,name=is_active,json=isActive,proto3" json:"is_active,omitempty"`
+	Method   string                 `protobuf:"bytes,5,opt,name=method,proto3" json:"method,omitempty"`
+	Type     string                 `protobuf:"bytes,6,opt,name=type,proto3" json:"type,omitempty"`
+	Category string                 `protobuf:"bytes,7,opt,name=category,proto3" json:"category,omitempty"`
+	// The HTTP request's body mode (raw, formdata, graphql, ...), so the
+	// sidebar and tabs can label GraphQL requests GQL. Empty for folders and
+	// socket requests.
+	BodyMode      string `protobuf:"bytes,8,opt,name=body_mode,json=bodyMode,proto3" json:"body_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -109,6 +113,13 @@ func (x *RequestTree) GetType() string {
 func (x *RequestTree) GetCategory() string {
 	if x != nil {
 		return x.Category
+	}
+	return ""
+}
+
+func (x *RequestTree) GetBodyMode() string {
+	if x != nil {
+		return x.BodyMode
 	}
 	return ""
 }
@@ -285,7 +296,7 @@ var File_apitester_v1_tree_proto protoreflect.FileDescriptor
 
 const file_apitester_v1_tree_proto_rawDesc = "" +
 	"\n" +
-	"\x17apitester/v1/tree.proto\x12\fapitester.v1\"\xc5\x01\n" +
+	"\x17apitester/v1/tree.proto\x12\fapitester.v1\"\xe2\x01\n" +
 	"\vRequestTree\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12-\n" +
@@ -293,7 +304,8 @@ const file_apitester_v1_tree_proto_rawDesc = "" +
 	"\tis_active\x18\x04 \x01(\bR\bisActive\x12\x16\n" +
 	"\x06method\x18\x05 \x01(\tR\x06method\x12\x12\n" +
 	"\x04type\x18\x06 \x01(\tR\x04type\x12\x1a\n" +
-	"\bcategory\x18\a \x01(\tR\bcategory\"\x17\n" +
+	"\bcategory\x18\a \x01(\tR\bcategory\x12\x1b\n" +
+	"\tbody_mode\x18\b \x01(\tR\bbodyMode\"\x17\n" +
 	"\x15GetRequestTreeRequest\"I\n" +
 	"\x16GetRequestTreeResponse\x12/\n" +
 	"\x05items\x18\x01 \x03(\v2\x19.apitester.v1.RequestTreeR\x05items\">\n" +

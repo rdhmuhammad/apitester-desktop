@@ -94,6 +94,7 @@ export const toUiRequestTree = (node: ProtoRequestTree): RequestTree => ({
     category: (node.category as RequestTree["category"]) || "REQ",
     ...(node.method ? {method: node.method} : {}),
     ...(node.type ? {type: node.type as RequestTree["type"]} : {}),
+    ...(node.bodyMode ? {bodyMode: node.bodyMode} : {}),
     ...(node.item.length > 0 ? {item: node.item.map(toUiRequestTree)} : {}),
 })
 

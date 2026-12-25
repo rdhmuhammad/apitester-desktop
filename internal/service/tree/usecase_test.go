@@ -113,3 +113,18 @@ func TestGetTestSuiteTree_ReadsHttpFilesWithContext(t *testing.T) {
 		t.Fatalf("unexpected test suite nodes: %+v", nodes)
 	}
 }
+
+func TestBuildRequestTree_BodyModeLabelsHTTPRequestsOnly(t *testing.T) {
+	nodes := buildRequestTree([]collectionService.CollectionItem{
+		{ID: "gql", Name: "GraphQL", Request: &collectionService.Request{Method: "post", Body: &collectionService.RequestBody{Mode: "graphql"}}},
+		{ID: "raw", Name: "JSON", Request: &collectionService.Request{Method: "post", Body: &collectionService.RequestBody{Mode: "raw"}}},
+		{ID: "nobody", Name: "No body", Request: &collectionService.Request{Method: "get"}},
+		{ID: "ws", Name: "Socket", Request: &collectionService.Request{Type: "websocket", Body: &collectionService.RequestBody{Mode: "graphql"}}},
+	})
+	want := map[string]string{"gql": "graphql", "raw": "raw", "nobody": "", "ws": ""}
+	for _, node := range nodes {
+		if node.BodyMode != want[node.ID] {
+			t.Fatalf("node %s bodyMode = %q, want %q", node.ID, node.BodyMode, want[node.ID])
+		}
+	}
+}

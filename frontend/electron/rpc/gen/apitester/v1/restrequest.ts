@@ -59,6 +59,11 @@ export interface CreateRestRequestRequest {
   collectionId: string;
   name: string;
   parentId: string;
+  /**
+   * "" (HTTP), "websocket", "socketio", or "graphql": an HTTP POST request
+   * whose body is already in GraphQL mode (GraphQL is a body mode, not a
+   * request type).
+   */
   type: string;
 }
 

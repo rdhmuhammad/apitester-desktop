@@ -3,7 +3,7 @@ import {cn} from "@/lib/utils.ts";
 import {type ReactNode, useEffect, useRef} from "react";
 import {type RequestTree} from "@/layout/services/collection.ts";
 import {useDraggable, useDroppable} from "@dnd-kit/core";
-import {methodColorClass} from "@/layout/components/sidebar/constants.ts";
+import {methodColorClass, requestLabel} from "@/layout/components/sidebar/constants.ts";
 
 export type DropPosition = 'before' | 'after' | 'inside' | null
 
@@ -180,8 +180,8 @@ const DragNode: React.FC<{
                 className={cn('flex flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-sidebar-accent', isActive && 'bg-indigo-100 dark:bg-indigo-950/60')}
             >
                 <FileCode2 className="h-4 w-4 text-slate-400 shrink-0"/>
-                <span className={`w-12 text-xs font-semibold shrink-0 ${methodColorClass[node.type === "websocket" ? "WS" : node.type === "socketio" ? "IO" : node.method ?? "GET"]}`}>
-                    {node.type === "websocket" ? "WS" : node.type === "socketio" ? "IO" : node.method ?? "GET"}
+                <span className={`w-12 text-xs font-semibold shrink-0 ${methodColorClass[requestLabel(node)]}`}>
+                    {requestLabel(node)}
                 </span>
                 {renderNameOrInput("whitespace-nowrap text-sidebar-foreground")}
             </button>

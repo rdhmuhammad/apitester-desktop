@@ -1,9 +1,9 @@
 import {type ReactNode, useCallback, useEffect, useRef, useState} from "react";
-import {FileCode2, FilePlus2, Folder, FolderGit2, FolderPlus, LoaderCircle, Pencil, Search, Wifi} from "lucide-react";
+import {FileCode2, FilePlus2, Folder, FolderGit2, FolderPlus, LoaderCircle, Pencil, Search, Waypoints, Wifi} from "lucide-react";
 import TestScenarioSidebar from "@/layout/components/sidebar/TestScenarioSidebar.tsx";
 import DocumentationSidebar from "@/layout/components/sidebar/DocumentationSidebar.tsx";
 import DragNode, {type DropPosition} from "@/layout/components/sidebar/DragNode.tsx";
-import {methodColorClass} from "@/layout/components/sidebar/constants.ts";
+import {methodColorClass, requestLabel} from "@/layout/components/sidebar/constants.ts";
 import {toUpdateTreePayload, type RequestTree} from "@/layout/services/collection.ts";
 import {useCollection} from "@/layout/hooks/useCollection.ts";
 import {useAppDispatch, useAppSelector} from "@/app/store/hooks.ts";
@@ -15,7 +15,6 @@ import {
     selectEditorTabs,
 } from "@/app/slices/editorTabsSlice.ts";
 import {requestConfigQueryKey} from "@/pages/editor/services/requestConfig.ts";
-import type {ColtReqMethod} from "@/pages/editor/types/editor.ts";
 import {
     DndContext,
     type DragEndEvent,
@@ -197,7 +196,7 @@ const SidebarLayout: React.FC = () => {
     const [contextMenu, setContextMenu] = useState<{x: number; y: number; node: RequestTree} | null>(null)
     const [renamingId, setRenamingId] = useState<string | null>(null)
     const [renameValue, setRenameValue] = useState("")
-    const [creatingItem, setCreatingItem] = useState<{parentId: string; kind: "REQ" | "WS" | "IO" | "FOLD"} | null>(null)
+    const [creatingItem, setCreatingItem] = useState<{parentId: string; kind: "REQ" | "WS" | "IO" | "GQL" | "FOLD"} | null>(null)
     const [createValue, setCreateValue] = useState("")
     const createInputRef = useRef<HTMLInputElement | null>(null)
     const isSubmittingCreateRef = useRef(false)
@@ -496,14 +495,14 @@ const SidebarLayout: React.FC = () => {
         }
     }
 
-    const handleStartCreate = (parentId: string, kind: "REQ" | "WS" | "IO" | "FOLD") => {
+    const handleStartCreate = (parentId: string, kind: "REQ" | "WS" | "IO" | "GQL" | "FOLD") => {
         setContextMenu(null)
         setRenamingId(null)
         if (parentId) {
             setExpandedFolders((prev) => ({...prev, [parentId]: true}))
         }
         setCreatingItem({parentId, kind})
-        setCreateValue(kind === "REQ" ? "New Request" : kind === "WS" ? "New WebSocket" : kind === "IO" ? "New Socket.IO" : "New Folder")
+        setCreateValue(kind === "REQ" ? "New Request" : kind === "WS" ? "New WebSocket" : kind === "IO" ? "New Socket.IO" : kind === "GQL" ? "New GraphQL Request" : "New Folder")
     }
 
     const handleCreateSubmit = async () => {
@@ -522,13 +521,13 @@ const SidebarLayout: React.FC = () => {
                     collectionId: activeCollection.id,
                     name: trimmed,
                     parentId: current.parentId,
-                    type: protocol,
+                    type: current.kind === "GQL" ? "graphql" : protocol,
                 })
                 dispatch(
                     openEditorTab({
                         id: created.id,
                         label: created.name || trimmed,
-                        method: protocol === "websocket" ? "WS" : protocol === "socketio" ? "IO" : (created.method || "GET") as ColtReqMethod,
+                        method: requestLabel({type: protocol, method: created.method, bodyMode: current.kind === "GQL" ? "graphql" : undefined}),
                         type: "request",
                         protocol,
                     }),
@@ -559,6 +558,8 @@ const SidebarLayout: React.FC = () => {
                     <Folder className="h-4 w-4 text-indigo-500 shrink-0"/>
                 ) : creatingItem.kind === "WS" || creatingItem.kind === "IO" ? (
                     <Wifi className="h-4 w-4 text-indigo-500 shrink-0"/>
+                ) : creatingItem.kind === "GQL" ? (
+                    <Waypoints className="h-4 w-4 text-pink-500 shrink-0"/>
                 ) : (
                     <FileCode2 className="h-4 w-4 text-emerald-500 shrink-0"/>
                 )}
@@ -643,7 +644,7 @@ const SidebarLayout: React.FC = () => {
         dispatch(openEditorTab({
             id: node.id,
             label: node.name,
-            method: node.type === "websocket" ? "WS" : node.type === "socketio" ? "IO" : (node.method ?? 'GET') as ColtReqMethod,
+            method: requestLabel(node),
             type: 'request',
             protocol: node.type,
         }))
@@ -719,8 +720,8 @@ const SidebarLayout: React.FC = () => {
                                         }
                                         {draggedNode.category === 'REQ' && (
                                             <span
-                                                className={`text-xs font-semibold shrink-0 ${methodColorClass[draggedNode.type === "websocket" ? "WS" : draggedNode.type === "socketio" ? "IO" : draggedNode.method ?? "GET"]}`}>
-                                                {draggedNode.type === "websocket" ? "WS" : draggedNode.type === "socketio" ? "IO" : draggedNode.method ?? "GET"}
+                                                className={`text-xs font-semibold shrink-0 ${methodColorClass[requestLabel(draggedNode)]}`}>
+                                                {requestLabel(draggedNode)}
                                             </span>
                                         )}
                                         <span className="truncate text-sm text-foreground">{draggedNode.name}</span>
@@ -770,6 +771,10 @@ const SidebarLayout: React.FC = () => {
                             <button type="button" onClick={() => handleStartCreate(contextMenu.node.id, "IO")}
                                 className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground">
                                 <Wifi className="h-3.5 w-3.5 text-violet-600"/><span>New Socket.IO</span>
+                            </button>
+                            <button type="button" onClick={() => handleStartCreate(contextMenu.node.id, "GQL")}
+                                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground">
+                                <Waypoints className="h-3.5 w-3.5 text-pink-600"/><span>New GraphQL request</span>
                             </button>
                             <button
                                 type="button"

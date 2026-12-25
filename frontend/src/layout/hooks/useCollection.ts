@@ -212,7 +212,7 @@ export const useCollection = (selectedCollectionId: string | null = null) => {
     })
 
     const createRequestMutation = useMutation({
-        mutationFn: (data: {collectionId?: string; name?: string; parentId?: string; type?: "websocket" | "socketio"}) => {
+        mutationFn: (data: {collectionId?: string; name?: string; parentId?: string; type?: "websocket" | "socketio" | "graphql"}) => {
             const targetId = data.collectionId ?? collectionId
             if (!targetId) {
                 throw new Error("No collection selected")

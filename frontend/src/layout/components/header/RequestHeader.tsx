@@ -32,6 +32,7 @@ import {useQueryClient} from "@tanstack/react-query";
 import {CollectionServices, type RequestTree} from "@/layout/services/collection.ts";
 import type {EditorTab} from "@/pages/editor/types/editor.ts";
 import CustomToast from "@/components/common/toast";
+import {requestLabel} from "@/layout/components/sidebar/constants.ts";
 
 const flattenTreeRequests = (nodes: RequestTree[]): Map<string, RequestTree> => {
     const map = new Map<string, RequestTree>();
@@ -134,7 +135,7 @@ const RequestHeader: React.FC = () => {
                                 ...tab,
                                 id: nextTab.id,
                                 label: nextTab.name,
-                                method: nextTab.type === "websocket" ? "WS" : nextTab.type === "socketio" ? "IO" : (nextTab.method || "GET") as ColtReqMethod,
+                                method: requestLabel(nextTab),
                                 type: "request",
                                 protocol: nextTab.type,
                             } as EditorTab
@@ -155,13 +156,14 @@ const RequestHeader: React.FC = () => {
     const handleMethodChange = async (value: string) => {
         await updateMethod(value as ColtReqMethod)
         if (activeTabId) {
-            dispatch(updateEditorTab({id: activeTabId, method: value as ColtReqMethod}))
+            // A GraphQL request keeps its GQL label whatever its HTTP method.
+            dispatch(updateEditorTab({id: activeTabId, method: requestLabel({method: value, bodyMode: request?.body?.mode})}))
         }
         await queryClient.invalidateQueries({queryKey: ["collection", "tree"]})
     }
 
     // Request method — fall back to tab metadata until request finishes loading
-    const tabMethod = activeTab?.type === "request" ? activeTab.method : undefined
+    const tabMethod = activeTab?.type === "request" && (requestMethods as readonly string[]).includes(activeTab.method) ? activeTab.method : undefined
     const currentMethod = (request?.method ?? tabMethod ?? "GET") as ColtReqMethod
 
     // Endpoint input — driven by request.url.raw from service (backend manages it)

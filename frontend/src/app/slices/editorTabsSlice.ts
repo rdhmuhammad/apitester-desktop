@@ -1,6 +1,6 @@
 import {createSlice, type PayloadAction} from "@reduxjs/toolkit";
 import type {RootState} from "@/app/store/store.ts";
-import type {ColtReqMethod, EditorTab} from "@/pages/editor/types/editor.ts";
+import type {EditorTab} from "@/pages/editor/types/editor.ts";
 
 export interface EditorTabsState {
     tabs: EditorTab[];
@@ -97,7 +97,7 @@ const editorTabsSlice = createSlice({
                 }
             }
         },
-        updateEditorTab(state, action: PayloadAction<{id: string; label?: string; method?: ColtReqMethod | 'DOC'}>) {
+        updateEditorTab(state, action: PayloadAction<{id: string; label?: string; method?: EditorTab['method']}>) {
             const tab = state.tabs.find(tab => tab.id === action.payload.id);
             if (tab?.type === 'request' || tab?.type === 'document') {
                 if (action.payload.label !== undefined) {

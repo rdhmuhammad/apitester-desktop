@@ -77,6 +77,8 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 - Extend `CreateRestRequest` with an optional body-mode hint (or create as HTTP, then call `UpdateGraphQLBody`).
 - Add the label mapping next to WS/IO.
 
+**Status**: Done on 2026-12-25. `CreateRestRequest` accepts `type = "graphql"`. That creates an untyped HTTP `POST` with `Content-Type: application/json` and `body.graphql = {query: "", variables: ""}`. Tree nodes carry a new `body_mode` field, and one helper (`requestLabel` in `layout/components/sidebar/constants.ts`) gives WS / IO / GQL / the HTTP method for the sidebar, drag preview and tabs. The New Tab menu and the folder context menu offer New GraphQL Request. Switching the body to or from GraphQL updates the labels, and changing the HTTP method keeps GQL. The New Tab menu now also saves the default name ("New Request", "New WebSocket", …): unnamed requests used to show a blank label.
+
 ### GQL-03 · Schema introspection RPC and cache
 - **dependency**: GQL-01
 - **files**: `proto/apitester/v1/runtime.proto`, `internal/service/requestruntime/` (new `graphql_introspect.go`), `pkg/db/repository.go` (new BoltDB bucket), `internal/adapter/grpc/runtime.go`, `frontend/electron/rpcClient.ts`, `frontend/src/rpc/*`

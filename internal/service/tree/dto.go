@@ -8,4 +8,5 @@ type RequestTree struct {
 	Method   string        `json:"method,omitempty"`
 	Type     string        `json:"type,omitempty"`
 	Category string        `json:"category"`
+	BodyMode string        `json:"bodyMode,omitempty"`
 }

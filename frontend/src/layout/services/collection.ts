@@ -42,6 +42,8 @@ export interface RequestTree {
     method?: string
     type?: "websocket" | "socketio"
     category: "REQ" | "FOLD"
+    /** HTTP body mode (raw, formdata, graphql, ...); GraphQL requests are labelled GQL. */
+    bodyMode?: string
 }
 
 export interface CreateCollectionVariableRequest {
@@ -299,7 +301,7 @@ export const CollectionServices = {
 
     createRequest: async (
         collectionId: string,
-        data?: {name?: string; parentId?: string; type?: "websocket" | "socketio"},
+        data?: {name?: string; parentId?: string; type?: "websocket" | "socketio" | "graphql"},
     ): Promise<{id: string; name: string; type?: "websocket" | "socketio"; method: string; version: string}> => {
         const res = await rpcInvoke("RestRequestService", "createRestRequest", {
             collectionId,

@@ -100,7 +100,7 @@ export const RequestConfigServices = {
         return String(res.value ?? "")
     },
 
-    create: async (collectionId: string, data?: {name?: string; parentId?: string; type?: "websocket" | "socketio"}): Promise<RestRequestResponse> => {
+    create: async (collectionId: string, data?: {name?: string; parentId?: string; type?: "websocket" | "socketio" | "graphql"}): Promise<RestRequestResponse> => {
         const res = await rpcInvoke("RestRequestService", "createRestRequest", {
             collectionId,
             name: data?.name ?? "",

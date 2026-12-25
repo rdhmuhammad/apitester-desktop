@@ -149,3 +149,44 @@ func TestCreateTypedSocketRequestsAndUntypedHTTP(t *testing.T) {
 		}
 	}
 }
+
+func TestCreateGraphQLRequestIsHTTPPostInGraphQLMode(t *testing.T) {
+	usecase, collectionID, path := setupUpdateTreeTestUsecase(t, collectionService.DocsContent{
+		Item: []collectionService.CollectionItem{},
+	})
+	created, err := usecase.CreateRequest(context.Background(), collectionID, CreateRequestPayload{Name: "New GraphQL Request", Type: "graphql"})
+	if err != nil {
+		t.Fatalf("CreateRequest(graphql) error = %v", err)
+	}
+	if created.Type != "" || created.Method != "POST" {
+		t.Fatalf("created = type %q method %q, want an untyped POST request", created.Type, created.Method)
+	}
+	if created.Body == nil || created.Body.Mode != "graphql" {
+		t.Fatalf("created body = %+v, want graphql mode", created.Body)
+	}
+	if len(created.Headers) != 1 || created.Headers[0].Key != "Content-Type" || created.Headers[0].Value != "application/json" || created.Headers[0].Id == "" {
+		t.Fatalf("created headers = %+v, want Content-Type: application/json with an id", created.Headers)
+	}
+
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw struct {
+		Item []struct {
+			Request map[string]any `json:"request"`
+		} `json:"item"`
+	}
+	if err := json.Unmarshal(content, &raw); err != nil {
+		t.Fatal(err)
+	}
+	request := raw.Item[0].Request
+	if _, exists := request["type"]; exists {
+		t.Fatal("a GraphQL request must stay an HTTP request without a type field")
+	}
+	body := request["body"].(map[string]any)
+	gql, _ := body["graphql"].(map[string]any)
+	if body["mode"] != "graphql" || gql["query"] != "" || gql["variables"] != "" {
+		t.Fatalf("saved body = %#v, want {mode: graphql, graphql: {query: \"\", variables: \"\"}}", body)
+	}
+}

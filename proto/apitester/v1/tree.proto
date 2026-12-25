@@ -17,6 +17,10 @@ message RequestTree {
   string method = 5;
   string type = 6;
   string category = 7;
+  // The HTTP request's body mode (raw, formdata, graphql, ...), so the
+  // sidebar and tabs can label GraphQL requests GQL. Empty for folders and
+  // socket requests.
+  string body_mode = 8;
 }
 
 message GetRequestTreeRequest {}
