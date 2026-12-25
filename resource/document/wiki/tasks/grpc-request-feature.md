@@ -1,8 +1,8 @@
 # Feature Spec: gRPC Requests
 
-**Summary**: Specification and task breakdown (GRPC-00 to GRPC-07) for a new **gRPC** request type: load the schema via server reflection or `.proto` files, pick a service method, edit the message as JSON, and send unary and streaming calls from the Go engine with metadata, TLS, deadlines, and scripts.
+**Summary**: Specification and task breakdown (GRPC-00 to GRPC-08) for a new **gRPC** request type: load the schema via server reflection or `.proto` files, pick a service method, edit the message as JSON, and send unary and streaming calls from the Go engine with metadata, TLS, deadlines, and scripts.
 **Sources**: User request on 2026-12-25 (voice call: add GraphQL and gRPC request features in staging, write a backlog with specs and tasks in the wiki before coding); code read on `feat/migration-wassm` at `35640bf`: `internal/service/collection/dto.go`, `internal/service/restrequest/usecase.go`, `internal/service/requestruntime/*`, `frontend/electron/socketSessions.ts`, `frontend/src/pages/editor/components/SocketRequestEditor.tsx`, `frontend/src/layout/view/SidebarLayout.tsx`, `proto/apitester/v1/*.proto`, `go.mod`
-**Last updated**: 2026-12-25 (Q1–Q3 decided)
+**Last updated**: 2026-12-25 (Q1–Q4 decided)
 
 ---
 
@@ -57,7 +57,7 @@ A user can add a gRPC request to a collection and point it at `host:port`. They 
    - Pre-request scripts can read and set variables, edit metadata (`pm.request.headers`), and replace the message (`pm.request.body` exposed as `{mode:"grpc", raw: json}`).
    - Post-response scripts (unary only in the first release) can use `pm.response.json()` (the response message), `pm.response.code` (the numeric gRPC status), `pm.response.headers` (metadata + trailers), and `pm.test`.
    - Same sandbox and limits as HTTP ([[decisions/extism-wasm-script-runtime]]).
-10. **History and examples**: saving a unary response as an example is optional for the first release (see open questions).
+10. **Examples** (decided 2026-12-25: included): a unary response can be saved as an example, like HTTP responses. It is stored in the item's Postman `response[]` with the gRPC status name in `status`, the numeric code in `code`, the response message JSON as `body`, metadata and trailers as headers, and the request snapshot (address, method, metadata, message) as `originalRequest`. Examples open read-only and can be loaded back into the editor. Task GRPC-08.
 
 ## Out of scope (first release)
 
@@ -68,7 +68,7 @@ A user can add a gRPC request to a collection and point it at `host:port`. They 
 
 ## Task breakdown
 
-Tasks follow the template in `AGENTS.md` (Task Management). GRPC-00 is a gate. Then GRPC-01, then GRPC-02, then GRPC-03, then GRPC-04 and GRPC-05 (either order), then GRPC-06 and GRPC-07. **Streaming rule (decided 2026-12-25):** GRPC-00 estimates the streaming effort. If streaming turns out quick, GRPC-04 ships in the first release. If it needs a lot of research, the first release is unary only (GRPC-00 to GRPC-03, GRPC-05, GRPC-06, and GRPC-07 without its streaming scenarios), and GRPC-04 follows in a later release.
+Tasks follow the template in `AGENTS.md` (Task Management). GRPC-00 is a gate. Then GRPC-01, then GRPC-02, then GRPC-03, then GRPC-04 and GRPC-05 (either order), then GRPC-06 and GRPC-08 (either order), then GRPC-07. **Streaming rule (decided 2026-12-25):** GRPC-00 estimates the streaming effort. If streaming turns out quick, GRPC-04 ships in the first release. If it needs a lot of research, the first release is unary only (GRPC-00 to GRPC-03, GRPC-05, GRPC-06, GRPC-08, and GRPC-07 without its streaming scenarios), and GRPC-04 follows in a later release.
 
 ### GRPC-00 · Spike and decision: Go dynamic gRPC client and streaming bridge
 - **dependency**: none
@@ -159,12 +159,24 @@ Tasks follow the template in `AGENTS.md` (Task Management). GRPC-00 is a gate. T
 **Flow**
 - Map auth to metadata in Go. Reuse the base URL selector the way socket requests do.
 
+### GRPC-08 · Save unary responses as examples
+- **dependency**: GRPC-03
+- **files**: `internal/service/restrequest/usecase.go` (`SaveResponse` path or a gRPC variant), `internal/service/collection/dto.go` (example shape), `proto/apitester/v1/restrequest.proto`, `internal/adapter/grpc/restrequest.go`, `GrpcRequestEditor.tsx` (Save as example button, example list and viewer)
+
+**Acceptance Criteria**
+- After a unary call, **Save as example** stores it in the item's `response[]`: `status` (gRPC status name), `code` (number), `body` (response JSON), headers (metadata + trailers), and `originalRequest` (address, service and method, metadata, message).
+- Saved examples appear under the request in the sidebar like HTTP examples, open read-only, and can be renamed and deleted. **Load into editor** restores the message and metadata.
+- Whole-file writes keep examples. Go tests cover save, rename, and delete. The E2E saves and reopens one.
+
+**Flow**
+- Reuse the HTTP example flow ([[decisions/collection-history-for-restrequest-mutations]], `SaveResponse`). Map gRPC fields onto the Postman response shape so older readers still see a valid example.
+
 ### GRPC-07 · E2E suite, docs and wiki
-- **dependency**: GRPC-04, GRPC-05, GRPC-06
+- **dependency**: GRPC-04 (only if streaming ships in the first release), GRPC-05, GRPC-06, GRPC-08
 - **files**: `frontend/testing/fixtures/` (gRPC fixture server launcher), `frontend/testing/scenario/grpc.spec.ts`, wiki `decisions/grpc-requests.md`, `index.md`, `log.md`
 
 **Acceptance Criteria**
-- The Playwright suite covers: create → load schema (reflection and file) → unary invoke → server stream → bidi send/end → pre/post script, against a local fixture server started by the test.
+- The Playwright suite covers: create → load schema (reflection and file) → unary invoke → save as example → server stream → bidi send/end (when streaming ships) → pre/post script, against a local fixture server started by the test.
 - The wiki decision page describes the final behavior, and the backlog and log are updated.
 
 **Flow**
@@ -175,7 +187,7 @@ Tasks follow the template in `AGENTS.md` (Task Management). GRPC-00 is a gate. T
 1. ~~Schema source priority?~~ **Decided 2026-12-25: support both server reflection and `.proto` files** (GRPC-02). Still useful to know: where your `.proto` files usually live (inside the project folder or elsewhere).
 2. ~~Streaming in the first release?~~ **Decided 2026-12-25: include it if quick; otherwise unary first.** GRPC-00 makes the call (see the streaming rule).
 3. ~~mTLS?~~ **Decided 2026-12-25: skip for now.**
-4. **Examples and history**: should unary responses be saveable as examples like HTTP responses?
+4. ~~Save unary responses as examples?~~ **Decided 2026-12-25: yes** (GRPC-08).
 5. **Scripts on streams**: is unary-only post-response scripting acceptable at first?
 6. **Compatibility**: gRPC items live in the same Postman-format collection file. Postman and older Apitester builds will ignore them and may drop them if they rewrite the file. Is that acceptable?
 

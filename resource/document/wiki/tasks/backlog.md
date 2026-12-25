@@ -28,7 +28,8 @@ gRPC requests: [[tasks/grpc-request-feature]]
 - [ ] GRPC-04 · Streaming calls: server, client, bidi sessions (needs GRPC-03; in the first release only if GRPC-00 finds it quick)
 - [ ] GRPC-05 · Scripts for gRPC requests (needs GRPC-03)
 - [ ] GRPC-06 · Auth, grpc(s):// base URL and polish (needs GRPC-03)
-- [ ] GRPC-07 · E2E suite, docs and wiki (needs GRPC-04, GRPC-05, GRPC-06)
+- [ ] GRPC-08 · Save unary responses as examples (needs GRPC-03)
+- [ ] GRPC-07 · E2E suite, docs and wiki (needs GRPC-05, GRPC-06, GRPC-08, and GRPC-04 if streaming ships)
 
 ## Done
 
