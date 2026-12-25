@@ -209,3 +209,35 @@ func TestUpdateGraphQLBodyRejectsSocketRequest(t *testing.T) {
 		t.Fatal("UpdateGraphQLBody() on a socket request error = nil, want an error")
 	}
 }
+
+func TestUpdateGraphQLBodySubscriptionURL(t *testing.T) {
+	usecase, collectionID, path := newBodyTestUsecase(t, &collectionService.RequestBody{
+		Mode:    "graphql",
+		GraphQL: map[string]any{"query": "subscription { tick }", "variables": "", "subscriptionUrl": "wss://rt.example.test/ws"},
+	})
+	ctx := context.Background()
+	query := "subscription { tick }"
+
+	if _, err := usecase.UpdateGraphQLBody(ctx, collectionID, "request-id", UpdateGraphQLBodyRequest{Query: query}); err != nil {
+		t.Fatal(err)
+	}
+	if u, _ := gqlField(t, readSavedBody(t, path), "subscriptionUrl"); u != "wss://rt.example.test/ws" {
+		t.Fatalf("subscriptionUrl = %q, want it kept", u)
+	}
+
+	next := " /subscriptions "
+	if _, err := usecase.UpdateGraphQLBody(ctx, collectionID, "request-id", UpdateGraphQLBodyRequest{Query: query, SubscriptionURL: &next}); err != nil {
+		t.Fatal(err)
+	}
+	if u, _ := gqlField(t, readSavedBody(t, path), "subscriptionUrl"); u != "/subscriptions" {
+		t.Fatalf("subscriptionUrl = %q, want /subscriptions (trimmed)", u)
+	}
+
+	empty := ""
+	if _, err := usecase.UpdateGraphQLBody(ctx, collectionID, "request-id", UpdateGraphQLBodyRequest{Query: query, SubscriptionURL: &empty}); err != nil {
+		t.Fatal(err)
+	}
+	if u, ok := gqlField(t, readSavedBody(t, path), "subscriptionUrl"); ok {
+		t.Fatalf("subscriptionUrl = %q, want it cleared", u)
+	}
+}

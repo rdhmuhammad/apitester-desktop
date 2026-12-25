@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useMemo, useRef, useState} from "react";
 import {cn} from "@/lib/utils.ts";
 import {isTestTab} from "@/lib/tabUtils.ts";
 
@@ -11,7 +11,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select.tsx";
-import {LoaderCircle, Send, X} from "lucide-react";
+import {LoaderCircle, Radio, Send, Square, X} from "lucide-react";
 import DeleteRequestDialog from "./DeleteRequestDialog.tsx";
 import BaseUrlSelector from "./BaseUrlSelector.tsx";
 import {useAppDispatch, useAppSelector} from "@/app/store/hooks.ts";
@@ -26,6 +26,7 @@ import type {ColtReqMethod} from "@/pages/editor/types/editor.ts";
 import {useCollection} from "@/layout/hooks/useCollection.ts";
 import {useRequestConfig} from "@/pages/editor/hooks/useRequestConfig.ts";
 import {useRequestSender} from "@/layout/hooks/useSendRequest.ts";
+import {isSubscriptionRequest, useGraphQLSubscription} from "@/pages/editor/hooks/useGraphQLSubscription.ts";
 import {useDebouncedCallback} from "use-debounce";
 import {useQueryClient} from "@tanstack/react-query";
 import {CollectionServices, type RequestTree} from "@/layout/services/collection.ts";
@@ -80,6 +81,12 @@ const RequestHeader: React.FC = () => {
         activeTabId
     )
     const isExampleActive = Boolean(activeExampleId)
+
+    // A GraphQL subscription is opened over WebSocket instead of being sent.
+    const subscription = useGraphQLSubscription(activeCollection?.id ?? "", activeTabId)
+    const subscriptionStatus = subscription.session.status
+    const isSubscription = useMemo(() => isSubscriptionRequest(request), [request])
+    const subscriptionMode = !isExampleActive && (isSubscription || subscriptionStatus !== "disconnected")
 
     const editorTabsRef = useRef(editorTabs)
     editorTabsRef.current = editorTabs
@@ -198,12 +205,23 @@ const RequestHeader: React.FC = () => {
         setIsSending(false)
     }
 
+    const handleToggleSubscription = () => {
+        if (!request?.id || isExampleActive) return
+        if (subscriptionStatus === "disconnected") void subscription.subscribe()
+        else void subscription.unsubscribe()
+    }
+
     // Ctrl+Enter shortcut
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (!collectionData) return
             if (!event.ctrlKey && !event.metaKey) return
             if (event.key === "Enter") {
+                if (subscriptionMode) {
+                    event.preventDefault()
+                    handleToggleSubscription()
+                    return
+                }
                 if (isSending) return
                 event.preventDefault()
                 handleSendRequest()
@@ -249,6 +267,37 @@ const RequestHeader: React.FC = () => {
                     aria-label="Endpoint path"
                 />
             </div>
+            {subscriptionMode ? (
+                <Button
+                    disabled={!collectionData || !request}
+                    onClick={handleToggleSubscription}
+                    title="GraphQL subscriptions are opened over WebSocket (Ctrl+Enter)"
+                    data-testid="graphql-subscribe-button"
+                    className={cn(
+                        "text-white whitespace-nowrap transition-colors",
+                        subscriptionStatus === "disconnected"
+                            ? "bg-indigo-600 hover:bg-indigo-700 hover:disabled:bg-indigo-600"
+                            : "bg-red-600 hover:bg-red-700 hover:text-white"
+                    )}
+                >
+                    {subscriptionStatus === "disconnected" ? (
+                        <>
+                            <Radio className="h-4 w-4 mr-2"/>
+                            Subscribe
+                        </>
+                    ) : subscriptionStatus === "connecting" ? (
+                        <>
+                            <LoaderCircle className="h-4 w-4 mr-2 animate-spin"/>
+                            Cancel
+                        </>
+                    ) : (
+                        <>
+                            <Square className="h-4 w-4 mr-2"/>
+                            Unsubscribe
+                        </>
+                    )}
+                </Button>
+            ) : (
             <Button
                 disabled={!collectionData || (!isSending && isTestTab(activeTabId)) || isExampleActive}
                 onClick={isSending ? handleCancelRequest : handleSendRequest}
@@ -281,6 +330,7 @@ const RequestHeader: React.FC = () => {
                     </>
                 )}
             </Button>
+            )}
             <DeleteRequestDialog disabled={!collectionData || isSending}/>
         </div>
     )

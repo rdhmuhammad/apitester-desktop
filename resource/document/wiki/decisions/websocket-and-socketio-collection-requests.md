@@ -18,6 +18,8 @@ The Go collection model carries these fields through whole-file writes, includin
 
 Electron's main process owns WebSocket and Socket.IO clients so both protocols can apply custom handshake headers. Each open request tab has an independent session. Switching tabs keeps connections and enabled event recording active; closing a tab disconnects its session. Connection status and transcripts remain in memory and are not written to the collection file.
 
+GraphQL subscriptions reuse this session manager through a third protocol, `graphql-ws`, with keys in a separate `gql:` namespace. See [[decisions/graphql-subscriptions-over-websocket]].
+
 The editor follows the existing request editor's theme and controls. It saves connection configuration, reusable messages, and listeners to the collection file. A Socket.IO acknowledgement is displayed beside the send that requested it.
 
 The socket editor renders its protocol badge, shared collection base URL selector, endpoint input, connection button, and request deletion dialog in the same fixed header used by HTTP requests. The selected base URL combines with a relative socket endpoint when connecting. An absolute socket URL entered as the endpoint is used directly. WebSocket connections convert an HTTP or HTTPS base URL to the matching WS or WSS scheme.

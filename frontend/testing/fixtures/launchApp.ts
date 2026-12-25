@@ -35,6 +35,8 @@ export interface RecordedHttpRequest {
 export interface LocalHttpServer {
     baseUrl: string
     requests: RecordedHttpRequest[]
+    /** The underlying server, for tests that also handle WebSocket upgrades. */
+    server: http.Server
     close: () => Promise<void>
 }
 
@@ -153,6 +155,7 @@ export async function startLocalHttpServer(
     return {
         baseUrl: `http://127.0.0.1:${addr.port}`,
         requests,
+        server,
         close: () => new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
     }
 }

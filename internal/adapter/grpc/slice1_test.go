@@ -7,6 +7,7 @@ import (
 	"time"
 
 	apitesterv1 "github.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1"
+	colSvc "github.com/rdhmuhammad/apitester/internal/service/collection"
 	envSvc "github.com/rdhmuhammad/apitester/internal/service/environment"
 	projSvc "github.com/rdhmuhammad/apitester/internal/service/project"
 	runtimeSvc "github.com/rdhmuhammad/apitester/internal/service/requestruntime"
@@ -32,6 +33,7 @@ type slice1Stub struct {
 	treeCollectionID  string
 	execSawCtx        bool
 	execIn            runtimeSvc.ExecuteRequest
+	resolveIn         runtimeSvc.ExecuteRequest
 	preSawCtx         bool
 	preIn             scriptruntime.PreRequestInput
 	preOut            scriptruntime.PreRequestOutput
@@ -100,6 +102,21 @@ func (s *slice1Stub) GetRequestTree(_ context.Context) ([]treeSvc.RequestTree, e
 func (s *slice1Stub) GetTestSuiteTree(_ context.Context, collectionID string) ([]treeSvc.RequestTree, error) {
 	s.treeCollectionID = collectionID
 	return []treeSvc.RequestTree{{ID: "t1", Name: "smoke", Category: "TESTSUITE"}}, s.err
+}
+
+func (s *slice1Stub) ResolveRequest(_ context.Context, in runtimeSvc.ExecuteRequest) (runtimeSvc.ResolvedRequest, error) {
+	s.resolveIn = in
+	if s.err != nil {
+		return runtimeSvc.ResolvedRequest{}, s.err
+	}
+	return runtimeSvc.ResolvedRequest{
+		Method:       "POST",
+		URL:          "https://api.test/graphql",
+		Headers:      []colSvc.Header{{Key: "Authorization", Value: "Bearer t"}},
+		ContentType:  "application/json",
+		Body:         `{"query":"subscription { tick }","variables":{}}`,
+		WebSocketURL: "wss://api.test/graphql",
+	}, nil
 }
 
 func (s *slice1Stub) Execute(ctx context.Context, in runtimeSvc.ExecuteRequest) (runtimeSvc.ExecuteResponse, error) {
@@ -244,6 +261,17 @@ func TestSlice1Services_RoundTripAndErrors(t *testing.T) {
 	}
 	if m, ok := stub.execIn.Request.Body.GraphQL.(map[string]any); !ok || m["query"] != "{ users { id } }" {
 		t.Fatalf("unexpected unmapped graphql body: %#v", stub.execIn.Request.Body)
+	}
+
+	resolved, err := rtClient.ResolveRequest(ctx, &apitesterv1.ResolveRequestRequest{
+		CollectionId: "col-2",
+		Request:      &apitesterv1.RequestResponse{Id: "req-sub", Method: "POST", Url: &apitesterv1.RequestURL{Raw: "/graphql"}},
+	})
+	if err != nil || stub.resolveIn.CollectionID != "col-2" || stub.resolveIn.Request.ID != "req-sub" {
+		t.Fatalf("ResolveRequest err=%v in=%+v", err, stub.resolveIn)
+	}
+	if resolved.GetWebsocketUrl() != "wss://api.test/graphql" || len(resolved.GetHeaders()) != 1 || resolved.GetHeaders()[0].GetValue() != "Bearer t" || resolved.GetBody() == "" {
+		t.Fatalf("ResolveRequest = %+v", resolved)
 	}
 
 	preRes, err := rtClient.RunPreScript(ctx, &apitesterv1.RunPreScriptRequest{

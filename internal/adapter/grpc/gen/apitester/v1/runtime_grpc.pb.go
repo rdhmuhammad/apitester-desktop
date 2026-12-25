@@ -19,8 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RuntimeService_Execute_FullMethodName      = "/apitester.v1.RuntimeService/Execute"
-	RuntimeService_RunPreScript_FullMethodName = "/apitester.v1.RuntimeService/RunPreScript"
+	RuntimeService_Execute_FullMethodName        = "/apitester.v1.RuntimeService/Execute"
+	RuntimeService_RunPreScript_FullMethodName   = "/apitester.v1.RuntimeService/RunPreScript"
+	RuntimeService_ResolveRequest_FullMethodName = "/apitester.v1.RuntimeService/ResolveRequest"
 )
 
 // RuntimeServiceClient is the client API for RuntimeService service.
@@ -29,6 +30,7 @@ const (
 type RuntimeServiceClient interface {
 	Execute(ctx context.Context, in *ExecuteRequest, opts ...grpc.CallOption) (*ExecuteResponse, error)
 	RunPreScript(ctx context.Context, in *RunPreScriptRequest, opts ...grpc.CallOption) (*RunPreScriptResponse, error)
+	ResolveRequest(ctx context.Context, in *ResolveRequestRequest, opts ...grpc.CallOption) (*ResolveRequestResponse, error)
 }
 
 type runtimeServiceClient struct {
@@ -59,12 +61,23 @@ func (c *runtimeServiceClient) RunPreScript(ctx context.Context, in *RunPreScrip
 	return out, nil
 }
 
+func (c *runtimeServiceClient) ResolveRequest(ctx context.Context, in *ResolveRequestRequest, opts ...grpc.CallOption) (*ResolveRequestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResolveRequestResponse)
+	err := c.cc.Invoke(ctx, RuntimeService_ResolveRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RuntimeServiceServer is the server API for RuntimeService service.
 // All implementations must embed UnimplementedRuntimeServiceServer
 // for forward compatibility.
 type RuntimeServiceServer interface {
 	Execute(context.Context, *ExecuteRequest) (*ExecuteResponse, error)
 	RunPreScript(context.Context, *RunPreScriptRequest) (*RunPreScriptResponse, error)
+	ResolveRequest(context.Context, *ResolveRequestRequest) (*ResolveRequestResponse, error)
 	mustEmbedUnimplementedRuntimeServiceServer()
 }
 
@@ -80,6 +93,9 @@ func (UnimplementedRuntimeServiceServer) Execute(context.Context, *ExecuteReques
 }
 func (UnimplementedRuntimeServiceServer) RunPreScript(context.Context, *RunPreScriptRequest) (*RunPreScriptResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RunPreScript not implemented")
+}
+func (UnimplementedRuntimeServiceServer) ResolveRequest(context.Context, *ResolveRequestRequest) (*ResolveRequestResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResolveRequest not implemented")
 }
 func (UnimplementedRuntimeServiceServer) mustEmbedUnimplementedRuntimeServiceServer() {}
 func (UnimplementedRuntimeServiceServer) testEmbeddedByValue()                        {}
@@ -138,6 +154,24 @@ func _RuntimeService_RunPreScript_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RuntimeService_ResolveRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolveRequestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RuntimeServiceServer).ResolveRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RuntimeService_ResolveRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RuntimeServiceServer).ResolveRequest(ctx, req.(*ResolveRequestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RuntimeService_ServiceDesc is the grpc.ServiceDesc for RuntimeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +186,10 @@ var RuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RunPreScript",
 			Handler:    _RuntimeService_RunPreScript_Handler,
+		},
+		{
+			MethodName: "ResolveRequest",
+			Handler:    _RuntimeService_ResolveRequest_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

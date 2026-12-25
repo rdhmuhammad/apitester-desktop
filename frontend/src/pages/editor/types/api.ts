@@ -100,6 +100,8 @@ export interface GraphQLBody {
   query?: string;
   variables?: string;
   operationName?: string;
+  /** WebSocket endpoint for subscriptions when it differs from the request URL. */
+  subscriptionUrl?: string;
 }
 
 export interface RequestBody {

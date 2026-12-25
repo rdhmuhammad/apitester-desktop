@@ -223,15 +223,19 @@ export interface UpdateFormDataBodyResponse {
 /**
  * UpdateGraphQLBodyRequest switches the body to GraphQL mode and stores the
  * Postman v2.1 shape {query, variables}. variables stays a string so {{var}}
- * placeholders and half-typed JSON survive saving. operation_name is left
- * unchanged when unset and cleared when set to "".
+ * placeholders and half-typed JSON survive saving. operation_name and
+ * subscription_url are left unchanged when unset and cleared when set to "".
  */
 export interface UpdateGraphQLBodyRequest {
   collectionId: string;
   requestId: string;
   query: string;
   variables: string;
-  operationName?: string | undefined;
+  operationName?:
+    | string
+    | undefined;
+  /** WebSocket endpoint for subscriptions when it differs from the request URL. */
+  subscriptionUrl?: string | undefined;
 }
 
 export interface UpdateGraphQLBodyResponse {
@@ -3536,7 +3540,14 @@ export const UpdateFormDataBodyResponse: MessageFns<UpdateFormDataBodyResponse> 
 };
 
 function createBaseUpdateGraphQLBodyRequest(): UpdateGraphQLBodyRequest {
-  return { collectionId: "", requestId: "", query: "", variables: "", operationName: undefined };
+  return {
+    collectionId: "",
+    requestId: "",
+    query: "",
+    variables: "",
+    operationName: undefined,
+    subscriptionUrl: undefined,
+  };
 }
 
 export const UpdateGraphQLBodyRequest: MessageFns<UpdateGraphQLBodyRequest> = {
@@ -3555,6 +3566,9 @@ export const UpdateGraphQLBodyRequest: MessageFns<UpdateGraphQLBodyRequest> = {
     }
     if (message.operationName !== undefined) {
       writer.uint32(42).string(message.operationName);
+    }
+    if (message.subscriptionUrl !== undefined) {
+      writer.uint32(50).string(message.subscriptionUrl);
     }
     return writer;
   },
@@ -3612,6 +3626,14 @@ export const UpdateGraphQLBodyRequest: MessageFns<UpdateGraphQLBodyRequest> = {
             message.operationName = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.subscriptionUrl = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3643,6 +3665,11 @@ export const UpdateGraphQLBodyRequest: MessageFns<UpdateGraphQLBodyRequest> = {
         : isSet(object.operation_name)
         ? globalThis.String(object.operation_name)
         : undefined,
+      subscriptionUrl: isSet(object.subscriptionUrl)
+        ? globalThis.String(object.subscriptionUrl)
+        : isSet(object.subscription_url)
+        ? globalThis.String(object.subscription_url)
+        : undefined,
     };
   },
 
@@ -3663,6 +3690,9 @@ export const UpdateGraphQLBodyRequest: MessageFns<UpdateGraphQLBodyRequest> = {
     if (message.operationName !== undefined) {
       obj.operationName = message.operationName;
     }
+    if (message.subscriptionUrl !== undefined) {
+      obj.subscriptionUrl = message.subscriptionUrl;
+    }
     return obj;
   },
 
@@ -3676,6 +3706,7 @@ export const UpdateGraphQLBodyRequest: MessageFns<UpdateGraphQLBodyRequest> = {
     message.query = object.query ?? "";
     message.variables = object.variables ?? "";
     message.operationName = object.operationName ?? undefined;
+    message.subscriptionUrl = object.subscriptionUrl ?? undefined;
     return message;
   },
 };

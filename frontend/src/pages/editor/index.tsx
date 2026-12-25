@@ -1,6 +1,6 @@
 // Component imports
 import RequestConfigTabs from "@/pages/editor/components/RequestConfig";
-import ResponseView from "@/pages/editor/components/RequestConfig/ResponseView.tsx";
+import ResponseArea from "@/pages/editor/components/RequestConfig/ResponseArea.tsx";
 import SocketRequestEditor from "@/pages/editor/components/SocketRequestEditor.tsx";
 import WelcomeEditor from "@/pages/editor/components/WelcomeEditor.tsx";
 import TestScenarioEditor from "@/pages/editor/components/TestScenarioEditor.tsx";
@@ -46,7 +46,7 @@ import {
 } from "@/pages/editor/services/documentation.ts";
 import {useQueryClient} from "@tanstack/react-query";
 import CustomToast from "@/components/common/toast";
-import {socketSessionKey, socketSessions} from "@/pages/editor/services/socketSessionStore.ts";
+import {graphqlSubscriptionKey, socketSessionKey, socketSessions} from "@/pages/editor/services/socketSessionStore.ts";
 
 const methodStyle: Record<EditorTab['method'], string> = {
     GET: "bg-emerald-100 text-emerald-700",
@@ -74,8 +74,14 @@ const Editor: React.FC = () => {
     const activeTab = allTabs.find(t => t.id === effectiveActiveTabId)
     const socketTabs = allTabs.filter(tab => tab.type === "request" && tab.protocol)
 
+    // Closing a tab (or switching collection) ends its socket session or GraphQL subscription.
     useEffect(() => {
-        socketSessions.closeMissing(new Set(allTabs.filter(tab => tab.type === "request" && tab.protocol).map(tab => socketSessionKey(collectionId ?? "", tab.id))))
+        const open = allTabs
+            .filter(tab => tab.type === "request")
+            .map(tab => tab.protocol
+                ? socketSessionKey(collectionId ?? "", tab.id)
+                : graphqlSubscriptionKey(collectionId ?? "", tab.id))
+        socketSessions.closeMissing(new Set(open))
     }, [allTabs, collectionId])
    
     const [editingTabId, setEditingTabId] = useState<string | null>(null)
@@ -458,7 +464,7 @@ const Editor: React.FC = () => {
                         }>
                         <RequestConfigTabs/>
                         <div className="pt-3">
-                            <ResponseView/>
+                            <ResponseArea/>
                         </div>
                     </div>
                 )}

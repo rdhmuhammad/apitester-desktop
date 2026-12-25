@@ -3,7 +3,7 @@ import {useSyncExternalStore} from "react"
 export type SessionEntry = {
     id: string
     at: number
-    direction: "sent" | "received" | "error"
+    direction: "sent" | "received" | "error" | "info"
     event?: string
     payload: string
     ack?: string
@@ -17,6 +17,8 @@ const subscribers = new Set<() => void>()
 let listening = false
 
 export const socketSessionKey = (collectionId: string, requestId: string) => `${collectionId}:${requestId}`
+/** Session key of a GraphQL request's subscription (a separate namespace from socket requests). */
+export const graphqlSubscriptionKey = (collectionId: string, requestId: string) => `gql:${collectionId}:${requestId}`
 const notify = () => subscribers.forEach(callback => callback())
 const get = (key: string) => snapshots.get(key) ?? empty
 const set = (key: string, next: SessionSnapshot) => { snapshots.set(key, next); notify() }
@@ -34,6 +36,8 @@ const ensureListening = () => {
         if (kind === "status" && status) set(key, {...get(key), status})
         if (kind === "incoming") append(key, {id: crypto.randomUUID(), at: Date.now(), direction: "received", event, payload: payload ?? ""})
         if (kind === "error") append(key, {id: crypto.randomUUID(), at: Date.now(), direction: "error", payload: message ?? "Connection error"})
+        if (kind === "sent") append(key, {id: crypto.randomUUID(), at: Date.now(), direction: "sent", payload: payload ?? ""})
+        if (kind === "info") append(key, {id: crypto.randomUUID(), at: Date.now(), direction: "info", payload: payload ?? ""})
     })
 }
 
@@ -44,7 +48,13 @@ export const useSocketSession = (key: string) => useSyncExternalStore(
 )
 
 export const socketSessions = {
-    async connect(key: string, config: {protocol: "websocket" | "socketio"; url: string; headers: Record<string, string>; listeners: string[]}) {
+    async connect(key: string, config: {
+        protocol: "websocket" | "socketio" | "graphql-ws"
+        url: string
+        headers: Record<string, string>
+        listeners: string[]
+        graphql?: {payload: Record<string, unknown>; connectionParams?: Record<string, unknown>; insecure?: boolean}
+    }) {
         if (!window.electronAPI?.connectSocketSession) throw new Error("Socket connections require the desktop app")
         ensureListening()
         set(key, {status: "connecting", entries: get(key).entries})
@@ -56,9 +66,23 @@ export const socketSessions = {
             throw error
         }
     },
-    async disconnect(key: string) {
+    async disconnect(key: string, note?: string) {
+        const wasOpen = get(key).status !== "disconnected"
         set(key, {...get(key), status: "disconnected"})
+        if (note && wasOpen) append(key, {id: crypto.randomUUID(), at: Date.now(), direction: "info", payload: note})
         await window.electronAPI?.disconnectSocketSession(key)
+    },
+    snapshot(key: string): SessionSnapshot { return get(key) },
+    /** Shows a session as connecting while its connection details are prepared. */
+    markConnecting(key: string) {
+        ensureListening()
+        set(key, {...get(key), status: "connecting"})
+    },
+    /** Records a problem found before connecting (for example, an unresolvable URL). */
+    reportError(key: string, message: string) {
+        ensureListening()
+        set(key, {...get(key), status: "disconnected"})
+        append(key, {id: crypto.randomUUID(), at: Date.now(), direction: "error", payload: message})
     },
     async setListeners(key: string, enabled: string[]) {
         if (get(key).status !== "disconnected") await window.electronAPI?.updateSocketListeners(key, enabled)

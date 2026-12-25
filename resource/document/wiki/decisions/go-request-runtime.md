@@ -54,6 +54,10 @@ Expected failures are **successful RPC outcomes**, never gRPC errors:
 
 Only infrastructure failures, such as a missing collection or a failed persistence write, become gRPC errors through `mapError`.
 
+## ResolveRequest
+
+`RuntimeService.ResolveRequest` runs the same preparation as Execute (`prepareInitialState`: variables, `mock.*`, base URL, path variables, query parameters, inherited auth, headers, body) and returns the result without sending anything or running scripts. It returns the URL, headers with auth applied, `Content-Type`, the body (for GraphQL, the same payload as Send), a WebSocket URL for GraphQL bodies, the TLS setting, and an isolated `error`. GraphQL subscriptions use it ([[decisions/graphql-subscriptions-over-websocket]]).
+
 ## Known gaps
 
 - Redirects always follow Go's default policy (up to 10). There is no per-request "don't follow redirects" toggle yet.
@@ -65,6 +69,7 @@ Only infrastructure failures, such as a missing collection or a failed persisten
 - [[decisions/go-runtime-electron-ipc-and-grpc-migration]]
 - [[decisions/extism-wasm-script-runtime]]
 - [[decisions/grpc-ipc-contract]]
+- [[decisions/graphql-subscriptions-over-websocket]]
 - [[concepts/base-url-lifecycle]]
 - [[concepts/backend/postman-prerequest-script-dto]]
 - [[patterns/usecase/usecase-rules-of-engagement]]

@@ -317,16 +317,21 @@ func (u *Usecase) UpdateGraphQLBody(ctx context.Context, collectionID, requestID
 
 func graphQLBodyValue(old *collectionService.RequestBody, req UpdateGraphQLBodyRequest) map[string]any {
 	gql := map[string]any{"query": req.Query, "variables": req.Variables}
-	operationName := ""
-	if req.OperationName != nil {
-		operationName = strings.TrimSpace(*req.OperationName)
-	} else if old != nil {
-		if prev, ok := old.GraphQL.(map[string]any); ok {
-			operationName, _ = prev["operationName"].(string)
-		}
+	var prev map[string]any
+	if old != nil {
+		prev, _ = old.GraphQL.(map[string]any)
 	}
-	if operationName != "" {
-		gql["operationName"] = operationName
+	// Optional fields: nil keeps the stored value, "" clears it.
+	for key, update := range map[string]*string{"operationName": req.OperationName, "subscriptionUrl": req.SubscriptionURL} {
+		value := ""
+		if update != nil {
+			value = strings.TrimSpace(*update)
+		} else if prev != nil {
+			value, _ = prev[key].(string)
+		}
+		if value != "" {
+			gql[key] = value
+		}
 	}
 	return gql
 }

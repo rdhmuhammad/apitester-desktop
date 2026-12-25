@@ -53,3 +53,11 @@ test("template diagnostic accepts placeholders and still flags real errors", () 
     assert.equal(getJsonTemplateDiagnostic(""), null)
     assert.notEqual(getJsonTemplateDiagnostic("{\"id\": }"), null)
 })
+
+test("subscriptionUrl is read, kept when omitted and cleared with an empty string", () => {
+    const previous = {mode: "graphql" as const, graphql: {query: "subscription { a }", variables: "", subscriptionUrl: " wss://rt.test/ws "}}
+    assert.equal(readGraphQLBody(previous).subscriptionUrl, "wss://rt.test/ws")
+    assert.deepEqual(nextGraphQLBody(previous, {query: "subscription { b }", variables: ""}), {query: "subscription { b }", variables: "", subscriptionUrl: "wss://rt.test/ws"})
+    assert.deepEqual(nextGraphQLBody(previous, {query: "q", variables: "", subscriptionUrl: "/ws"}), {query: "q", variables: "", subscriptionUrl: "/ws"})
+    assert.deepEqual(nextGraphQLBody(previous, {query: "q", variables: "", subscriptionUrl: ""}), {query: "q", variables: ""})
+})

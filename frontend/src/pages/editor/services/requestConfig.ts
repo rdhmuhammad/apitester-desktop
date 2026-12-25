@@ -49,6 +49,18 @@ export interface RestRequestResponse {
 
 export type Versioned = {baseVersion: string}
 
+/** A request resolved by RuntimeService.ResolveRequest. */
+export interface ResolvedRequest {
+    method: string
+    url: string
+    headers: Array<{key: string; value: string}>
+    contentType: string
+    body: string
+    websocketUrl: string
+    insecureSkipVerify: boolean
+    error: string
+}
+
 export interface ExecuteRequestPayload {
     collectionId: string
     request: RestRequestResponse
@@ -166,13 +178,18 @@ export const RequestConfigServices = {
         return toUiRequestResponse(requireProtoField(res.request, "request"))
     },
 
-    updateGraphQLBody: async (collectionId: string, requestId: string, data: Versioned & {query: string; variables: string; operationName?: string}) => {
+    updateGraphQLBody: async (
+        collectionId: string,
+        requestId: string,
+        data: Versioned & {query: string; variables: string; operationName?: string; subscriptionUrl?: string},
+    ) => {
         const res = await rpcInvoke("RestRequestService", "updateGraphQlBody", {
             collectionId,
             requestId,
             query: data.query,
             variables: data.variables,
             ...(data.operationName !== undefined ? {operationName: data.operationName} : {}),
+            ...(data.subscriptionUrl !== undefined ? {subscriptionUrl: data.subscriptionUrl} : {}),
         })
         return toUiRequestResponse(requireProtoField(res.request, "request"))
     },
@@ -252,6 +269,26 @@ export const RequestConfigServices = {
             {signal},
         )
         return toUiExecuteResponse(res)
+    },
+
+    // Resolves a request the way Send would (variables, base URL, auth,
+    // headers) without sending it. Used to open GraphQL subscriptions.
+    resolveRequest: async (payload: ExecuteRequestPayload): Promise<ResolvedRequest> => {
+        const res = await rpcInvoke("RuntimeService", "resolveRequest", {
+            collectionId: payload.collectionId,
+            request: toProtoRequestResponse(payload.request),
+            ...(payload.insecureSkipVerify !== undefined ? {insecureSkipVerify: payload.insecureSkipVerify} : {}),
+        })
+        return {
+            method: res.method,
+            url: res.url,
+            headers: res.headers.map((h) => ({key: h.key, value: h.value})),
+            contentType: res.contentType,
+            body: res.body,
+            websocketUrl: res.websocketUrl,
+            insecureSkipVerify: res.insecureSkipVerify,
+            error: res.error,
+        }
     },
 
     runPreScript: async (payload: {

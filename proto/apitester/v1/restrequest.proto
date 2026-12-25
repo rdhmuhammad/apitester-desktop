@@ -217,14 +217,16 @@ message UpdateFormDataBodyResponse {
 
 // UpdateGraphQLBodyRequest switches the body to GraphQL mode and stores the
 // Postman v2.1 shape {query, variables}. variables stays a string so {{var}}
-// placeholders and half-typed JSON survive saving. operation_name is left
-// unchanged when unset and cleared when set to "".
+// placeholders and half-typed JSON survive saving. operation_name and
+// subscription_url are left unchanged when unset and cleared when set to "".
 message UpdateGraphQLBodyRequest {
   string collection_id = 1;
   string request_id = 2;
   string query = 3;
   string variables = 4;
   optional string operation_name = 5;
+  // WebSocket endpoint for subscriptions when it differs from the request URL.
+  optional string subscription_url = 6;
 }
 
 message UpdateGraphQLBodyResponse {

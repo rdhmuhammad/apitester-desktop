@@ -22,6 +22,178 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// ResolveRequestRequest resolves a request the way Execute would send it
+// (variables, base URL, path variables, query params, inherited auth,
+// headers) without running scripts or sending anything. GraphQL
+// subscriptions use it to open their WebSocket from Electron Main.
+type ResolveRequestRequest struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId       string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"`
+	Request            *RequestResponse       `protobuf:"bytes,2,opt,name=request,proto3" json:"request,omitempty"`
+	InsecureSkipVerify *bool                  `protobuf:"varint,3,opt,name=insecure_skip_verify,json=insecureSkipVerify,proto3,oneof" json:"insecure_skip_verify,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ResolveRequestRequest) Reset() {
+	*x = ResolveRequestRequest{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveRequestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveRequestRequest) ProtoMessage() {}
+
+func (x *ResolveRequestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveRequestRequest.ProtoReflect.Descriptor instead.
+func (*ResolveRequestRequest) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ResolveRequestRequest) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+func (x *ResolveRequestRequest) GetRequest() *RequestResponse {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+func (x *ResolveRequestRequest) GetInsecureSkipVerify() bool {
+	if x != nil && x.InsecureSkipVerify != nil {
+		return *x.InsecureSkipVerify
+	}
+	return false
+}
+
+type ResolveRequestResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Method string                 `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
+	// The resolved HTTP target URL, query string included.
+	Url string `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	// Enabled wire headers with variables resolved and auth applied. The
+	// Content-Type header is reported separately in content_type.
+	Headers     []*Header `protobuf:"bytes,3,rep,name=headers,proto3" json:"headers,omitempty"`
+	ContentType string    `protobuf:"bytes,4,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	// The resolved body text: for GraphQL, the {"query","variables"[,"operationName"]} JSON.
+	Body string `protobuf:"bytes,5,opt,name=body,proto3" json:"body,omitempty"`
+	// For GraphQL bodies: body.graphql.subscriptionUrl if set (absolute, or
+	// relative to the base URL), else the request URL, with http(s) mapped to ws(s).
+	WebsocketUrl       string `protobuf:"bytes,6,opt,name=websocket_url,json=websocketUrl,proto3" json:"websocket_url,omitempty"`
+	InsecureSkipVerify bool   `protobuf:"varint,7,opt,name=insecure_skip_verify,json=insecureSkipVerify,proto3" json:"insecure_skip_verify,omitempty"`
+	// An isolated resolution problem (invalid URL or header); the other fields
+	// are filled as far as resolution got.
+	Error         string `protobuf:"bytes,8,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveRequestResponse) Reset() {
+	*x = ResolveRequestResponse{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveRequestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveRequestResponse) ProtoMessage() {}
+
+func (x *ResolveRequestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveRequestResponse.ProtoReflect.Descriptor instead.
+func (*ResolveRequestResponse) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ResolveRequestResponse) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *ResolveRequestResponse) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *ResolveRequestResponse) GetHeaders() []*Header {
+	if x != nil {
+		return x.Headers
+	}
+	return nil
+}
+
+func (x *ResolveRequestResponse) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *ResolveRequestResponse) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+func (x *ResolveRequestResponse) GetWebsocketUrl() string {
+	if x != nil {
+		return x.WebsocketUrl
+	}
+	return ""
+}
+
+func (x *ResolveRequestResponse) GetInsecureSkipVerify() bool {
+	if x != nil {
+		return x.InsecureSkipVerify
+	}
+	return false
+}
+
+func (x *ResolveRequestResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
 type ExecuteRequest struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	CollectionId       string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"`
@@ -33,7 +205,7 @@ type ExecuteRequest struct {
 
 func (x *ExecuteRequest) Reset() {
 	*x = ExecuteRequest{}
-	mi := &file_apitester_v1_runtime_proto_msgTypes[0]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -45,7 +217,7 @@ func (x *ExecuteRequest) String() string {
 func (*ExecuteRequest) ProtoMessage() {}
 
 func (x *ExecuteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_runtime_proto_msgTypes[0]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -58,7 +230,7 @@ func (x *ExecuteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecuteRequest.ProtoReflect.Descriptor instead.
 func (*ExecuteRequest) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{0}
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ExecuteRequest) GetCollectionId() string {
@@ -101,7 +273,7 @@ type ExecuteResponse struct {
 
 func (x *ExecuteResponse) Reset() {
 	*x = ExecuteResponse{}
-	mi := &file_apitester_v1_runtime_proto_msgTypes[1]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -113,7 +285,7 @@ func (x *ExecuteResponse) String() string {
 func (*ExecuteResponse) ProtoMessage() {}
 
 func (x *ExecuteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_runtime_proto_msgTypes[1]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -126,7 +298,7 @@ func (x *ExecuteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecuteResponse.ProtoReflect.Descriptor instead.
 func (*ExecuteResponse) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{1}
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ExecuteResponse) GetResponse() *ScriptResponseInput {
@@ -217,7 +389,7 @@ type RunPreScriptRequest struct {
 
 func (x *RunPreScriptRequest) Reset() {
 	*x = RunPreScriptRequest{}
-	mi := &file_apitester_v1_runtime_proto_msgTypes[2]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -229,7 +401,7 @@ func (x *RunPreScriptRequest) String() string {
 func (*RunPreScriptRequest) ProtoMessage() {}
 
 func (x *RunPreScriptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_runtime_proto_msgTypes[2]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -242,7 +414,7 @@ func (x *RunPreScriptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunPreScriptRequest.ProtoReflect.Descriptor instead.
 func (*RunPreScriptRequest) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{2}
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RunPreScriptRequest) GetScript() string {
@@ -283,7 +455,7 @@ type RunPreScriptResponse struct {
 
 func (x *RunPreScriptResponse) Reset() {
 	*x = RunPreScriptResponse{}
-	mi := &file_apitester_v1_runtime_proto_msgTypes[3]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -295,7 +467,7 @@ func (x *RunPreScriptResponse) String() string {
 func (*RunPreScriptResponse) ProtoMessage() {}
 
 func (x *RunPreScriptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_runtime_proto_msgTypes[3]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -308,7 +480,7 @@ func (x *RunPreScriptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunPreScriptResponse.ProtoReflect.Descriptor instead.
 func (*RunPreScriptResponse) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{3}
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RunPreScriptResponse) GetOk() bool {
@@ -378,7 +550,21 @@ var File_apitester_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_apitester_v1_runtime_proto_rawDesc = "" +
 	"\n" +
-	"\x1aapitester/v1/runtime.proto\x12\fapitester.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a\x18apitester/v1/types.proto\"\xbe\x01\n" +
+	"\x1aapitester/v1/runtime.proto\x12\fapitester.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a\x18apitester/v1/types.proto\"\xc5\x01\n" +
+	"\x15ResolveRequestRequest\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x127\n" +
+	"\arequest\x18\x02 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest\x125\n" +
+	"\x14insecure_skip_verify\x18\x03 \x01(\bH\x00R\x12insecureSkipVerify\x88\x01\x01B\x17\n" +
+	"\x15_insecure_skip_verify\"\x96\x02\n" +
+	"\x16ResolveRequestResponse\x12\x16\n" +
+	"\x06method\x18\x01 \x01(\tR\x06method\x12\x10\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\x12.\n" +
+	"\aheaders\x18\x03 \x03(\v2\x14.apitester.v1.HeaderR\aheaders\x12!\n" +
+	"\fcontent_type\x18\x04 \x01(\tR\vcontentType\x12\x12\n" +
+	"\x04body\x18\x05 \x01(\tR\x04body\x12#\n" +
+	"\rwebsocket_url\x18\x06 \x01(\tR\fwebsocketUrl\x120\n" +
+	"\x14insecure_skip_verify\x18\a \x01(\bR\x12insecureSkipVerify\x12\x14\n" +
+	"\x05error\x18\b \x01(\tR\x05error\"\xbe\x01\n" +
 	"\x0eExecuteRequest\x12#\n" +
 	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x127\n" +
 	"\arequest\x18\x02 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest\x125\n" +
@@ -417,10 +603,11 @@ const file_apitester_v1_runtime_proto_rawDesc = "" +
 	"\fskip_request\x18\b \x01(\bR\vskipRequest\x12&\n" +
 	"\fnext_request\x18\t \x01(\tH\x01R\vnextRequest\x88\x01\x01B\t\n" +
 	"\a_resultB\x0f\n" +
-	"\r_next_request2\xaf\x01\n" +
+	"\r_next_request2\x8c\x02\n" +
 	"\x0eRuntimeService\x12F\n" +
 	"\aExecute\x12\x1c.apitester.v1.ExecuteRequest\x1a\x1d.apitester.v1.ExecuteResponse\x12U\n" +
-	"\fRunPreScript\x12!.apitester.v1.RunPreScriptRequest\x1a\".apitester.v1.RunPreScriptResponseBUZSgithub.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1b\x06proto3"
+	"\fRunPreScript\x12!.apitester.v1.RunPreScriptRequest\x1a\".apitester.v1.RunPreScriptResponse\x12[\n" +
+	"\x0eResolveRequest\x12#.apitester.v1.ResolveRequestRequest\x1a$.apitester.v1.ResolveRequestResponseBUZSgithub.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1b\x06proto3"
 
 var (
 	file_apitester_v1_runtime_proto_rawDescOnce sync.Once
@@ -434,44 +621,51 @@ func file_apitester_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_apitester_v1_runtime_proto_rawDescData
 }
 
-var file_apitester_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_apitester_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_apitester_v1_runtime_proto_goTypes = []any{
-	(*ExecuteRequest)(nil),       // 0: apitester.v1.ExecuteRequest
-	(*ExecuteResponse)(nil),      // 1: apitester.v1.ExecuteResponse
-	(*RunPreScriptRequest)(nil),  // 2: apitester.v1.RunPreScriptRequest
-	(*RunPreScriptResponse)(nil), // 3: apitester.v1.RunPreScriptResponse
-	nil,                          // 4: apitester.v1.RunPreScriptRequest.VariablesEntry
-	(*RequestResponse)(nil),      // 5: apitester.v1.RequestResponse
-	(*ScriptResponseInput)(nil),  // 6: apitester.v1.ScriptResponseInput
-	(*ScriptResultEntry)(nil),    // 7: apitester.v1.ScriptResultEntry
-	(*VariableMutation)(nil),     // 8: apitester.v1.VariableMutation
-	(*ScriptLog)(nil),            // 9: apitester.v1.ScriptLog
-	(*ScriptTestResult)(nil),     // 10: apitester.v1.ScriptTestResult
-	(*structpb.Value)(nil),       // 11: google.protobuf.Value
+	(*ResolveRequestRequest)(nil),  // 0: apitester.v1.ResolveRequestRequest
+	(*ResolveRequestResponse)(nil), // 1: apitester.v1.ResolveRequestResponse
+	(*ExecuteRequest)(nil),         // 2: apitester.v1.ExecuteRequest
+	(*ExecuteResponse)(nil),        // 3: apitester.v1.ExecuteResponse
+	(*RunPreScriptRequest)(nil),    // 4: apitester.v1.RunPreScriptRequest
+	(*RunPreScriptResponse)(nil),   // 5: apitester.v1.RunPreScriptResponse
+	nil,                            // 6: apitester.v1.RunPreScriptRequest.VariablesEntry
+	(*RequestResponse)(nil),        // 7: apitester.v1.RequestResponse
+	(*Header)(nil),                 // 8: apitester.v1.Header
+	(*ScriptResponseInput)(nil),    // 9: apitester.v1.ScriptResponseInput
+	(*ScriptResultEntry)(nil),      // 10: apitester.v1.ScriptResultEntry
+	(*VariableMutation)(nil),       // 11: apitester.v1.VariableMutation
+	(*ScriptLog)(nil),              // 12: apitester.v1.ScriptLog
+	(*ScriptTestResult)(nil),       // 13: apitester.v1.ScriptTestResult
+	(*structpb.Value)(nil),         // 14: google.protobuf.Value
 }
 var file_apitester_v1_runtime_proto_depIdxs = []int32{
-	5,  // 0: apitester.v1.ExecuteRequest.request:type_name -> apitester.v1.RequestResponse
-	6,  // 1: apitester.v1.ExecuteResponse.response:type_name -> apitester.v1.ScriptResponseInput
-	7,  // 2: apitester.v1.ExecuteResponse.results:type_name -> apitester.v1.ScriptResultEntry
-	8,  // 3: apitester.v1.ExecuteResponse.mutations:type_name -> apitester.v1.VariableMutation
-	9,  // 4: apitester.v1.ExecuteResponse.logs:type_name -> apitester.v1.ScriptLog
-	10, // 5: apitester.v1.ExecuteResponse.tests:type_name -> apitester.v1.ScriptTestResult
-	5,  // 6: apitester.v1.RunPreScriptRequest.request:type_name -> apitester.v1.RequestResponse
-	4,  // 7: apitester.v1.RunPreScriptRequest.variables:type_name -> apitester.v1.RunPreScriptRequest.VariablesEntry
-	11, // 8: apitester.v1.RunPreScriptResponse.result:type_name -> google.protobuf.Value
-	5,  // 9: apitester.v1.RunPreScriptResponse.request:type_name -> apitester.v1.RequestResponse
-	8,  // 10: apitester.v1.RunPreScriptResponse.mutations:type_name -> apitester.v1.VariableMutation
-	9,  // 11: apitester.v1.RunPreScriptResponse.logs:type_name -> apitester.v1.ScriptLog
-	10, // 12: apitester.v1.RunPreScriptResponse.tests:type_name -> apitester.v1.ScriptTestResult
-	0,  // 13: apitester.v1.RuntimeService.Execute:input_type -> apitester.v1.ExecuteRequest
-	2,  // 14: apitester.v1.RuntimeService.RunPreScript:input_type -> apitester.v1.RunPreScriptRequest
-	1,  // 15: apitester.v1.RuntimeService.Execute:output_type -> apitester.v1.ExecuteResponse
-	3,  // 16: apitester.v1.RuntimeService.RunPreScript:output_type -> apitester.v1.RunPreScriptResponse
-	15, // [15:17] is the sub-list for method output_type
-	13, // [13:15] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	7,  // 0: apitester.v1.ResolveRequestRequest.request:type_name -> apitester.v1.RequestResponse
+	8,  // 1: apitester.v1.ResolveRequestResponse.headers:type_name -> apitester.v1.Header
+	7,  // 2: apitester.v1.ExecuteRequest.request:type_name -> apitester.v1.RequestResponse
+	9,  // 3: apitester.v1.ExecuteResponse.response:type_name -> apitester.v1.ScriptResponseInput
+	10, // 4: apitester.v1.ExecuteResponse.results:type_name -> apitester.v1.ScriptResultEntry
+	11, // 5: apitester.v1.ExecuteResponse.mutations:type_name -> apitester.v1.VariableMutation
+	12, // 6: apitester.v1.ExecuteResponse.logs:type_name -> apitester.v1.ScriptLog
+	13, // 7: apitester.v1.ExecuteResponse.tests:type_name -> apitester.v1.ScriptTestResult
+	7,  // 8: apitester.v1.RunPreScriptRequest.request:type_name -> apitester.v1.RequestResponse
+	6,  // 9: apitester.v1.RunPreScriptRequest.variables:type_name -> apitester.v1.RunPreScriptRequest.VariablesEntry
+	14, // 10: apitester.v1.RunPreScriptResponse.result:type_name -> google.protobuf.Value
+	7,  // 11: apitester.v1.RunPreScriptResponse.request:type_name -> apitester.v1.RequestResponse
+	11, // 12: apitester.v1.RunPreScriptResponse.mutations:type_name -> apitester.v1.VariableMutation
+	12, // 13: apitester.v1.RunPreScriptResponse.logs:type_name -> apitester.v1.ScriptLog
+	13, // 14: apitester.v1.RunPreScriptResponse.tests:type_name -> apitester.v1.ScriptTestResult
+	2,  // 15: apitester.v1.RuntimeService.Execute:input_type -> apitester.v1.ExecuteRequest
+	4,  // 16: apitester.v1.RuntimeService.RunPreScript:input_type -> apitester.v1.RunPreScriptRequest
+	0,  // 17: apitester.v1.RuntimeService.ResolveRequest:input_type -> apitester.v1.ResolveRequestRequest
+	3,  // 18: apitester.v1.RuntimeService.Execute:output_type -> apitester.v1.ExecuteResponse
+	5,  // 19: apitester.v1.RuntimeService.RunPreScript:output_type -> apitester.v1.RunPreScriptResponse
+	1,  // 20: apitester.v1.RuntimeService.ResolveRequest:output_type -> apitester.v1.ResolveRequestResponse
+	18, // [18:21] is the sub-list for method output_type
+	15, // [15:18] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_apitester_v1_runtime_proto_init() }
@@ -481,15 +675,16 @@ func file_apitester_v1_runtime_proto_init() {
 	}
 	file_apitester_v1_types_proto_init()
 	file_apitester_v1_runtime_proto_msgTypes[0].OneofWrappers = []any{}
-	file_apitester_v1_runtime_proto_msgTypes[1].OneofWrappers = []any{}
+	file_apitester_v1_runtime_proto_msgTypes[2].OneofWrappers = []any{}
 	file_apitester_v1_runtime_proto_msgTypes[3].OneofWrappers = []any{}
+	file_apitester_v1_runtime_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apitester_v1_runtime_proto_rawDesc), len(file_apitester_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

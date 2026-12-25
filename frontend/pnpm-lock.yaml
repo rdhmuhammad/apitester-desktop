@@ -189,6 +189,9 @@ importers:
       googleapis:
         specifier: ^185.0.0
         version: 185.0.0
+      graphql-ws:
+        specifier: ^6.5.0
+        version: 6.5.0(graphql@16.15.0)(ws@8.23.1)
       resedit:
         specifier: ^3.0.2
         version: 3.0.2
@@ -2551,6 +2554,22 @@ packages:
     resolution: {integrity: sha512-4tgTU53QzuyaP17U19pbYej0Q+moqpmzD6WFyLOZJKV5IsxiSs6YRszHB2+tEKV76G4UTwzZoxEnQo3yB2j9ww==}
     peerDependencies:
       graphql: ^16.11.0 || ^17.0.0
+
+  graphql-ws@6.5.0:
+    resolution: {integrity: sha512-VfRzD/1Nq2cw36V/N/ZTDh8htDCiz68fNTqCCEFeC98yox2BoCUePL4LjtXHSh/MwHeKyg9enm5N7V4zfZ4FQg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@fastify/websocket': ^10 || ^11
+      crossws: ~0.3 || ~0.4
+      graphql: ^15.10.1 || ^16 || ^17
+      ws: ^8
+    peerDependenciesMeta:
+      '@fastify/websocket':
+        optional: true
+      crossws:
+        optional: true
+      ws:
+        optional: true
 
   graphql@16.15.0:
     resolution: {integrity: sha512-32kz9FecohDiC/tgcViwnRXM7HFBVTPiW7pHO+DikKOI5KjhU/jNULOReXsrFqt2WAYbE9xFXsTffJw6iTO8qw==}
@@ -6974,6 +6993,12 @@ snapshots:
       debounce-promise: 3.1.2
       graphql: 16.15.0
       vscode-languageserver-types: 3.18.6
+
+  graphql-ws@6.5.0(graphql@16.15.0)(ws@8.23.1):
+    dependencies:
+      graphql: 16.15.0
+    optionalDependencies:
+      ws: 8.23.1
 
   graphql@16.15.0: {}
 

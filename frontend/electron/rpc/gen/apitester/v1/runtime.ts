@@ -20,6 +20,7 @@ import {
 } from "@grpc/grpc-js";
 import { Value } from "../../google/protobuf/struct.js";
 import {
+  Header,
   RequestResponse,
   ScriptLog,
   ScriptResponseInput,
@@ -31,6 +32,43 @@ import {
 export const protobufPackage = "apitester.v1";
 
 export const protobufFileName = "apitester/v1/runtime.proto";
+
+/**
+ * ResolveRequestRequest resolves a request the way Execute would send it
+ * (variables, base URL, path variables, query params, inherited auth,
+ * headers) without running scripts or sending anything. GraphQL
+ * subscriptions use it to open their WebSocket from Electron Main.
+ */
+export interface ResolveRequestRequest {
+  collectionId: string;
+  request?: RequestResponse | undefined;
+  insecureSkipVerify?: boolean | undefined;
+}
+
+export interface ResolveRequestResponse {
+  method: string;
+  /** The resolved HTTP target URL, query string included. */
+  url: string;
+  /**
+   * Enabled wire headers with variables resolved and auth applied. The
+   * Content-Type header is reported separately in content_type.
+   */
+  headers: Header[];
+  contentType: string;
+  /** The resolved body text: for GraphQL, the {"query","variables"[,"operationName"]} JSON. */
+  body: string;
+  /**
+   * For GraphQL bodies: body.graphql.subscriptionUrl if set (absolute, or
+   * relative to the base URL), else the request URL, with http(s) mapped to ws(s).
+   */
+  websocketUrl: string;
+  insecureSkipVerify: boolean;
+  /**
+   * An isolated resolution problem (invalid URL or header); the other fields
+   * are filled as far as resolution got.
+   */
+  error: string;
+}
 
 export interface ExecuteRequest {
   collectionId: string;
@@ -74,6 +112,319 @@ export interface RunPreScriptResponse {
   skipRequest: boolean;
   nextRequest?: string | undefined;
 }
+
+function createBaseResolveRequestRequest(): ResolveRequestRequest {
+  return { collectionId: "", request: undefined, insecureSkipVerify: undefined };
+}
+
+export const ResolveRequestRequest: MessageFns<ResolveRequestRequest> = {
+  encode(message: ResolveRequestRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.collectionId !== "") {
+      writer.uint32(10).string(message.collectionId);
+    }
+    if (message.request !== undefined) {
+      RequestResponse.encode(message.request, writer.uint32(18).fork()).join();
+    }
+    if (message.insecureSkipVerify !== undefined) {
+      writer.uint32(24).bool(message.insecureSkipVerify);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ResolveRequestRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseResolveRequestRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.collectionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.request = RequestResponse.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.insecureSkipVerify = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ResolveRequestRequest {
+    return {
+      collectionId: isSet(object.collectionId)
+        ? globalThis.String(object.collectionId)
+        : isSet(object.collection_id)
+        ? globalThis.String(object.collection_id)
+        : "",
+      request: isSet(object.request) ? RequestResponse.fromJSON(object.request) : undefined,
+      insecureSkipVerify: isSet(object.insecureSkipVerify)
+        ? globalThis.Boolean(object.insecureSkipVerify)
+        : isSet(object.insecure_skip_verify)
+        ? globalThis.Boolean(object.insecure_skip_verify)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ResolveRequestRequest): unknown {
+    const obj: any = {};
+    if (message.collectionId !== "") {
+      obj.collectionId = message.collectionId;
+    }
+    if (message.request !== undefined) {
+      obj.request = RequestResponse.toJSON(message.request);
+    }
+    if (message.insecureSkipVerify !== undefined) {
+      obj.insecureSkipVerify = message.insecureSkipVerify;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ResolveRequestRequest>, I>>(base?: I): ResolveRequestRequest {
+    return ResolveRequestRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ResolveRequestRequest>, I>>(object: I): ResolveRequestRequest {
+    const message = createBaseResolveRequestRequest();
+    message.collectionId = object.collectionId ?? "";
+    message.request = (object.request !== undefined && object.request !== null)
+      ? RequestResponse.fromPartial(object.request)
+      : undefined;
+    message.insecureSkipVerify = object.insecureSkipVerify ?? undefined;
+    return message;
+  },
+};
+
+function createBaseResolveRequestResponse(): ResolveRequestResponse {
+  return {
+    method: "",
+    url: "",
+    headers: [],
+    contentType: "",
+    body: "",
+    websocketUrl: "",
+    insecureSkipVerify: false,
+    error: "",
+  };
+}
+
+export const ResolveRequestResponse: MessageFns<ResolveRequestResponse> = {
+  encode(message: ResolveRequestResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.method !== "") {
+      writer.uint32(10).string(message.method);
+    }
+    if (message.url !== "") {
+      writer.uint32(18).string(message.url);
+    }
+    for (const v of message.headers) {
+      Header.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.contentType !== "") {
+      writer.uint32(34).string(message.contentType);
+    }
+    if (message.body !== "") {
+      writer.uint32(42).string(message.body);
+    }
+    if (message.websocketUrl !== "") {
+      writer.uint32(50).string(message.websocketUrl);
+    }
+    if (message.insecureSkipVerify !== false) {
+      writer.uint32(56).bool(message.insecureSkipVerify);
+    }
+    if (message.error !== "") {
+      writer.uint32(66).string(message.error);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ResolveRequestResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseResolveRequestResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.method = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.url = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.headers.push(Header.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.contentType = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.body = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.websocketUrl = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.insecureSkipVerify = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.error = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ResolveRequestResponse {
+    return {
+      method: isSet(object.method) ? globalThis.String(object.method) : "",
+      url: isSet(object.url) ? globalThis.String(object.url) : "",
+      headers: globalThis.Array.isArray(object?.headers) ? object.headers.map((e: any) => Header.fromJSON(e)) : [],
+      contentType: isSet(object.contentType)
+        ? globalThis.String(object.contentType)
+        : isSet(object.content_type)
+        ? globalThis.String(object.content_type)
+        : "",
+      body: isSet(object.body) ? globalThis.String(object.body) : "",
+      websocketUrl: isSet(object.websocketUrl)
+        ? globalThis.String(object.websocketUrl)
+        : isSet(object.websocket_url)
+        ? globalThis.String(object.websocket_url)
+        : "",
+      insecureSkipVerify: isSet(object.insecureSkipVerify)
+        ? globalThis.Boolean(object.insecureSkipVerify)
+        : isSet(object.insecure_skip_verify)
+        ? globalThis.Boolean(object.insecure_skip_verify)
+        : false,
+      error: isSet(object.error) ? globalThis.String(object.error) : "",
+    };
+  },
+
+  toJSON(message: ResolveRequestResponse): unknown {
+    const obj: any = {};
+    if (message.method !== "") {
+      obj.method = message.method;
+    }
+    if (message.url !== "") {
+      obj.url = message.url;
+    }
+    if (message.headers?.length) {
+      obj.headers = message.headers.map((e) => Header.toJSON(e));
+    }
+    if (message.contentType !== "") {
+      obj.contentType = message.contentType;
+    }
+    if (message.body !== "") {
+      obj.body = message.body;
+    }
+    if (message.websocketUrl !== "") {
+      obj.websocketUrl = message.websocketUrl;
+    }
+    if (message.insecureSkipVerify !== false) {
+      obj.insecureSkipVerify = message.insecureSkipVerify;
+    }
+    if (message.error !== "") {
+      obj.error = message.error;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ResolveRequestResponse>, I>>(base?: I): ResolveRequestResponse {
+    return ResolveRequestResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ResolveRequestResponse>, I>>(object: I): ResolveRequestResponse {
+    const message = createBaseResolveRequestResponse();
+    message.method = object.method ?? "";
+    message.url = object.url ?? "";
+    message.headers = object.headers?.map((e) => Header.fromPartial(e)) || [];
+    message.contentType = object.contentType ?? "";
+    message.body = object.body ?? "";
+    message.websocketUrl = object.websocketUrl ?? "";
+    message.insecureSkipVerify = object.insecureSkipVerify ?? false;
+    message.error = object.error ?? "";
+    return message;
+  },
+};
 
 function createBaseExecuteRequest(): ExecuteRequest {
   return { collectionId: "", request: undefined, insecureSkipVerify: undefined };
@@ -907,11 +1258,23 @@ export const RuntimeServiceService = {
       Buffer.from(RunPreScriptResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): RunPreScriptResponse => RunPreScriptResponse.decode(value),
   },
+  resolveRequest: {
+    path: "/apitester.v1.RuntimeService/ResolveRequest" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ResolveRequestRequest): Buffer =>
+      Buffer.from(ResolveRequestRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ResolveRequestRequest => ResolveRequestRequest.decode(value),
+    responseSerialize: (value: ResolveRequestResponse): Buffer =>
+      Buffer.from(ResolveRequestResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ResolveRequestResponse => ResolveRequestResponse.decode(value),
+  },
 } as const;
 
 export interface RuntimeServiceServer extends UntypedServiceImplementation {
   execute: handleUnaryCall<ExecuteRequest, ExecuteResponse>;
   runPreScript: handleUnaryCall<RunPreScriptRequest, RunPreScriptResponse>;
+  resolveRequest: handleUnaryCall<ResolveRequestRequest, ResolveRequestResponse>;
 }
 
 export interface RuntimeServiceClient extends Client {
@@ -944,6 +1307,21 @@ export interface RuntimeServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: RunPreScriptResponse) => void,
+  ): ClientUnaryCall;
+  resolveRequest(
+    request: ResolveRequestRequest,
+    callback: (error: ServiceError | null, response: ResolveRequestResponse) => void,
+  ): ClientUnaryCall;
+  resolveRequest(
+    request: ResolveRequestRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ResolveRequestResponse) => void,
+  ): ClientUnaryCall;
+  resolveRequest(
+    request: ResolveRequestRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ResolveRequestResponse) => void,
   ): ClientUnaryCall;
 }
 

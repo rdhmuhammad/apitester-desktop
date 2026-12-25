@@ -8,14 +8,13 @@
 
 ## In Progress
 
-- [~] GQL-06 · GraphQL subscriptions over WebSocket, required in the first release ([[tasks/graphql-request-feature]])
+- [~] GQL-02 · New GraphQL Request shortcut and GQL label ([[tasks/graphql-request-feature]])
 
 ## Todo
 
 Feature specs with full task details (acceptance criteria, flow, files) live in the linked wiki pages. They were written by the agent at the user's request on 2026-12-25, because `raw/tasks/` is user-authored. To run one, say "execute task <code>" and the agent reads the task section of the linked spec.
 
 GraphQL requests: [[tasks/graphql-request-feature]]
-- [ ] GQL-02 · New GraphQL Request shortcut and GQL label (needs GQL-01)
 - [ ] GQL-03 · Schema introspection (automatic + Refresh), schema file import, and BoltDB cache (needs GQL-01)
 - [ ] GQL-04 · Schema-aware editor: automatic fetch, autocomplete, validation, docs, import UI, operationName (needs GQL-03)
 - [ ] GQL-05 · GraphQL-aware response (errors badge), script tests, decision page (needs GQL-01)
@@ -33,6 +32,7 @@ gRPC requests: [[tasks/grpc-request-feature]]
 
 ## Done
 
+- [x] GQL-06 · GraphQL subscriptions over WebSocket ([[decisions/graphql-subscriptions-over-websocket]])
 - [x] GQL-01 · GraphQL body editor and persistence (UpdateGraphQLBody RPC; GraphQL bodies no longer turn into raw JSON)
 
 - [x] runtime-p5-cleanup-e2e · [Low] Phase 5: Remove CORS/Proxy Workarounds, Enable webSecurity, Update E2E & Retire cmd/windows

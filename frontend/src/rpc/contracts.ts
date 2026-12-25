@@ -125,6 +125,8 @@ import type {
 import type {
     ExecuteRequest,
     ExecuteResponse,
+    ResolveRequestRequest,
+    ResolveRequestResponse,
     RunPreScriptRequest,
     RunPreScriptResponse,
 } from "../../electron/rpc/gen/apitester/v1/runtime.js"
@@ -173,6 +175,7 @@ export interface RpcContracts {
     RuntimeService: {
         execute: UnaryContract<ExecuteRequest, ExecuteResponse>
         runPreScript: UnaryContract<RunPreScriptRequest, RunPreScriptResponse>
+        resolveRequest: UnaryContract<ResolveRequestRequest, ResolveRequestResponse>
     }
     CollectionService: {
         listCollections: UnaryContract<ListCollectionsRequest, ListCollectionsResponse>

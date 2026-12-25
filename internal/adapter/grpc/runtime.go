@@ -13,6 +13,7 @@ import (
 
 type RuntimeUsecase interface {
 	Execute(ctx context.Context, in service.ExecuteRequest) (service.ExecuteResponse, error)
+	ResolveRequest(ctx context.Context, in service.ExecuteRequest) (service.ResolvedRequest, error)
 }
 
 type PreScriptRunner interface {
@@ -40,6 +41,27 @@ func (h *RuntimeHandler) Execute(ctx context.Context, req *apitesterv1.ExecuteRe
 		return nil, mapError(h.logger, err)
 	}
 	return executeResponseToProto(res, h.logger)
+}
+
+func (h *RuntimeHandler) ResolveRequest(ctx context.Context, req *apitesterv1.ResolveRequestRequest) (*apitesterv1.ResolveRequestResponse, error) {
+	res, err := h.usecase.ResolveRequest(ctx, service.ExecuteRequest{
+		CollectionID:       req.GetCollectionId(),
+		Request:            protoToRestRequestResponse(req.GetRequest()),
+		InsecureSkipVerify: req.InsecureSkipVerify,
+	})
+	if err != nil {
+		return nil, mapError(h.logger, err)
+	}
+	return &apitesterv1.ResolveRequestResponse{
+		Method:             res.Method,
+		Url:                res.URL,
+		Headers:            sliceMap(res.Headers, headerToProto),
+		ContentType:        res.ContentType,
+		Body:               res.Body,
+		WebsocketUrl:       res.WebSocketURL,
+		InsecureSkipVerify: res.InsecureSkipVerify,
+		Error:              res.Error,
+	}, nil
 }
 
 func (h *RuntimeHandler) RunPreScript(ctx context.Context, req *apitesterv1.RunPreScriptRequest) (*apitesterv1.RunPreScriptResponse, error) {

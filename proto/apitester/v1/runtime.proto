@@ -10,6 +10,36 @@ option go_package = "github.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/
 service RuntimeService {
   rpc Execute(ExecuteRequest) returns (ExecuteResponse);
   rpc RunPreScript(RunPreScriptRequest) returns (RunPreScriptResponse);
+  rpc ResolveRequest(ResolveRequestRequest) returns (ResolveRequestResponse);
+}
+
+// ResolveRequestRequest resolves a request the way Execute would send it
+// (variables, base URL, path variables, query params, inherited auth,
+// headers) without running scripts or sending anything. GraphQL
+// subscriptions use it to open their WebSocket from Electron Main.
+message ResolveRequestRequest {
+  string collection_id = 1;
+  RequestResponse request = 2;
+  optional bool insecure_skip_verify = 3;
+}
+
+message ResolveRequestResponse {
+  string method = 1;
+  // The resolved HTTP target URL, query string included.
+  string url = 2;
+  // Enabled wire headers with variables resolved and auth applied. The
+  // Content-Type header is reported separately in content_type.
+  repeated Header headers = 3;
+  string content_type = 4;
+  // The resolved body text: for GraphQL, the {"query","variables"[,"operationName"]} JSON.
+  string body = 5;
+  // For GraphQL bodies: body.graphql.subscriptionUrl if set (absolute, or
+  // relative to the base URL), else the request URL, with http(s) mapped to ws(s).
+  string websocket_url = 6;
+  bool insecure_skip_verify = 7;
+  // An isolated resolution problem (invalid URL or header); the other fields
+  // are filled as far as resolution got.
+  string error = 8;
 }
 
 message ExecuteRequest {

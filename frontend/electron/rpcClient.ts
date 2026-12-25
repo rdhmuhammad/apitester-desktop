@@ -81,7 +81,7 @@ import {
     UpdateSocketRequestRequest,
     UpdateURLRequest,
 } from "./rpc/gen/apitester/v1/restrequest.js"
-import {ExecuteRequest, RunPreScriptRequest, RuntimeServiceService} from "./rpc/gen/apitester/v1/runtime.js"
+import {ExecuteRequest, ResolveRequestRequest, RunPreScriptRequest, RuntimeServiceService} from "./rpc/gen/apitester/v1/runtime.js"
 import {
     DeleteTestRequest,
     ListTestsRequest,
@@ -161,6 +161,7 @@ export const RPC_METHODS = {
     RuntimeService: {
         execute: methodSpec(RuntimeServiceService.execute, ExecuteRequest),
         runPreScript: methodSpec(RuntimeServiceService.runPreScript, RunPreScriptRequest),
+        resolveRequest: methodSpec(RuntimeServiceService.resolveRequest, ResolveRequestRequest),
     },
     CollectionService: {
         listCollections: methodSpec(CollectionServiceService.listCollections, ListCollectionsRequest),

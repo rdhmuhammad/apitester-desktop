@@ -133,6 +133,8 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 **Flow**
 - Decide first: a new request type `graphql-ws` vs reusing WebSocket sessions with a protocol adapter. Record the choice in a decision page.
 
+**Status**: Done on 2026-12-25. We chose a protocol adapter on the GraphQL HTTP request, not a new request type. Subscribe resolves the request in Go (`RuntimeService.ResolveRequest`, no scripts) and opens it from Electron Main. The optional subscription URL is stored as `body.graphql.subscriptionUrl`. Details are in [[decisions/graphql-subscriptions-over-websocket]].
+
 ## Open questions for the user
 
 1. ~~GraphQL as a body mode or a separate request type?~~ **Decided 2026-12-25: body mode, like Postman.**
@@ -142,6 +144,7 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 
 ## Related pages
 
+- [[decisions/graphql-subscriptions-over-websocket]]
 - [[tasks/backlog]]
 - [[tasks/grpc-request-feature]]
 - [[decisions/go-request-runtime]]

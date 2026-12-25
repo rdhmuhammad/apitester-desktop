@@ -25,6 +25,19 @@ type ExecuteRequest struct {
 	InsecureSkipVerify *bool                       `json:"insecureSkipVerify,omitempty"`
 }
 
+// ResolvedRequest is a request resolved the way Execute would send it, for
+// callers that open their own connection (GraphQL subscriptions).
+type ResolvedRequest struct {
+	Method             string              `json:"method"`
+	URL                string              `json:"url"`
+	Headers            []collection.Header `json:"headers"`
+	ContentType        string              `json:"contentType,omitempty"`
+	Body               string              `json:"body,omitempty"`
+	WebSocketURL       string              `json:"websocketUrl,omitempty"`
+	InsecureSkipVerify bool                `json:"insecureSkipVerify"`
+	Error              string              `json:"error,omitempty"`
+}
+
 type ScriptResultEntry struct {
 	Type string          `json:"type"`
 	Data json.RawMessage `json:"data,omitempty"`

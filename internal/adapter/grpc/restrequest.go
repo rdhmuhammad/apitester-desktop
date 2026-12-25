@@ -258,9 +258,10 @@ func (h *RestRequestHandler) UpdateFormDataBody(ctx context.Context, req *apites
 
 func (h *RestRequestHandler) UpdateGraphQLBody(ctx context.Context, req *apitesterv1.UpdateGraphQLBodyRequest) (*apitesterv1.UpdateGraphQLBodyResponse, error) {
 	res, err := h.usecase.UpdateGraphQLBody(ctx, h.resolveCollectionID(ctx, req.GetCollectionId()), req.GetRequestId(), service.UpdateGraphQLBodyRequest{
-		Query:         req.GetQuery(),
-		Variables:     req.GetVariables(),
-		OperationName: req.OperationName,
+		Query:           req.GetQuery(),
+		Variables:       req.GetVariables(),
+		OperationName:   req.OperationName,
+		SubscriptionURL: req.SubscriptionUrl,
 	})
 	pb, mapErrRes := h.toRestProto(res, err)
 	if mapErrRes != nil {

@@ -8,7 +8,7 @@ import {
     type Versioned,
 } from "../services/requestConfig.ts"
 import type {ItemUrl, ReqAuth, Request, RequestBody, RequestURL} from "@/pages/editor/types/api.ts"
-import {nextGraphQLBody, withBodyMode} from "@/pages/editor/utils/graphqlBody.ts"
+import {nextGraphQLBody, withBodyMode, type GraphQLBodyUpdate} from "@/pages/editor/utils/graphqlBody.ts"
 import {useAppSelector} from "@/app/store/hooks.ts"
 import {selectActiveExampleId} from "@/app/slices/editorTabsSlice.ts"
 
@@ -279,7 +279,7 @@ export const useRequestConfig = (collectionId: string, requestId: string) => {
 
     // Saves a GraphQL body ({query, variables[, operationName]}) and switches the
     // body to GraphQL mode. An undefined operationName keeps the stored one.
-    const updateGraphQLBody = useCallback((graphql: {query: string; variables: string; operationName?: string}) => {
+    const updateGraphQLBody = useCallback((graphql: GraphQLBodyUpdate) => {
         const base = currentBody()
         const body: RequestBody = withBodyMode(base, "graphql", {graphql: nextGraphQLBody(base, graphql)})
         if (activeExample?.id) {

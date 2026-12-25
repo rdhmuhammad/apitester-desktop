@@ -1928,8 +1928,8 @@ func (x *UpdateFormDataBodyResponse) GetRequest() *RequestResponse {
 
 // UpdateGraphQLBodyRequest switches the body to GraphQL mode and stores the
 // Postman v2.1 shape {query, variables}. variables stays a string so {{var}}
-// placeholders and half-typed JSON survive saving. operation_name is left
-// unchanged when unset and cleared when set to "".
+// placeholders and half-typed JSON survive saving. operation_name and
+// subscription_url are left unchanged when unset and cleared when set to "".
 type UpdateGraphQLBodyRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"`
@@ -1937,8 +1937,10 @@ type UpdateGraphQLBodyRequest struct {
 	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
 	Variables     string                 `protobuf:"bytes,4,opt,name=variables,proto3" json:"variables,omitempty"`
 	OperationName *string                `protobuf:"bytes,5,opt,name=operation_name,json=operationName,proto3,oneof" json:"operation_name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// WebSocket endpoint for subscriptions when it differs from the request URL.
+	SubscriptionUrl *string `protobuf:"bytes,6,opt,name=subscription_url,json=subscriptionUrl,proto3,oneof" json:"subscription_url,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateGraphQLBodyRequest) Reset() {
@@ -2002,6 +2004,13 @@ func (x *UpdateGraphQLBodyRequest) GetVariables() string {
 func (x *UpdateGraphQLBodyRequest) GetOperationName() string {
 	if x != nil && x.OperationName != nil {
 		return *x.OperationName
+	}
+	return ""
+}
+
+func (x *UpdateGraphQLBodyRequest) GetSubscriptionUrl() string {
+	if x != nil && x.SubscriptionUrl != nil {
+		return *x.SubscriptionUrl
 	}
 	return ""
 }
@@ -2611,15 +2620,17 @@ const file_apitester_v1_restrequest_proto_rawDesc = "" +
 	"request_id\x18\x02 \x01(\tR\trequestId\x122\n" +
 	"\bformdata\x18\x03 \x03(\v2\x16.apitester.v1.PropertyR\bformdata\"U\n" +
 	"\x1aUpdateFormDataBodyResponse\x127\n" +
-	"\arequest\x18\x01 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest\"\xd1\x01\n" +
+	"\arequest\x18\x01 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest\"\x96\x02\n" +
 	"\x18UpdateGraphQLBodyRequest\x12#\n" +
 	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x02 \x01(\tR\trequestId\x12\x14\n" +
 	"\x05query\x18\x03 \x01(\tR\x05query\x12\x1c\n" +
 	"\tvariables\x18\x04 \x01(\tR\tvariables\x12*\n" +
-	"\x0eoperation_name\x18\x05 \x01(\tH\x00R\roperationName\x88\x01\x01B\x11\n" +
-	"\x0f_operation_name\"T\n" +
+	"\x0eoperation_name\x18\x05 \x01(\tH\x00R\roperationName\x88\x01\x01\x12.\n" +
+	"\x10subscription_url\x18\x06 \x01(\tH\x01R\x0fsubscriptionUrl\x88\x01\x01B\x11\n" +
+	"\x0f_operation_nameB\x13\n" +
+	"\x11_subscription_url\"T\n" +
 	"\x19UpdateGraphQLBodyResponse\x127\n" +
 	"\arequest\x18\x01 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest\"\x8c\x01\n" +
 	"\x1eUpdatePostRequestScriptRequest\x12#\n" +

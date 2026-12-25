@@ -1,17 +1,20 @@
-import React, {useEffect, useImperativeHandle, useMemo, useRef} from "react"
+import React, {useEffect, useId, useImperativeHandle, useMemo, useRef, useState} from "react"
 import {useDebouncedCallback} from "use-debounce"
 import {graphqlLanguageSupport} from "cm6-graphql"
 import {SandpackScriptEditor} from "@/components/ui/sandpack-script-editor.tsx"
+import {Input} from "@/components/ui/input.tsx"
 import {useCodeDiagnostic} from "@/hooks/useCodeDiagnostic.ts"
 import type {RequestBody} from "@/pages/editor/types/api.ts"
 import type {SandpackAdditionalLanguage} from "@/types/codeEditor.ts"
 import {readGraphQLBody, type NormalizedGraphQLBody} from "@/pages/editor/utils/graphqlBody.ts"
+import {isGraphQLSubscription} from "@/pages/editor/utils/graphqlOperations.ts"
 import {useCmVariableDialog} from "./useCmVariableDialog.tsx"
 
 export interface GraphQLBodyChange {
     query: string
     variables: string
     operationName?: string
+    subscriptionUrl?: string
 }
 
 interface GraphQLBodyEditorProps {
@@ -54,8 +57,25 @@ export const GraphQLBodyEditor = React.forwardRef<BodyEditorHandle, GraphQLBodyE
 
     const save = (patch: Partial<GraphQLBodyChange>) => {
         latest.current = {...latest.current, ...patch}
-        debouncedSave({query: latest.current.query, variables: latest.current.variables})
+        debouncedSave({
+            query: latest.current.query,
+            variables: latest.current.variables,
+            subscriptionUrl: latest.current.subscriptionUrl ?? "",
+        })
     }
+
+    // The subscription URL input keeps its own text while typing and follows
+    // the stored value when it changes and no save is pending.
+    const storedSubscriptionUrl = value.subscriptionUrl ?? ""
+    const [subscriptionUrl, setSubscriptionUrl] = useState(storedSubscriptionUrl)
+    const [seenSubscriptionUrl, setSeenSubscriptionUrl] = useState(storedSubscriptionUrl)
+    if (storedSubscriptionUrl !== seenSubscriptionUrl) {
+        setSeenSubscriptionUrl(storedSubscriptionUrl)
+        if (!debouncedSave.isPending()) setSubscriptionUrl(storedSubscriptionUrl)
+    }
+    const subscriptionUrlId = useId()
+    const isSubscription = useMemo(() => isGraphQLSubscription(value.query, value.operationName), [value.query, value.operationName])
+    const showSubscriptionUrl = isSubscription || Boolean(storedSubscriptionUrl) || Boolean(subscriptionUrl)
 
     useImperativeHandle(ref, () => ({
         flush: async () => {
@@ -74,6 +94,24 @@ export const GraphQLBodyEditor = React.forwardRef<BodyEditorHandle, GraphQLBodyE
 
     return (
         <div className="relative space-y-2" data-testid="graphql-body-editor">
+            {showSubscriptionUrl && (
+                <div className="flex flex-col gap-1.5">
+                    <label htmlFor={subscriptionUrlId} className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        Subscription URL
+                    </label>
+                    <Input
+                        id={subscriptionUrlId}
+                        value={subscriptionUrl}
+                        onChange={(event) => {
+                            setSubscriptionUrl(event.target.value)
+                            save({subscriptionUrl: event.target.value})
+                        }}
+                        placeholder="Same as the request URL (http → ws, https → wss)"
+                        className="h-8 font-mono text-xs"
+                        data-testid="graphql-subscription-url"
+                    />
+                </div>
+            )}
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-5">
                 <div className="flex min-w-0 flex-col gap-1.5 lg:col-span-3">
                     <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Query</span>
