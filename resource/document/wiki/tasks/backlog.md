@@ -2,7 +2,7 @@
 
 **Summary**: Living checklist of all pending, in-progress, and done tasks for the project. Updated by the agent when the user asks.
 **Sources**: User requests and session work.
-**Last updated**: 2026-12-06
+**Last updated**: 2026-12-25
 
 ---
 
@@ -10,6 +10,25 @@
 
 ## Todo
 
+Feature specs with full task details (acceptance criteria, flow, files) live in the linked wiki pages. They were written by the agent at the user's request on 2026-12-25, because `raw/tasks/` is user-authored. To run one, say "execute task <code>" and the agent reads the task section of the linked spec.
+
+GraphQL requests: [[tasks/graphql-request-feature]]
+- [ ] GQL-01 · GraphQL body editor and persistence (UpdateGraphQLBody RPC; stop GraphQL bodies turning into raw JSON)
+- [ ] GQL-02 · New GraphQL Request shortcut and GQL label (needs GQL-01)
+- [ ] GQL-03 · Schema introspection RPC and BoltDB cache (needs GQL-01)
+- [ ] GQL-04 · Schema-aware editor: autocomplete, validation, docs, operationName (needs GQL-03)
+- [ ] GQL-05 · GraphQL-aware response (errors badge), script tests, decision page (needs GQL-01)
+- [ ] GQL-06 · (Optional) GraphQL subscriptions over WebSocket (needs GQL-04)
+
+gRPC requests: [[tasks/grpc-request-feature]]
+- [ ] GRPC-00 · [Gate] Spike + decision: Go dynamic gRPC client (reflection, protocompile, dynamicpb) and streaming bridge
+- [ ] GRPC-01 · Collection model (`request.type = "grpc"`), create flow and editor shell (needs GRPC-00)
+- [ ] GRPC-02 · Schema loading: server reflection and .proto files (needs GRPC-01)
+- [ ] GRPC-03 · Unary invocation in the Go engine (needs GRPC-02)
+- [ ] GRPC-04 · Streaming calls: server, client, bidi sessions (needs GRPC-03)
+- [ ] GRPC-05 · Scripts for gRPC requests (needs GRPC-03)
+- [ ] GRPC-06 · Auth, grpc(s):// base URL and polish (needs GRPC-03)
+- [ ] GRPC-07 · E2E suite, docs and wiki (needs GRPC-04, GRPC-05, GRPC-06)
 
 ## Done
 
@@ -38,5 +57,7 @@
 ## Related pages
 
 - [[decisions/go-runtime-electron-ipc-and-grpc-migration]]
+- [[tasks/graphql-request-feature]]
+- [[tasks/grpc-request-feature]]
 - [[index]]
 - [[log]]
