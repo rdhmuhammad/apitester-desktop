@@ -9,6 +9,8 @@ import (
 	collectionService "github.com/rdhmuhammad/apitester/internal/service/collection"
 	"github.com/rdhmuhammad/apitester/internal/service/requestruntime"
 	"github.com/rdhmuhammad/apitester/internal/service/scriptruntime"
+	"github.com/rdhmuhammad/apitester/pkg/db"
+	"github.com/rdhmuhammad/apitester/pkg/elog"
 	"github.com/rdhmuhammad/apitester/shared/api"
 	"google.golang.org/grpc"
 )
@@ -24,7 +26,11 @@ func Register(app *api.Api) {
 		go func() {
 			_ = scriptService.Warmup(context.Background())
 		}()
-		runtimeService := requestruntime.NewUsecase(conn.Logger, colService, scriptService)
+		schemaRepo, err := db.NewRepository[requestruntime.GraphQLSchema](conn.DB, db.WithBucketName("GraphQLSchema"))
+		if err != nil {
+			elog.Panicf(elog.EIDGenericError, "failed to initialize the GraphQL schema repo: %v", err)
+		}
+		runtimeService := requestruntime.NewUsecase(conn.Logger, colService, scriptService, requestruntime.WithSchemaStore(schemaRepo))
 
 		apitesterv1.RegisterProjectServiceServer(reg, grpcadapter.NewProjectHandler(conn.Logger, conn.DB))
 		apitesterv1.RegisterEnvironmentServiceServer(reg, grpcadapter.NewEnvironmentHandler(conn.Logger, conn.DB))

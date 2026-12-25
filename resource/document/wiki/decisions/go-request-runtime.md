@@ -1,8 +1,8 @@
 # Go Request Runtime (`requestruntime`)
 
 **Summary**: Go-native HTTP/GraphQL request execution, called through `RuntimeService.Execute`. It combines the frontend's debounced request snapshot, collection variable / `BASE_URL` / `mock.*` / path-variable resolution, Extism WASM pre/post-request scripts, `net/http` execution that keeps restricted headers, transparent response decoding, and atomic variable persistence.
-**Sources**: `internal/service/requestruntime/dto.go`, `internal/service/requestruntime/resolver.go`, `internal/service/requestruntime/http_client.go`, `internal/service/requestruntime/response_decode.go`, `internal/service/requestruntime/usecase.go`, `internal/service/requestruntime/usecase_test.go`, `internal/service/requestruntime/response_decode_test.go`, `internal/service/requestruntime/truncation_test.go`, `internal/service/requestruntime/query_string_test.go`, `internal/adapter/grpc/runtime.go`, `internal/service/collection/usecase.go`, `frontend/src/layout/hooks/useSendRequest.ts`, `frontend/src/pages/editor/services/requestConfig.ts`, `frontend/src/pages/editor/components/RequestConfig/BodyEditor.tsx`
-**Last updated**: 2026-12-23
+**Sources**: `internal/service/requestruntime/dto.go`, `internal/service/requestruntime/resolver.go`, `internal/service/requestruntime/http_client.go`, `internal/service/requestruntime/response_decode.go`, `internal/service/requestruntime/usecase.go`, `internal/service/requestruntime/usecase_test.go`, `internal/service/requestruntime/resolve.go`, `internal/service/requestruntime/graphql_schema.go`, `internal/service/requestruntime/graphql_schema_test.go`, `internal/service/requestruntime/response_decode_test.go`, `internal/service/requestruntime/truncation_test.go`, `internal/service/requestruntime/query_string_test.go`, `internal/adapter/grpc/runtime.go`, `internal/service/collection/usecase.go`, `frontend/src/layout/hooks/useSendRequest.ts`, `frontend/src/pages/editor/services/requestConfig.ts`, `frontend/src/pages/editor/components/RequestConfig/BodyEditor.tsx`
+**Last updated**: 2026-12-25
 
 ---
 
@@ -57,6 +57,16 @@ Only infrastructure failures, such as a missing collection or a failed persisten
 ## ResolveRequest
 
 `RuntimeService.ResolveRequest` runs the same preparation as Execute (`prepareInitialState`: variables, `mock.*`, base URL, path variables, query parameters, inherited auth, headers, body) and returns the result without sending anything or running scripts. It returns the URL, headers with auth applied, `Content-Type`, the body (for GraphQL, the same payload as Send), a WebSocket URL for GraphQL bodies, the TLS setting, and an isolated `error`. GraphQL subscriptions use it ([[decisions/graphql-subscriptions-over-websocket]]).
+
+## GraphQL schema introspection and cache
+
+Four RPCs give the GraphQL editor its schema. They live in `graphql_schema.go`.
+
+- **`IntrospectGraphQL`** runs the same preparation as Execute, then replaces the method, body and `Content-Type` with graphql-js's classic introspection query (`POST`, `application/json`, `operationName: "IntrospectionQuery"`). It keeps the URL, query parameters, auth, headers and TLS setting. It runs no scripts and saves no variables. It stops after 30 seconds.
+- Failures are isolated in `error`, with the HTTP `status_code` when there was a reply: an unreachable server, a timeout, an HTTP error, a GraphQL `errors` reply (usually introspection turned off, so the message suggests importing a file), a reply that isn't JSON (with a snippet), or a `__schema` without types or `queryType`. A cancelled call returns the cancellation, as Execute does.
+- **The cache** is the BoltDB bucket `GraphQLSchema`, keyed `collectionId/requestId`, never the collection file. Each entry records `source` (`introspection` or `file`), `origin` (the resolved URL or the file path), `fetched_at` (Unix ms), and either `introspection_json` (`{"__schema": …}`, for graphql-js `buildClientSchema`) or `sdl` (for `buildSchema`). `GetGraphQLSchema` returns it, or no schema. `ClearGraphQLSchema` deletes it.
+- **An imported file wins.** While a `file` schema is cached, `IntrospectGraphQL` returns it with an explanation and fetches nothing, until the user clears it.
+- **`ImportGraphQLSchema`** reads one file of up to 50 MiB. Text starting with `{` is introspection JSON (`{"data": {"__schema"}}` or `{"__schema"}`); anything else is SDL, syntax-checked with `github.com/vektah/gqlparser/v2`. Syntax errors are `InvalidData` (gRPC InvalidArgument) with line and column. Semantic problems, such as an unknown type, still import, with a `warning`. A failed import keeps the previous schema.
 
 ## Known gaps
 

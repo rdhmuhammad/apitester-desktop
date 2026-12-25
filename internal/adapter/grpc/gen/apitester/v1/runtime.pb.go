@@ -22,6 +22,531 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// GraphQLSchema is the cached schema of one GraphQL request (BoltDB, never
+// the collection file). Exactly one of introspection_json and sdl is set.
+type GraphQLSchema struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"`
+	RequestId    string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// "introspection" (fetched from the server) or "file" (imported). An
+	// imported schema takes priority until it is cleared.
+	Source string `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
+	// The resolved URL the schema was fetched from, or the imported file path.
+	Origin string `protobuf:"bytes,4,opt,name=origin,proto3" json:"origin,omitempty"`
+	// When the schema was fetched or imported, in Unix milliseconds.
+	FetchedAt int64 `protobuf:"varint,5,opt,name=fetched_at,json=fetchedAt,proto3" json:"fetched_at,omitempty"`
+	// {"__schema": {...}}, ready for graphql-js buildClientSchema.
+	IntrospectionJson string `protobuf:"bytes,6,opt,name=introspection_json,json=introspectionJson,proto3" json:"introspection_json,omitempty"`
+	// Schema definition language, ready for graphql-js buildSchema.
+	Sdl           string `protobuf:"bytes,7,opt,name=sdl,proto3" json:"sdl,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GraphQLSchema) Reset() {
+	*x = GraphQLSchema{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GraphQLSchema) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GraphQLSchema) ProtoMessage() {}
+
+func (x *GraphQLSchema) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GraphQLSchema.ProtoReflect.Descriptor instead.
+func (*GraphQLSchema) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GraphQLSchema) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+func (x *GraphQLSchema) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *GraphQLSchema) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *GraphQLSchema) GetOrigin() string {
+	if x != nil {
+		return x.Origin
+	}
+	return ""
+}
+
+func (x *GraphQLSchema) GetFetchedAt() int64 {
+	if x != nil {
+		return x.FetchedAt
+	}
+	return 0
+}
+
+func (x *GraphQLSchema) GetIntrospectionJson() string {
+	if x != nil {
+		return x.IntrospectionJson
+	}
+	return ""
+}
+
+func (x *GraphQLSchema) GetSdl() string {
+	if x != nil {
+		return x.Sdl
+	}
+	return ""
+}
+
+// IntrospectGraphQLRequest sends the standard introspection query with the
+// request's resolved URL, auth, headers and TLS setting. Scripts do not run.
+type IntrospectGraphQLRequest struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId       string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"`
+	Request            *RequestResponse       `protobuf:"bytes,2,opt,name=request,proto3" json:"request,omitempty"`
+	InsecureSkipVerify *bool                  `protobuf:"varint,3,opt,name=insecure_skip_verify,json=insecureSkipVerify,proto3,oneof" json:"insecure_skip_verify,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *IntrospectGraphQLRequest) Reset() {
+	*x = IntrospectGraphQLRequest{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IntrospectGraphQLRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IntrospectGraphQLRequest) ProtoMessage() {}
+
+func (x *IntrospectGraphQLRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IntrospectGraphQLRequest.ProtoReflect.Descriptor instead.
+func (*IntrospectGraphQLRequest) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *IntrospectGraphQLRequest) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+func (x *IntrospectGraphQLRequest) GetRequest() *RequestResponse {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+func (x *IntrospectGraphQLRequest) GetInsecureSkipVerify() bool {
+	if x != nil && x.InsecureSkipVerify != nil {
+		return *x.InsecureSkipVerify
+	}
+	return false
+}
+
+type IntrospectGraphQLResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The fetched (and cached) schema; with error set, the imported schema in use, if any.
+	Schema *GraphQLSchema `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
+	// An isolated failure: unreachable server, timeout, HTTP error, introspection
+	// disabled (a GraphQL errors reply), or a reply that is not a schema.
+	Error         string `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	StatusCode    int32  `protobuf:"varint,3,opt,name=status_code,json=statusCode,proto3" json:"status_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IntrospectGraphQLResponse) Reset() {
+	*x = IntrospectGraphQLResponse{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IntrospectGraphQLResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IntrospectGraphQLResponse) ProtoMessage() {}
+
+func (x *IntrospectGraphQLResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IntrospectGraphQLResponse.ProtoReflect.Descriptor instead.
+func (*IntrospectGraphQLResponse) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *IntrospectGraphQLResponse) GetSchema() *GraphQLSchema {
+	if x != nil {
+		return x.Schema
+	}
+	return nil
+}
+
+func (x *IntrospectGraphQLResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *IntrospectGraphQLResponse) GetStatusCode() int32 {
+	if x != nil {
+		return x.StatusCode
+	}
+	return 0
+}
+
+type GetGraphQLSchemaRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetGraphQLSchemaRequest) Reset() {
+	*x = GetGraphQLSchemaRequest{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetGraphQLSchemaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetGraphQLSchemaRequest) ProtoMessage() {}
+
+func (x *GetGraphQLSchemaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetGraphQLSchemaRequest.ProtoReflect.Descriptor instead.
+func (*GetGraphQLSchemaRequest) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetGraphQLSchemaRequest) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+func (x *GetGraphQLSchemaRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+type GetGraphQLSchemaResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Unset when nothing is cached.
+	Schema        *GraphQLSchema `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetGraphQLSchemaResponse) Reset() {
+	*x = GetGraphQLSchemaResponse{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetGraphQLSchemaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetGraphQLSchemaResponse) ProtoMessage() {}
+
+func (x *GetGraphQLSchemaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetGraphQLSchemaResponse.ProtoReflect.Descriptor instead.
+func (*GetGraphQLSchemaResponse) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetGraphQLSchemaResponse) GetSchema() *GraphQLSchema {
+	if x != nil {
+		return x.Schema
+	}
+	return nil
+}
+
+// ImportGraphQLSchemaRequest imports an SDL (.graphql, .graphqls) or
+// introspection JSON file. Syntax errors are InvalidArgument with line and column.
+type ImportGraphQLSchemaRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	FilePath      string                 `protobuf:"bytes,3,opt,name=file_path,json=filePath,proto3" json:"file_path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportGraphQLSchemaRequest) Reset() {
+	*x = ImportGraphQLSchemaRequest{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportGraphQLSchemaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportGraphQLSchemaRequest) ProtoMessage() {}
+
+func (x *ImportGraphQLSchemaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportGraphQLSchemaRequest.ProtoReflect.Descriptor instead.
+func (*ImportGraphQLSchemaRequest) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ImportGraphQLSchemaRequest) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+func (x *ImportGraphQLSchemaRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *ImportGraphQLSchemaRequest) GetFilePath() string {
+	if x != nil {
+		return x.FilePath
+	}
+	return ""
+}
+
+type ImportGraphQLSchemaResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Schema *GraphQLSchema         `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
+	// Semantic schema problems that do not prevent using it.
+	Warning       string `protobuf:"bytes,2,opt,name=warning,proto3" json:"warning,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportGraphQLSchemaResponse) Reset() {
+	*x = ImportGraphQLSchemaResponse{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportGraphQLSchemaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportGraphQLSchemaResponse) ProtoMessage() {}
+
+func (x *ImportGraphQLSchemaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportGraphQLSchemaResponse.ProtoReflect.Descriptor instead.
+func (*ImportGraphQLSchemaResponse) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ImportGraphQLSchemaResponse) GetSchema() *GraphQLSchema {
+	if x != nil {
+		return x.Schema
+	}
+	return nil
+}
+
+func (x *ImportGraphQLSchemaResponse) GetWarning() string {
+	if x != nil {
+		return x.Warning
+	}
+	return ""
+}
+
+type ClearGraphQLSchemaRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClearGraphQLSchemaRequest) Reset() {
+	*x = ClearGraphQLSchemaRequest{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClearGraphQLSchemaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClearGraphQLSchemaRequest) ProtoMessage() {}
+
+func (x *ClearGraphQLSchemaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClearGraphQLSchemaRequest.ProtoReflect.Descriptor instead.
+func (*ClearGraphQLSchemaRequest) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ClearGraphQLSchemaRequest) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+func (x *ClearGraphQLSchemaRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+type ClearGraphQLSchemaResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClearGraphQLSchemaResponse) Reset() {
+	*x = ClearGraphQLSchemaResponse{}
+	mi := &file_apitester_v1_runtime_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClearGraphQLSchemaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClearGraphQLSchemaResponse) ProtoMessage() {}
+
+func (x *ClearGraphQLSchemaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_runtime_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClearGraphQLSchemaResponse.ProtoReflect.Descriptor instead.
+func (*ClearGraphQLSchemaResponse) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{8}
+}
+
 // ResolveRequestRequest resolves a request the way Execute would send it
 // (variables, base URL, path variables, query params, inherited auth,
 // headers) without running scripts or sending anything. GraphQL
@@ -37,7 +562,7 @@ type ResolveRequestRequest struct {
 
 func (x *ResolveRequestRequest) Reset() {
 	*x = ResolveRequestRequest{}
-	mi := &file_apitester_v1_runtime_proto_msgTypes[0]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -49,7 +574,7 @@ func (x *ResolveRequestRequest) String() string {
 func (*ResolveRequestRequest) ProtoMessage() {}
 
 func (x *ResolveRequestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_runtime_proto_msgTypes[0]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -62,7 +587,7 @@ func (x *ResolveRequestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveRequestRequest.ProtoReflect.Descriptor instead.
 func (*ResolveRequestRequest) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{0}
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ResolveRequestRequest) GetCollectionId() string {
@@ -110,7 +635,7 @@ type ResolveRequestResponse struct {
 
 func (x *ResolveRequestResponse) Reset() {
 	*x = ResolveRequestResponse{}
-	mi := &file_apitester_v1_runtime_proto_msgTypes[1]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -122,7 +647,7 @@ func (x *ResolveRequestResponse) String() string {
 func (*ResolveRequestResponse) ProtoMessage() {}
 
 func (x *ResolveRequestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_runtime_proto_msgTypes[1]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -135,7 +660,7 @@ func (x *ResolveRequestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveRequestResponse.ProtoReflect.Descriptor instead.
 func (*ResolveRequestResponse) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{1}
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ResolveRequestResponse) GetMethod() string {
@@ -205,7 +730,7 @@ type ExecuteRequest struct {
 
 func (x *ExecuteRequest) Reset() {
 	*x = ExecuteRequest{}
-	mi := &file_apitester_v1_runtime_proto_msgTypes[2]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -217,7 +742,7 @@ func (x *ExecuteRequest) String() string {
 func (*ExecuteRequest) ProtoMessage() {}
 
 func (x *ExecuteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_runtime_proto_msgTypes[2]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -230,7 +755,7 @@ func (x *ExecuteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecuteRequest.ProtoReflect.Descriptor instead.
 func (*ExecuteRequest) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{2}
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ExecuteRequest) GetCollectionId() string {
@@ -273,7 +798,7 @@ type ExecuteResponse struct {
 
 func (x *ExecuteResponse) Reset() {
 	*x = ExecuteResponse{}
-	mi := &file_apitester_v1_runtime_proto_msgTypes[3]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -285,7 +810,7 @@ func (x *ExecuteResponse) String() string {
 func (*ExecuteResponse) ProtoMessage() {}
 
 func (x *ExecuteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_runtime_proto_msgTypes[3]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -298,7 +823,7 @@ func (x *ExecuteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecuteResponse.ProtoReflect.Descriptor instead.
 func (*ExecuteResponse) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{3}
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ExecuteResponse) GetResponse() *ScriptResponseInput {
@@ -389,7 +914,7 @@ type RunPreScriptRequest struct {
 
 func (x *RunPreScriptRequest) Reset() {
 	*x = RunPreScriptRequest{}
-	mi := &file_apitester_v1_runtime_proto_msgTypes[4]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -401,7 +926,7 @@ func (x *RunPreScriptRequest) String() string {
 func (*RunPreScriptRequest) ProtoMessage() {}
 
 func (x *RunPreScriptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_runtime_proto_msgTypes[4]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -414,7 +939,7 @@ func (x *RunPreScriptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunPreScriptRequest.ProtoReflect.Descriptor instead.
 func (*RunPreScriptRequest) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{4}
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RunPreScriptRequest) GetScript() string {
@@ -455,7 +980,7 @@ type RunPreScriptResponse struct {
 
 func (x *RunPreScriptResponse) Reset() {
 	*x = RunPreScriptResponse{}
-	mi := &file_apitester_v1_runtime_proto_msgTypes[5]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -467,7 +992,7 @@ func (x *RunPreScriptResponse) String() string {
 func (*RunPreScriptResponse) ProtoMessage() {}
 
 func (x *RunPreScriptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_runtime_proto_msgTypes[5]
+	mi := &file_apitester_v1_runtime_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -480,7 +1005,7 @@ func (x *RunPreScriptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunPreScriptResponse.ProtoReflect.Descriptor instead.
 func (*RunPreScriptResponse) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{5}
+	return file_apitester_v1_runtime_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RunPreScriptResponse) GetOk() bool {
@@ -550,7 +1075,46 @@ var File_apitester_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_apitester_v1_runtime_proto_rawDesc = "" +
 	"\n" +
-	"\x1aapitester/v1/runtime.proto\x12\fapitester.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a\x18apitester/v1/types.proto\"\xc5\x01\n" +
+	"\x1aapitester/v1/runtime.proto\x12\fapitester.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a\x18apitester/v1/types.proto\"\xe3\x01\n" +
+	"\rGraphQLSchema\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x16\n" +
+	"\x06source\x18\x03 \x01(\tR\x06source\x12\x16\n" +
+	"\x06origin\x18\x04 \x01(\tR\x06origin\x12\x1d\n" +
+	"\n" +
+	"fetched_at\x18\x05 \x01(\x03R\tfetchedAt\x12-\n" +
+	"\x12introspection_json\x18\x06 \x01(\tR\x11introspectionJson\x12\x10\n" +
+	"\x03sdl\x18\a \x01(\tR\x03sdl\"\xc8\x01\n" +
+	"\x18IntrospectGraphQLRequest\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x127\n" +
+	"\arequest\x18\x02 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest\x125\n" +
+	"\x14insecure_skip_verify\x18\x03 \x01(\bH\x00R\x12insecureSkipVerify\x88\x01\x01B\x17\n" +
+	"\x15_insecure_skip_verify\"\x87\x01\n" +
+	"\x19IntrospectGraphQLResponse\x123\n" +
+	"\x06schema\x18\x01 \x01(\v2\x1b.apitester.v1.GraphQLSchemaR\x06schema\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\x12\x1f\n" +
+	"\vstatus_code\x18\x03 \x01(\x05R\n" +
+	"statusCode\"]\n" +
+	"\x17GetGraphQLSchemaRequest\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\"O\n" +
+	"\x18GetGraphQLSchemaResponse\x123\n" +
+	"\x06schema\x18\x01 \x01(\v2\x1b.apitester.v1.GraphQLSchemaR\x06schema\"}\n" +
+	"\x1aImportGraphQLSchemaRequest\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x1b\n" +
+	"\tfile_path\x18\x03 \x01(\tR\bfilePath\"l\n" +
+	"\x1bImportGraphQLSchemaResponse\x123\n" +
+	"\x06schema\x18\x01 \x01(\v2\x1b.apitester.v1.GraphQLSchemaR\x06schema\x12\x18\n" +
+	"\awarning\x18\x02 \x01(\tR\awarning\"_\n" +
+	"\x19ClearGraphQLSchemaRequest\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\"\x1c\n" +
+	"\x1aClearGraphQLSchemaResponse\"\xc5\x01\n" +
 	"\x15ResolveRequestRequest\x12#\n" +
 	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x127\n" +
 	"\arequest\x18\x02 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest\x125\n" +
@@ -603,11 +1167,15 @@ const file_apitester_v1_runtime_proto_rawDesc = "" +
 	"\fskip_request\x18\b \x01(\bR\vskipRequest\x12&\n" +
 	"\fnext_request\x18\t \x01(\tH\x01R\vnextRequest\x88\x01\x01B\t\n" +
 	"\a_resultB\x0f\n" +
-	"\r_next_request2\x8c\x02\n" +
+	"\r_next_request2\xaa\x05\n" +
 	"\x0eRuntimeService\x12F\n" +
 	"\aExecute\x12\x1c.apitester.v1.ExecuteRequest\x1a\x1d.apitester.v1.ExecuteResponse\x12U\n" +
 	"\fRunPreScript\x12!.apitester.v1.RunPreScriptRequest\x1a\".apitester.v1.RunPreScriptResponse\x12[\n" +
-	"\x0eResolveRequest\x12#.apitester.v1.ResolveRequestRequest\x1a$.apitester.v1.ResolveRequestResponseBUZSgithub.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1b\x06proto3"
+	"\x0eResolveRequest\x12#.apitester.v1.ResolveRequestRequest\x1a$.apitester.v1.ResolveRequestResponse\x12d\n" +
+	"\x11IntrospectGraphQL\x12&.apitester.v1.IntrospectGraphQLRequest\x1a'.apitester.v1.IntrospectGraphQLResponse\x12a\n" +
+	"\x10GetGraphQLSchema\x12%.apitester.v1.GetGraphQLSchemaRequest\x1a&.apitester.v1.GetGraphQLSchemaResponse\x12j\n" +
+	"\x13ImportGraphQLSchema\x12(.apitester.v1.ImportGraphQLSchemaRequest\x1a).apitester.v1.ImportGraphQLSchemaResponse\x12g\n" +
+	"\x12ClearGraphQLSchema\x12'.apitester.v1.ClearGraphQLSchemaRequest\x1a(.apitester.v1.ClearGraphQLSchemaResponseBUZSgithub.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1b\x06proto3"
 
 var (
 	file_apitester_v1_runtime_proto_rawDescOnce sync.Once
@@ -621,51 +1189,72 @@ func file_apitester_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_apitester_v1_runtime_proto_rawDescData
 }
 
-var file_apitester_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_apitester_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_apitester_v1_runtime_proto_goTypes = []any{
-	(*ResolveRequestRequest)(nil),  // 0: apitester.v1.ResolveRequestRequest
-	(*ResolveRequestResponse)(nil), // 1: apitester.v1.ResolveRequestResponse
-	(*ExecuteRequest)(nil),         // 2: apitester.v1.ExecuteRequest
-	(*ExecuteResponse)(nil),        // 3: apitester.v1.ExecuteResponse
-	(*RunPreScriptRequest)(nil),    // 4: apitester.v1.RunPreScriptRequest
-	(*RunPreScriptResponse)(nil),   // 5: apitester.v1.RunPreScriptResponse
-	nil,                            // 6: apitester.v1.RunPreScriptRequest.VariablesEntry
-	(*RequestResponse)(nil),        // 7: apitester.v1.RequestResponse
-	(*Header)(nil),                 // 8: apitester.v1.Header
-	(*ScriptResponseInput)(nil),    // 9: apitester.v1.ScriptResponseInput
-	(*ScriptResultEntry)(nil),      // 10: apitester.v1.ScriptResultEntry
-	(*VariableMutation)(nil),       // 11: apitester.v1.VariableMutation
-	(*ScriptLog)(nil),              // 12: apitester.v1.ScriptLog
-	(*ScriptTestResult)(nil),       // 13: apitester.v1.ScriptTestResult
-	(*structpb.Value)(nil),         // 14: google.protobuf.Value
+	(*GraphQLSchema)(nil),               // 0: apitester.v1.GraphQLSchema
+	(*IntrospectGraphQLRequest)(nil),    // 1: apitester.v1.IntrospectGraphQLRequest
+	(*IntrospectGraphQLResponse)(nil),   // 2: apitester.v1.IntrospectGraphQLResponse
+	(*GetGraphQLSchemaRequest)(nil),     // 3: apitester.v1.GetGraphQLSchemaRequest
+	(*GetGraphQLSchemaResponse)(nil),    // 4: apitester.v1.GetGraphQLSchemaResponse
+	(*ImportGraphQLSchemaRequest)(nil),  // 5: apitester.v1.ImportGraphQLSchemaRequest
+	(*ImportGraphQLSchemaResponse)(nil), // 6: apitester.v1.ImportGraphQLSchemaResponse
+	(*ClearGraphQLSchemaRequest)(nil),   // 7: apitester.v1.ClearGraphQLSchemaRequest
+	(*ClearGraphQLSchemaResponse)(nil),  // 8: apitester.v1.ClearGraphQLSchemaResponse
+	(*ResolveRequestRequest)(nil),       // 9: apitester.v1.ResolveRequestRequest
+	(*ResolveRequestResponse)(nil),      // 10: apitester.v1.ResolveRequestResponse
+	(*ExecuteRequest)(nil),              // 11: apitester.v1.ExecuteRequest
+	(*ExecuteResponse)(nil),             // 12: apitester.v1.ExecuteResponse
+	(*RunPreScriptRequest)(nil),         // 13: apitester.v1.RunPreScriptRequest
+	(*RunPreScriptResponse)(nil),        // 14: apitester.v1.RunPreScriptResponse
+	nil,                                 // 15: apitester.v1.RunPreScriptRequest.VariablesEntry
+	(*RequestResponse)(nil),             // 16: apitester.v1.RequestResponse
+	(*Header)(nil),                      // 17: apitester.v1.Header
+	(*ScriptResponseInput)(nil),         // 18: apitester.v1.ScriptResponseInput
+	(*ScriptResultEntry)(nil),           // 19: apitester.v1.ScriptResultEntry
+	(*VariableMutation)(nil),            // 20: apitester.v1.VariableMutation
+	(*ScriptLog)(nil),                   // 21: apitester.v1.ScriptLog
+	(*ScriptTestResult)(nil),            // 22: apitester.v1.ScriptTestResult
+	(*structpb.Value)(nil),              // 23: google.protobuf.Value
 }
 var file_apitester_v1_runtime_proto_depIdxs = []int32{
-	7,  // 0: apitester.v1.ResolveRequestRequest.request:type_name -> apitester.v1.RequestResponse
-	8,  // 1: apitester.v1.ResolveRequestResponse.headers:type_name -> apitester.v1.Header
-	7,  // 2: apitester.v1.ExecuteRequest.request:type_name -> apitester.v1.RequestResponse
-	9,  // 3: apitester.v1.ExecuteResponse.response:type_name -> apitester.v1.ScriptResponseInput
-	10, // 4: apitester.v1.ExecuteResponse.results:type_name -> apitester.v1.ScriptResultEntry
-	11, // 5: apitester.v1.ExecuteResponse.mutations:type_name -> apitester.v1.VariableMutation
-	12, // 6: apitester.v1.ExecuteResponse.logs:type_name -> apitester.v1.ScriptLog
-	13, // 7: apitester.v1.ExecuteResponse.tests:type_name -> apitester.v1.ScriptTestResult
-	7,  // 8: apitester.v1.RunPreScriptRequest.request:type_name -> apitester.v1.RequestResponse
-	6,  // 9: apitester.v1.RunPreScriptRequest.variables:type_name -> apitester.v1.RunPreScriptRequest.VariablesEntry
-	14, // 10: apitester.v1.RunPreScriptResponse.result:type_name -> google.protobuf.Value
-	7,  // 11: apitester.v1.RunPreScriptResponse.request:type_name -> apitester.v1.RequestResponse
-	11, // 12: apitester.v1.RunPreScriptResponse.mutations:type_name -> apitester.v1.VariableMutation
-	12, // 13: apitester.v1.RunPreScriptResponse.logs:type_name -> apitester.v1.ScriptLog
-	13, // 14: apitester.v1.RunPreScriptResponse.tests:type_name -> apitester.v1.ScriptTestResult
-	2,  // 15: apitester.v1.RuntimeService.Execute:input_type -> apitester.v1.ExecuteRequest
-	4,  // 16: apitester.v1.RuntimeService.RunPreScript:input_type -> apitester.v1.RunPreScriptRequest
-	0,  // 17: apitester.v1.RuntimeService.ResolveRequest:input_type -> apitester.v1.ResolveRequestRequest
-	3,  // 18: apitester.v1.RuntimeService.Execute:output_type -> apitester.v1.ExecuteResponse
-	5,  // 19: apitester.v1.RuntimeService.RunPreScript:output_type -> apitester.v1.RunPreScriptResponse
-	1,  // 20: apitester.v1.RuntimeService.ResolveRequest:output_type -> apitester.v1.ResolveRequestResponse
-	18, // [18:21] is the sub-list for method output_type
-	15, // [15:18] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	16, // 0: apitester.v1.IntrospectGraphQLRequest.request:type_name -> apitester.v1.RequestResponse
+	0,  // 1: apitester.v1.IntrospectGraphQLResponse.schema:type_name -> apitester.v1.GraphQLSchema
+	0,  // 2: apitester.v1.GetGraphQLSchemaResponse.schema:type_name -> apitester.v1.GraphQLSchema
+	0,  // 3: apitester.v1.ImportGraphQLSchemaResponse.schema:type_name -> apitester.v1.GraphQLSchema
+	16, // 4: apitester.v1.ResolveRequestRequest.request:type_name -> apitester.v1.RequestResponse
+	17, // 5: apitester.v1.ResolveRequestResponse.headers:type_name -> apitester.v1.Header
+	16, // 6: apitester.v1.ExecuteRequest.request:type_name -> apitester.v1.RequestResponse
+	18, // 7: apitester.v1.ExecuteResponse.response:type_name -> apitester.v1.ScriptResponseInput
+	19, // 8: apitester.v1.ExecuteResponse.results:type_name -> apitester.v1.ScriptResultEntry
+	20, // 9: apitester.v1.ExecuteResponse.mutations:type_name -> apitester.v1.VariableMutation
+	21, // 10: apitester.v1.ExecuteResponse.logs:type_name -> apitester.v1.ScriptLog
+	22, // 11: apitester.v1.ExecuteResponse.tests:type_name -> apitester.v1.ScriptTestResult
+	16, // 12: apitester.v1.RunPreScriptRequest.request:type_name -> apitester.v1.RequestResponse
+	15, // 13: apitester.v1.RunPreScriptRequest.variables:type_name -> apitester.v1.RunPreScriptRequest.VariablesEntry
+	23, // 14: apitester.v1.RunPreScriptResponse.result:type_name -> google.protobuf.Value
+	16, // 15: apitester.v1.RunPreScriptResponse.request:type_name -> apitester.v1.RequestResponse
+	20, // 16: apitester.v1.RunPreScriptResponse.mutations:type_name -> apitester.v1.VariableMutation
+	21, // 17: apitester.v1.RunPreScriptResponse.logs:type_name -> apitester.v1.ScriptLog
+	22, // 18: apitester.v1.RunPreScriptResponse.tests:type_name -> apitester.v1.ScriptTestResult
+	11, // 19: apitester.v1.RuntimeService.Execute:input_type -> apitester.v1.ExecuteRequest
+	13, // 20: apitester.v1.RuntimeService.RunPreScript:input_type -> apitester.v1.RunPreScriptRequest
+	9,  // 21: apitester.v1.RuntimeService.ResolveRequest:input_type -> apitester.v1.ResolveRequestRequest
+	1,  // 22: apitester.v1.RuntimeService.IntrospectGraphQL:input_type -> apitester.v1.IntrospectGraphQLRequest
+	3,  // 23: apitester.v1.RuntimeService.GetGraphQLSchema:input_type -> apitester.v1.GetGraphQLSchemaRequest
+	5,  // 24: apitester.v1.RuntimeService.ImportGraphQLSchema:input_type -> apitester.v1.ImportGraphQLSchemaRequest
+	7,  // 25: apitester.v1.RuntimeService.ClearGraphQLSchema:input_type -> apitester.v1.ClearGraphQLSchemaRequest
+	12, // 26: apitester.v1.RuntimeService.Execute:output_type -> apitester.v1.ExecuteResponse
+	14, // 27: apitester.v1.RuntimeService.RunPreScript:output_type -> apitester.v1.RunPreScriptResponse
+	10, // 28: apitester.v1.RuntimeService.ResolveRequest:output_type -> apitester.v1.ResolveRequestResponse
+	2,  // 29: apitester.v1.RuntimeService.IntrospectGraphQL:output_type -> apitester.v1.IntrospectGraphQLResponse
+	4,  // 30: apitester.v1.RuntimeService.GetGraphQLSchema:output_type -> apitester.v1.GetGraphQLSchemaResponse
+	6,  // 31: apitester.v1.RuntimeService.ImportGraphQLSchema:output_type -> apitester.v1.ImportGraphQLSchemaResponse
+	8,  // 32: apitester.v1.RuntimeService.ClearGraphQLSchema:output_type -> apitester.v1.ClearGraphQLSchemaResponse
+	26, // [26:33] is the sub-list for method output_type
+	19, // [19:26] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_apitester_v1_runtime_proto_init() }
@@ -674,17 +1263,18 @@ func file_apitester_v1_runtime_proto_init() {
 		return
 	}
 	file_apitester_v1_types_proto_init()
-	file_apitester_v1_runtime_proto_msgTypes[0].OneofWrappers = []any{}
-	file_apitester_v1_runtime_proto_msgTypes[2].OneofWrappers = []any{}
-	file_apitester_v1_runtime_proto_msgTypes[3].OneofWrappers = []any{}
-	file_apitester_v1_runtime_proto_msgTypes[5].OneofWrappers = []any{}
+	file_apitester_v1_runtime_proto_msgTypes[1].OneofWrappers = []any{}
+	file_apitester_v1_runtime_proto_msgTypes[9].OneofWrappers = []any{}
+	file_apitester_v1_runtime_proto_msgTypes[11].OneofWrappers = []any{}
+	file_apitester_v1_runtime_proto_msgTypes[12].OneofWrappers = []any{}
+	file_apitester_v1_runtime_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apitester_v1_runtime_proto_rawDesc), len(file_apitester_v1_runtime_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

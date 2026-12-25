@@ -11,7 +11,77 @@ service RuntimeService {
   rpc Execute(ExecuteRequest) returns (ExecuteResponse);
   rpc RunPreScript(RunPreScriptRequest) returns (RunPreScriptResponse);
   rpc ResolveRequest(ResolveRequestRequest) returns (ResolveRequestResponse);
+  rpc IntrospectGraphQL(IntrospectGraphQLRequest) returns (IntrospectGraphQLResponse);
+  rpc GetGraphQLSchema(GetGraphQLSchemaRequest) returns (GetGraphQLSchemaResponse);
+  rpc ImportGraphQLSchema(ImportGraphQLSchemaRequest) returns (ImportGraphQLSchemaResponse);
+  rpc ClearGraphQLSchema(ClearGraphQLSchemaRequest) returns (ClearGraphQLSchemaResponse);
 }
+
+// GraphQLSchema is the cached schema of one GraphQL request (BoltDB, never
+// the collection file). Exactly one of introspection_json and sdl is set.
+message GraphQLSchema {
+  string collection_id = 1;
+  string request_id = 2;
+  // "introspection" (fetched from the server) or "file" (imported). An
+  // imported schema takes priority until it is cleared.
+  string source = 3;
+  // The resolved URL the schema was fetched from, or the imported file path.
+  string origin = 4;
+  // When the schema was fetched or imported, in Unix milliseconds.
+  int64 fetched_at = 5;
+  // {"__schema": {...}}, ready for graphql-js buildClientSchema.
+  string introspection_json = 6;
+  // Schema definition language, ready for graphql-js buildSchema.
+  string sdl = 7;
+}
+
+// IntrospectGraphQLRequest sends the standard introspection query with the
+// request's resolved URL, auth, headers and TLS setting. Scripts do not run.
+message IntrospectGraphQLRequest {
+  string collection_id = 1;
+  RequestResponse request = 2;
+  optional bool insecure_skip_verify = 3;
+}
+
+message IntrospectGraphQLResponse {
+  // The fetched (and cached) schema; with error set, the imported schema in use, if any.
+  GraphQLSchema schema = 1;
+  // An isolated failure: unreachable server, timeout, HTTP error, introspection
+  // disabled (a GraphQL errors reply), or a reply that is not a schema.
+  string error = 2;
+  int32 status_code = 3;
+}
+
+message GetGraphQLSchemaRequest {
+  string collection_id = 1;
+  string request_id = 2;
+}
+
+message GetGraphQLSchemaResponse {
+  // Unset when nothing is cached.
+  GraphQLSchema schema = 1;
+}
+
+// ImportGraphQLSchemaRequest imports an SDL (.graphql, .graphqls) or
+// introspection JSON file. Syntax errors are InvalidArgument with line and column.
+message ImportGraphQLSchemaRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  string file_path = 3;
+}
+
+message ImportGraphQLSchemaResponse {
+  GraphQLSchema schema = 1;
+  // Semantic schema problems that do not prevent using it.
+  string warning = 2;
+}
+
+message ClearGraphQLSchemaRequest {
+  string collection_id = 1;
+  string request_id = 2;
+}
+
+message ClearGraphQLSchemaResponse {}
 
 // ResolveRequestRequest resolves a request the way Execute would send it
 // (variables, base URL, path variables, query params, inherited auth,

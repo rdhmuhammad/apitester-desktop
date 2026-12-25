@@ -93,6 +93,8 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 - Reuse `prepareInitialState`, `buildPreparedConfig`, `buildTargetURL` and `applyWireHeaders` from `requestruntime`. Swap the body for the introspection query and skip scripts and variable persistence.
 - Add a BoltDB bucket for schemas. Add both RPCs and the renderer plumbing.
 
+**Status**: Done on 2026-12-25. The code is in `internal/service/requestruntime/graphql_schema.go` (not `graphql_introspect.go`, because it also holds import, get and clear). Four `RuntimeService` RPCs: `IntrospectGraphQL`, `GetGraphQLSchema`, `ImportGraphQLSchema`, `ClearGraphQLSchema`, all sharing a `GraphQLSchema` message (`source`, `origin`, `fetched_at`, and either `introspection_json` or `sdl`). Introspection sends graphql-js's classic introspection query as a `POST` with the request's resolved URL, query parameters, auth, headers and TLS setting, runs no scripts, and stops after 30 seconds. Failures come back in `error`, not as gRPC errors. An imported file takes priority: Introspect returns it with an explanation and doesn't fetch until it is cleared. The cache is the BoltDB bucket `GraphQLSchema`, keyed `collectionId/requestId`. Import accepts SDL (gqlparser syntax check, errors with line and column; semantic problems become a `warning`) or introspection JSON (`{"data": {"__schema"}}` or `{"__schema"}`), up to 50 MiB. The renderer service is `pages/editor/services/graphqlSchema.ts`. Details are in [[decisions/go-request-runtime]].
+
 ### GQL-04 · Schema-aware editor: autocomplete, validation, docs
 - **dependency**: GQL-03
 - **files**: `frontend/package.json` (`graphql`, `cm6-graphql`), the GraphQL editor component, a new `GraphQLDocsPanel.tsx`

@@ -125,6 +125,14 @@ import type {
 import type {
     ExecuteRequest,
     ExecuteResponse,
+    ClearGraphQLSchemaRequest,
+    ClearGraphQLSchemaResponse,
+    GetGraphQLSchemaRequest,
+    GetGraphQLSchemaResponse,
+    ImportGraphQLSchemaRequest,
+    ImportGraphQLSchemaResponse,
+    IntrospectGraphQLRequest,
+    IntrospectGraphQLResponse,
     ResolveRequestRequest,
     ResolveRequestResponse,
     RunPreScriptRequest,
@@ -176,6 +184,10 @@ export interface RpcContracts {
         execute: UnaryContract<ExecuteRequest, ExecuteResponse>
         runPreScript: UnaryContract<RunPreScriptRequest, RunPreScriptResponse>
         resolveRequest: UnaryContract<ResolveRequestRequest, ResolveRequestResponse>
+        introspectGraphQl: UnaryContract<IntrospectGraphQLRequest, IntrospectGraphQLResponse>
+        getGraphQlSchema: UnaryContract<GetGraphQLSchemaRequest, GetGraphQLSchemaResponse>
+        importGraphQlSchema: UnaryContract<ImportGraphQLSchemaRequest, ImportGraphQLSchemaResponse>
+        clearGraphQlSchema: UnaryContract<ClearGraphQLSchemaRequest, ClearGraphQLSchemaResponse>
     }
     CollectionService: {
         listCollections: UnaryContract<ListCollectionsRequest, ListCollectionsResponse>

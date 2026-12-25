@@ -19,9 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RuntimeService_Execute_FullMethodName        = "/apitester.v1.RuntimeService/Execute"
-	RuntimeService_RunPreScript_FullMethodName   = "/apitester.v1.RuntimeService/RunPreScript"
-	RuntimeService_ResolveRequest_FullMethodName = "/apitester.v1.RuntimeService/ResolveRequest"
+	RuntimeService_Execute_FullMethodName             = "/apitester.v1.RuntimeService/Execute"
+	RuntimeService_RunPreScript_FullMethodName        = "/apitester.v1.RuntimeService/RunPreScript"
+	RuntimeService_ResolveRequest_FullMethodName      = "/apitester.v1.RuntimeService/ResolveRequest"
+	RuntimeService_IntrospectGraphQL_FullMethodName   = "/apitester.v1.RuntimeService/IntrospectGraphQL"
+	RuntimeService_GetGraphQLSchema_FullMethodName    = "/apitester.v1.RuntimeService/GetGraphQLSchema"
+	RuntimeService_ImportGraphQLSchema_FullMethodName = "/apitester.v1.RuntimeService/ImportGraphQLSchema"
+	RuntimeService_ClearGraphQLSchema_FullMethodName  = "/apitester.v1.RuntimeService/ClearGraphQLSchema"
 )
 
 // RuntimeServiceClient is the client API for RuntimeService service.
@@ -31,6 +35,10 @@ type RuntimeServiceClient interface {
 	Execute(ctx context.Context, in *ExecuteRequest, opts ...grpc.CallOption) (*ExecuteResponse, error)
 	RunPreScript(ctx context.Context, in *RunPreScriptRequest, opts ...grpc.CallOption) (*RunPreScriptResponse, error)
 	ResolveRequest(ctx context.Context, in *ResolveRequestRequest, opts ...grpc.CallOption) (*ResolveRequestResponse, error)
+	IntrospectGraphQL(ctx context.Context, in *IntrospectGraphQLRequest, opts ...grpc.CallOption) (*IntrospectGraphQLResponse, error)
+	GetGraphQLSchema(ctx context.Context, in *GetGraphQLSchemaRequest, opts ...grpc.CallOption) (*GetGraphQLSchemaResponse, error)
+	ImportGraphQLSchema(ctx context.Context, in *ImportGraphQLSchemaRequest, opts ...grpc.CallOption) (*ImportGraphQLSchemaResponse, error)
+	ClearGraphQLSchema(ctx context.Context, in *ClearGraphQLSchemaRequest, opts ...grpc.CallOption) (*ClearGraphQLSchemaResponse, error)
 }
 
 type runtimeServiceClient struct {
@@ -71,6 +79,46 @@ func (c *runtimeServiceClient) ResolveRequest(ctx context.Context, in *ResolveRe
 	return out, nil
 }
 
+func (c *runtimeServiceClient) IntrospectGraphQL(ctx context.Context, in *IntrospectGraphQLRequest, opts ...grpc.CallOption) (*IntrospectGraphQLResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IntrospectGraphQLResponse)
+	err := c.cc.Invoke(ctx, RuntimeService_IntrospectGraphQL_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *runtimeServiceClient) GetGraphQLSchema(ctx context.Context, in *GetGraphQLSchemaRequest, opts ...grpc.CallOption) (*GetGraphQLSchemaResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetGraphQLSchemaResponse)
+	err := c.cc.Invoke(ctx, RuntimeService_GetGraphQLSchema_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *runtimeServiceClient) ImportGraphQLSchema(ctx context.Context, in *ImportGraphQLSchemaRequest, opts ...grpc.CallOption) (*ImportGraphQLSchemaResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ImportGraphQLSchemaResponse)
+	err := c.cc.Invoke(ctx, RuntimeService_ImportGraphQLSchema_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *runtimeServiceClient) ClearGraphQLSchema(ctx context.Context, in *ClearGraphQLSchemaRequest, opts ...grpc.CallOption) (*ClearGraphQLSchemaResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ClearGraphQLSchemaResponse)
+	err := c.cc.Invoke(ctx, RuntimeService_ClearGraphQLSchema_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RuntimeServiceServer is the server API for RuntimeService service.
 // All implementations must embed UnimplementedRuntimeServiceServer
 // for forward compatibility.
@@ -78,6 +126,10 @@ type RuntimeServiceServer interface {
 	Execute(context.Context, *ExecuteRequest) (*ExecuteResponse, error)
 	RunPreScript(context.Context, *RunPreScriptRequest) (*RunPreScriptResponse, error)
 	ResolveRequest(context.Context, *ResolveRequestRequest) (*ResolveRequestResponse, error)
+	IntrospectGraphQL(context.Context, *IntrospectGraphQLRequest) (*IntrospectGraphQLResponse, error)
+	GetGraphQLSchema(context.Context, *GetGraphQLSchemaRequest) (*GetGraphQLSchemaResponse, error)
+	ImportGraphQLSchema(context.Context, *ImportGraphQLSchemaRequest) (*ImportGraphQLSchemaResponse, error)
+	ClearGraphQLSchema(context.Context, *ClearGraphQLSchemaRequest) (*ClearGraphQLSchemaResponse, error)
 	mustEmbedUnimplementedRuntimeServiceServer()
 }
 
@@ -96,6 +148,18 @@ func (UnimplementedRuntimeServiceServer) RunPreScript(context.Context, *RunPreSc
 }
 func (UnimplementedRuntimeServiceServer) ResolveRequest(context.Context, *ResolveRequestRequest) (*ResolveRequestResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResolveRequest not implemented")
+}
+func (UnimplementedRuntimeServiceServer) IntrospectGraphQL(context.Context, *IntrospectGraphQLRequest) (*IntrospectGraphQLResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method IntrospectGraphQL not implemented")
+}
+func (UnimplementedRuntimeServiceServer) GetGraphQLSchema(context.Context, *GetGraphQLSchemaRequest) (*GetGraphQLSchemaResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetGraphQLSchema not implemented")
+}
+func (UnimplementedRuntimeServiceServer) ImportGraphQLSchema(context.Context, *ImportGraphQLSchemaRequest) (*ImportGraphQLSchemaResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ImportGraphQLSchema not implemented")
+}
+func (UnimplementedRuntimeServiceServer) ClearGraphQLSchema(context.Context, *ClearGraphQLSchemaRequest) (*ClearGraphQLSchemaResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ClearGraphQLSchema not implemented")
 }
 func (UnimplementedRuntimeServiceServer) mustEmbedUnimplementedRuntimeServiceServer() {}
 func (UnimplementedRuntimeServiceServer) testEmbeddedByValue()                        {}
@@ -172,6 +236,78 @@ func _RuntimeService_ResolveRequest_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RuntimeService_IntrospectGraphQL_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IntrospectGraphQLRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RuntimeServiceServer).IntrospectGraphQL(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RuntimeService_IntrospectGraphQL_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RuntimeServiceServer).IntrospectGraphQL(ctx, req.(*IntrospectGraphQLRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RuntimeService_GetGraphQLSchema_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetGraphQLSchemaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RuntimeServiceServer).GetGraphQLSchema(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RuntimeService_GetGraphQLSchema_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RuntimeServiceServer).GetGraphQLSchema(ctx, req.(*GetGraphQLSchemaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RuntimeService_ImportGraphQLSchema_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ImportGraphQLSchemaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RuntimeServiceServer).ImportGraphQLSchema(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RuntimeService_ImportGraphQLSchema_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RuntimeServiceServer).ImportGraphQLSchema(ctx, req.(*ImportGraphQLSchemaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RuntimeService_ClearGraphQLSchema_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClearGraphQLSchemaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RuntimeServiceServer).ClearGraphQLSchema(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RuntimeService_ClearGraphQLSchema_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RuntimeServiceServer).ClearGraphQLSchema(ctx, req.(*ClearGraphQLSchemaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RuntimeService_ServiceDesc is the grpc.ServiceDesc for RuntimeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -190,6 +326,22 @@ var RuntimeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResolveRequest",
 			Handler:    _RuntimeService_ResolveRequest_Handler,
+		},
+		{
+			MethodName: "IntrospectGraphQL",
+			Handler:    _RuntimeService_IntrospectGraphQL_Handler,
+		},
+		{
+			MethodName: "GetGraphQLSchema",
+			Handler:    _RuntimeService_GetGraphQLSchema_Handler,
+		},
+		{
+			MethodName: "ImportGraphQLSchema",
+			Handler:    _RuntimeService_ImportGraphQLSchema_Handler,
+		},
+		{
+			MethodName: "ClearGraphQLSchema",
+			Handler:    _RuntimeService_ClearGraphQLSchema_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -81,7 +81,16 @@ import {
     UpdateSocketRequestRequest,
     UpdateURLRequest,
 } from "./rpc/gen/apitester/v1/restrequest.js"
-import {ExecuteRequest, ResolveRequestRequest, RunPreScriptRequest, RuntimeServiceService} from "./rpc/gen/apitester/v1/runtime.js"
+import {
+    ClearGraphQLSchemaRequest,
+    ExecuteRequest,
+    GetGraphQLSchemaRequest,
+    ImportGraphQLSchemaRequest,
+    IntrospectGraphQLRequest,
+    ResolveRequestRequest,
+    RunPreScriptRequest,
+    RuntimeServiceService,
+} from "./rpc/gen/apitester/v1/runtime.js"
 import {
     DeleteTestRequest,
     ListTestsRequest,
@@ -162,6 +171,10 @@ export const RPC_METHODS = {
         execute: methodSpec(RuntimeServiceService.execute, ExecuteRequest),
         runPreScript: methodSpec(RuntimeServiceService.runPreScript, RunPreScriptRequest),
         resolveRequest: methodSpec(RuntimeServiceService.resolveRequest, ResolveRequestRequest),
+        introspectGraphQl: methodSpec(RuntimeServiceService.introspectGraphQl, IntrospectGraphQLRequest),
+        getGraphQlSchema: methodSpec(RuntimeServiceService.getGraphQlSchema, GetGraphQLSchemaRequest),
+        importGraphQlSchema: methodSpec(RuntimeServiceService.importGraphQlSchema, ImportGraphQLSchemaRequest),
+        clearGraphQlSchema: methodSpec(RuntimeServiceService.clearGraphQlSchema, ClearGraphQLSchemaRequest),
     },
     CollectionService: {
         listCollections: methodSpec(CollectionServiceService.listCollections, ListCollectionsRequest),

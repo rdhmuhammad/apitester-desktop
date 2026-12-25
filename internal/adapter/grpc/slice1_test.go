@@ -34,6 +34,7 @@ type slice1Stub struct {
 	execSawCtx        bool
 	execIn            runtimeSvc.ExecuteRequest
 	resolveIn         runtimeSvc.ExecuteRequest
+	cleared           string
 	preSawCtx         bool
 	preIn             scriptruntime.PreRequestInput
 	preOut            scriptruntime.PreRequestOutput
@@ -102,6 +103,36 @@ func (s *slice1Stub) GetRequestTree(_ context.Context) ([]treeSvc.RequestTree, e
 func (s *slice1Stub) GetTestSuiteTree(_ context.Context, collectionID string) ([]treeSvc.RequestTree, error) {
 	s.treeCollectionID = collectionID
 	return []treeSvc.RequestTree{{ID: "t1", Name: "smoke", Category: "TESTSUITE"}}, s.err
+}
+
+func (s *slice1Stub) IntrospectGraphQL(_ context.Context, in runtimeSvc.ExecuteRequest) (runtimeSvc.IntrospectResult, error) {
+	s.resolveIn = in
+	if s.err != nil {
+		return runtimeSvc.IntrospectResult{}, s.err
+	}
+	return runtimeSvc.IntrospectResult{
+		Schema:     &runtimeSvc.GraphQLSchema{CollectionID: in.CollectionID, RequestID: in.Request.ID, Source: "introspection", Origin: "https://api.test/graphql", FetchedAt: 7, IntrospectionJSON: `{"__schema":{}}`},
+		StatusCode: 200,
+	}, nil
+}
+
+func (s *slice1Stub) GetGraphQLSchema(_ context.Context, collectionID, requestID string) (*runtimeSvc.GraphQLSchema, error) {
+	if requestID == "none" {
+		return nil, s.err
+	}
+	return &runtimeSvc.GraphQLSchema{CollectionID: collectionID, RequestID: requestID, Source: "file", SDL: "type Query { a: Int }"}, s.err
+}
+
+func (s *slice1Stub) ImportGraphQLSchema(_ context.Context, collectionID, requestID, filePath string) (runtimeSvc.ImportResult, error) {
+	if s.err != nil {
+		return runtimeSvc.ImportResult{}, s.err
+	}
+	return runtimeSvc.ImportResult{Schema: &runtimeSvc.GraphQLSchema{CollectionID: collectionID, RequestID: requestID, Source: "file", Origin: filePath, SDL: "type Query { a: Int }"}, Warning: "w"}, nil
+}
+
+func (s *slice1Stub) ClearGraphQLSchema(_ context.Context, _, requestID string) error {
+	s.cleared = requestID
+	return s.err
 }
 
 func (s *slice1Stub) ResolveRequest(_ context.Context, in runtimeSvc.ExecuteRequest) (runtimeSvc.ResolvedRequest, error) {
@@ -272,6 +303,29 @@ func TestSlice1Services_RoundTripAndErrors(t *testing.T) {
 	}
 	if resolved.GetWebsocketUrl() != "wss://api.test/graphql" || len(resolved.GetHeaders()) != 1 || resolved.GetHeaders()[0].GetValue() != "Bearer t" || resolved.GetBody() == "" {
 		t.Fatalf("ResolveRequest = %+v", resolved)
+	}
+
+	introspected, err := rtClient.IntrospectGraphQL(ctx, &apitesterv1.IntrospectGraphQLRequest{
+		CollectionId: "col-3",
+		Request:      &apitesterv1.RequestResponse{Id: "req-gql", Method: "POST", Url: &apitesterv1.RequestURL{Raw: "/graphql"}},
+	})
+	if err != nil || introspected.GetStatusCode() != 200 || introspected.GetSchema().GetRequestId() != "req-gql" || introspected.GetSchema().GetIntrospectionJson() == "" || introspected.GetSchema().GetFetchedAt() != 7 {
+		t.Fatalf("IntrospectGraphQL = %+v, %v", introspected, err)
+	}
+	got, err := rtClient.GetGraphQLSchema(ctx, &apitesterv1.GetGraphQLSchemaRequest{CollectionId: "col-3", RequestId: "req-gql"})
+	if err != nil || got.GetSchema().GetSource() != "file" || got.GetSchema().GetSdl() == "" {
+		t.Fatalf("GetGraphQLSchema = %+v, %v", got, err)
+	}
+	none, err := rtClient.GetGraphQLSchema(ctx, &apitesterv1.GetGraphQLSchemaRequest{CollectionId: "col-3", RequestId: "none"})
+	if err != nil || none.Schema != nil {
+		t.Fatalf("GetGraphQLSchema(none) = %+v, %v, want no schema", none, err)
+	}
+	imported, err := rtClient.ImportGraphQLSchema(ctx, &apitesterv1.ImportGraphQLSchemaRequest{CollectionId: "col-3", RequestId: "req-gql", FilePath: "/tmp/s.graphql"})
+	if err != nil || imported.GetSchema().GetOrigin() != "/tmp/s.graphql" || imported.GetWarning() != "w" {
+		t.Fatalf("ImportGraphQLSchema = %+v, %v", imported, err)
+	}
+	if _, err := rtClient.ClearGraphQLSchema(ctx, &apitesterv1.ClearGraphQLSchemaRequest{CollectionId: "col-3", RequestId: "req-gql"}); err != nil || stub.cleared != "req-gql" {
+		t.Fatalf("ClearGraphQLSchema err=%v cleared=%q", err, stub.cleared)
 	}
 
 	preRes, err := rtClient.RunPreScript(ctx, &apitesterv1.RunPreScriptRequest{

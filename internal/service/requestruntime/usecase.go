@@ -15,14 +15,19 @@ type Usecase struct {
 	errHandler localerror.HandleError
 	collection CollectionPort
 	scripts    ScriptPort
+	schemas    SchemaStore
 }
 
-func NewUsecase(lg logger.Logger, col CollectionPort, scripts ScriptPort) *Usecase {
-	return &Usecase{
+func NewUsecase(lg logger.Logger, col CollectionPort, scripts ScriptPort, opts ...Option) *Usecase {
+	u := &Usecase{
 		errHandler: localerror.NewHandlerError(lg),
 		collection: col,
 		scripts:    scripts,
 	}
+	for _, opt := range opts {
+		opt(u)
+	}
+	return u
 }
 
 func (u *Usecase) Execute(ctx context.Context, in ExecuteRequest) (ExecuteResponse, error) {

@@ -34,6 +34,87 @@ export const protobufPackage = "apitester.v1";
 export const protobufFileName = "apitester/v1/runtime.proto";
 
 /**
+ * GraphQLSchema is the cached schema of one GraphQL request (BoltDB, never
+ * the collection file). Exactly one of introspection_json and sdl is set.
+ */
+export interface GraphQLSchema {
+  collectionId: string;
+  requestId: string;
+  /**
+   * "introspection" (fetched from the server) or "file" (imported). An
+   * imported schema takes priority until it is cleared.
+   */
+  source: string;
+  /** The resolved URL the schema was fetched from, or the imported file path. */
+  origin: string;
+  /** When the schema was fetched or imported, in Unix milliseconds. */
+  fetchedAt: number;
+  /** {"__schema": {...}}, ready for graphql-js buildClientSchema. */
+  introspectionJson: string;
+  /** Schema definition language, ready for graphql-js buildSchema. */
+  sdl: string;
+}
+
+/**
+ * IntrospectGraphQLRequest sends the standard introspection query with the
+ * request's resolved URL, auth, headers and TLS setting. Scripts do not run.
+ */
+export interface IntrospectGraphQLRequest {
+  collectionId: string;
+  request?: RequestResponse | undefined;
+  insecureSkipVerify?: boolean | undefined;
+}
+
+export interface IntrospectGraphQLResponse {
+  /** The fetched (and cached) schema; with error set, the imported schema in use, if any. */
+  schema?:
+    | GraphQLSchema
+    | undefined;
+  /**
+   * An isolated failure: unreachable server, timeout, HTTP error, introspection
+   * disabled (a GraphQL errors reply), or a reply that is not a schema.
+   */
+  error: string;
+  statusCode: number;
+}
+
+export interface GetGraphQLSchemaRequest {
+  collectionId: string;
+  requestId: string;
+}
+
+export interface GetGraphQLSchemaResponse {
+  /** Unset when nothing is cached. */
+  schema?: GraphQLSchema | undefined;
+}
+
+/**
+ * ImportGraphQLSchemaRequest imports an SDL (.graphql, .graphqls) or
+ * introspection JSON file. Syntax errors are InvalidArgument with line and column.
+ */
+export interface ImportGraphQLSchemaRequest {
+  collectionId: string;
+  requestId: string;
+  filePath: string;
+}
+
+export interface ImportGraphQLSchemaResponse {
+  schema?:
+    | GraphQLSchema
+    | undefined;
+  /** Semantic schema problems that do not prevent using it. */
+  warning: string;
+}
+
+export interface ClearGraphQLSchemaRequest {
+  collectionId: string;
+  requestId: string;
+}
+
+export interface ClearGraphQLSchemaResponse {
+}
+
+/**
  * ResolveRequestRequest resolves a request the way Execute would send it
  * (variables, base URL, path variables, query params, inherited auth,
  * headers) without running scripts or sending anything. GraphQL
@@ -112,6 +193,912 @@ export interface RunPreScriptResponse {
   skipRequest: boolean;
   nextRequest?: string | undefined;
 }
+
+function createBaseGraphQLSchema(): GraphQLSchema {
+  return { collectionId: "", requestId: "", source: "", origin: "", fetchedAt: 0, introspectionJson: "", sdl: "" };
+}
+
+export const GraphQLSchema: MessageFns<GraphQLSchema> = {
+  encode(message: GraphQLSchema, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.collectionId !== "") {
+      writer.uint32(10).string(message.collectionId);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(18).string(message.requestId);
+    }
+    if (message.source !== "") {
+      writer.uint32(26).string(message.source);
+    }
+    if (message.origin !== "") {
+      writer.uint32(34).string(message.origin);
+    }
+    if (message.fetchedAt !== 0) {
+      writer.uint32(40).int64(message.fetchedAt);
+    }
+    if (message.introspectionJson !== "") {
+      writer.uint32(50).string(message.introspectionJson);
+    }
+    if (message.sdl !== "") {
+      writer.uint32(58).string(message.sdl);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GraphQLSchema {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGraphQLSchema();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.collectionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.source = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.origin = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.fetchedAt = longToNumber(reader.int64());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.introspectionJson = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.sdl = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GraphQLSchema {
+    return {
+      collectionId: isSet(object.collectionId)
+        ? globalThis.String(object.collectionId)
+        : isSet(object.collection_id)
+        ? globalThis.String(object.collection_id)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+      source: isSet(object.source) ? globalThis.String(object.source) : "",
+      origin: isSet(object.origin) ? globalThis.String(object.origin) : "",
+      fetchedAt: isSet(object.fetchedAt)
+        ? globalThis.Number(object.fetchedAt)
+        : isSet(object.fetched_at)
+        ? globalThis.Number(object.fetched_at)
+        : 0,
+      introspectionJson: isSet(object.introspectionJson)
+        ? globalThis.String(object.introspectionJson)
+        : isSet(object.introspection_json)
+        ? globalThis.String(object.introspection_json)
+        : "",
+      sdl: isSet(object.sdl) ? globalThis.String(object.sdl) : "",
+    };
+  },
+
+  toJSON(message: GraphQLSchema): unknown {
+    const obj: any = {};
+    if (message.collectionId !== "") {
+      obj.collectionId = message.collectionId;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    if (message.source !== "") {
+      obj.source = message.source;
+    }
+    if (message.origin !== "") {
+      obj.origin = message.origin;
+    }
+    if (message.fetchedAt !== 0) {
+      obj.fetchedAt = Math.round(message.fetchedAt);
+    }
+    if (message.introspectionJson !== "") {
+      obj.introspectionJson = message.introspectionJson;
+    }
+    if (message.sdl !== "") {
+      obj.sdl = message.sdl;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GraphQLSchema>, I>>(base?: I): GraphQLSchema {
+    return GraphQLSchema.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GraphQLSchema>, I>>(object: I): GraphQLSchema {
+    const message = createBaseGraphQLSchema();
+    message.collectionId = object.collectionId ?? "";
+    message.requestId = object.requestId ?? "";
+    message.source = object.source ?? "";
+    message.origin = object.origin ?? "";
+    message.fetchedAt = object.fetchedAt ?? 0;
+    message.introspectionJson = object.introspectionJson ?? "";
+    message.sdl = object.sdl ?? "";
+    return message;
+  },
+};
+
+function createBaseIntrospectGraphQLRequest(): IntrospectGraphQLRequest {
+  return { collectionId: "", request: undefined, insecureSkipVerify: undefined };
+}
+
+export const IntrospectGraphQLRequest: MessageFns<IntrospectGraphQLRequest> = {
+  encode(message: IntrospectGraphQLRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.collectionId !== "") {
+      writer.uint32(10).string(message.collectionId);
+    }
+    if (message.request !== undefined) {
+      RequestResponse.encode(message.request, writer.uint32(18).fork()).join();
+    }
+    if (message.insecureSkipVerify !== undefined) {
+      writer.uint32(24).bool(message.insecureSkipVerify);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): IntrospectGraphQLRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseIntrospectGraphQLRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.collectionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.request = RequestResponse.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.insecureSkipVerify = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): IntrospectGraphQLRequest {
+    return {
+      collectionId: isSet(object.collectionId)
+        ? globalThis.String(object.collectionId)
+        : isSet(object.collection_id)
+        ? globalThis.String(object.collection_id)
+        : "",
+      request: isSet(object.request) ? RequestResponse.fromJSON(object.request) : undefined,
+      insecureSkipVerify: isSet(object.insecureSkipVerify)
+        ? globalThis.Boolean(object.insecureSkipVerify)
+        : isSet(object.insecure_skip_verify)
+        ? globalThis.Boolean(object.insecure_skip_verify)
+        : undefined,
+    };
+  },
+
+  toJSON(message: IntrospectGraphQLRequest): unknown {
+    const obj: any = {};
+    if (message.collectionId !== "") {
+      obj.collectionId = message.collectionId;
+    }
+    if (message.request !== undefined) {
+      obj.request = RequestResponse.toJSON(message.request);
+    }
+    if (message.insecureSkipVerify !== undefined) {
+      obj.insecureSkipVerify = message.insecureSkipVerify;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<IntrospectGraphQLRequest>, I>>(base?: I): IntrospectGraphQLRequest {
+    return IntrospectGraphQLRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<IntrospectGraphQLRequest>, I>>(object: I): IntrospectGraphQLRequest {
+    const message = createBaseIntrospectGraphQLRequest();
+    message.collectionId = object.collectionId ?? "";
+    message.request = (object.request !== undefined && object.request !== null)
+      ? RequestResponse.fromPartial(object.request)
+      : undefined;
+    message.insecureSkipVerify = object.insecureSkipVerify ?? undefined;
+    return message;
+  },
+};
+
+function createBaseIntrospectGraphQLResponse(): IntrospectGraphQLResponse {
+  return { schema: undefined, error: "", statusCode: 0 };
+}
+
+export const IntrospectGraphQLResponse: MessageFns<IntrospectGraphQLResponse> = {
+  encode(message: IntrospectGraphQLResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.schema !== undefined) {
+      GraphQLSchema.encode(message.schema, writer.uint32(10).fork()).join();
+    }
+    if (message.error !== "") {
+      writer.uint32(18).string(message.error);
+    }
+    if (message.statusCode !== 0) {
+      writer.uint32(24).int32(message.statusCode);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): IntrospectGraphQLResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseIntrospectGraphQLResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.schema = GraphQLSchema.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.error = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.statusCode = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): IntrospectGraphQLResponse {
+    return {
+      schema: isSet(object.schema) ? GraphQLSchema.fromJSON(object.schema) : undefined,
+      error: isSet(object.error) ? globalThis.String(object.error) : "",
+      statusCode: isSet(object.statusCode)
+        ? globalThis.Number(object.statusCode)
+        : isSet(object.status_code)
+        ? globalThis.Number(object.status_code)
+        : 0,
+    };
+  },
+
+  toJSON(message: IntrospectGraphQLResponse): unknown {
+    const obj: any = {};
+    if (message.schema !== undefined) {
+      obj.schema = GraphQLSchema.toJSON(message.schema);
+    }
+    if (message.error !== "") {
+      obj.error = message.error;
+    }
+    if (message.statusCode !== 0) {
+      obj.statusCode = Math.round(message.statusCode);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<IntrospectGraphQLResponse>, I>>(base?: I): IntrospectGraphQLResponse {
+    return IntrospectGraphQLResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<IntrospectGraphQLResponse>, I>>(object: I): IntrospectGraphQLResponse {
+    const message = createBaseIntrospectGraphQLResponse();
+    message.schema = (object.schema !== undefined && object.schema !== null)
+      ? GraphQLSchema.fromPartial(object.schema)
+      : undefined;
+    message.error = object.error ?? "";
+    message.statusCode = object.statusCode ?? 0;
+    return message;
+  },
+};
+
+function createBaseGetGraphQLSchemaRequest(): GetGraphQLSchemaRequest {
+  return { collectionId: "", requestId: "" };
+}
+
+export const GetGraphQLSchemaRequest: MessageFns<GetGraphQLSchemaRequest> = {
+  encode(message: GetGraphQLSchemaRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.collectionId !== "") {
+      writer.uint32(10).string(message.collectionId);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(18).string(message.requestId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetGraphQLSchemaRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetGraphQLSchemaRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.collectionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetGraphQLSchemaRequest {
+    return {
+      collectionId: isSet(object.collectionId)
+        ? globalThis.String(object.collectionId)
+        : isSet(object.collection_id)
+        ? globalThis.String(object.collection_id)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetGraphQLSchemaRequest): unknown {
+    const obj: any = {};
+    if (message.collectionId !== "") {
+      obj.collectionId = message.collectionId;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetGraphQLSchemaRequest>, I>>(base?: I): GetGraphQLSchemaRequest {
+    return GetGraphQLSchemaRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetGraphQLSchemaRequest>, I>>(object: I): GetGraphQLSchemaRequest {
+    const message = createBaseGetGraphQLSchemaRequest();
+    message.collectionId = object.collectionId ?? "";
+    message.requestId = object.requestId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetGraphQLSchemaResponse(): GetGraphQLSchemaResponse {
+  return { schema: undefined };
+}
+
+export const GetGraphQLSchemaResponse: MessageFns<GetGraphQLSchemaResponse> = {
+  encode(message: GetGraphQLSchemaResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.schema !== undefined) {
+      GraphQLSchema.encode(message.schema, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetGraphQLSchemaResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetGraphQLSchemaResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.schema = GraphQLSchema.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetGraphQLSchemaResponse {
+    return { schema: isSet(object.schema) ? GraphQLSchema.fromJSON(object.schema) : undefined };
+  },
+
+  toJSON(message: GetGraphQLSchemaResponse): unknown {
+    const obj: any = {};
+    if (message.schema !== undefined) {
+      obj.schema = GraphQLSchema.toJSON(message.schema);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetGraphQLSchemaResponse>, I>>(base?: I): GetGraphQLSchemaResponse {
+    return GetGraphQLSchemaResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetGraphQLSchemaResponse>, I>>(object: I): GetGraphQLSchemaResponse {
+    const message = createBaseGetGraphQLSchemaResponse();
+    message.schema = (object.schema !== undefined && object.schema !== null)
+      ? GraphQLSchema.fromPartial(object.schema)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseImportGraphQLSchemaRequest(): ImportGraphQLSchemaRequest {
+  return { collectionId: "", requestId: "", filePath: "" };
+}
+
+export const ImportGraphQLSchemaRequest: MessageFns<ImportGraphQLSchemaRequest> = {
+  encode(message: ImportGraphQLSchemaRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.collectionId !== "") {
+      writer.uint32(10).string(message.collectionId);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(18).string(message.requestId);
+    }
+    if (message.filePath !== "") {
+      writer.uint32(26).string(message.filePath);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ImportGraphQLSchemaRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseImportGraphQLSchemaRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.collectionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.filePath = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ImportGraphQLSchemaRequest {
+    return {
+      collectionId: isSet(object.collectionId)
+        ? globalThis.String(object.collectionId)
+        : isSet(object.collection_id)
+        ? globalThis.String(object.collection_id)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+      filePath: isSet(object.filePath)
+        ? globalThis.String(object.filePath)
+        : isSet(object.file_path)
+        ? globalThis.String(object.file_path)
+        : "",
+    };
+  },
+
+  toJSON(message: ImportGraphQLSchemaRequest): unknown {
+    const obj: any = {};
+    if (message.collectionId !== "") {
+      obj.collectionId = message.collectionId;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    if (message.filePath !== "") {
+      obj.filePath = message.filePath;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ImportGraphQLSchemaRequest>, I>>(base?: I): ImportGraphQLSchemaRequest {
+    return ImportGraphQLSchemaRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ImportGraphQLSchemaRequest>, I>>(object: I): ImportGraphQLSchemaRequest {
+    const message = createBaseImportGraphQLSchemaRequest();
+    message.collectionId = object.collectionId ?? "";
+    message.requestId = object.requestId ?? "";
+    message.filePath = object.filePath ?? "";
+    return message;
+  },
+};
+
+function createBaseImportGraphQLSchemaResponse(): ImportGraphQLSchemaResponse {
+  return { schema: undefined, warning: "" };
+}
+
+export const ImportGraphQLSchemaResponse: MessageFns<ImportGraphQLSchemaResponse> = {
+  encode(message: ImportGraphQLSchemaResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.schema !== undefined) {
+      GraphQLSchema.encode(message.schema, writer.uint32(10).fork()).join();
+    }
+    if (message.warning !== "") {
+      writer.uint32(18).string(message.warning);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ImportGraphQLSchemaResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseImportGraphQLSchemaResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.schema = GraphQLSchema.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.warning = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ImportGraphQLSchemaResponse {
+    return {
+      schema: isSet(object.schema) ? GraphQLSchema.fromJSON(object.schema) : undefined,
+      warning: isSet(object.warning) ? globalThis.String(object.warning) : "",
+    };
+  },
+
+  toJSON(message: ImportGraphQLSchemaResponse): unknown {
+    const obj: any = {};
+    if (message.schema !== undefined) {
+      obj.schema = GraphQLSchema.toJSON(message.schema);
+    }
+    if (message.warning !== "") {
+      obj.warning = message.warning;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ImportGraphQLSchemaResponse>, I>>(base?: I): ImportGraphQLSchemaResponse {
+    return ImportGraphQLSchemaResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ImportGraphQLSchemaResponse>, I>>(object: I): ImportGraphQLSchemaResponse {
+    const message = createBaseImportGraphQLSchemaResponse();
+    message.schema = (object.schema !== undefined && object.schema !== null)
+      ? GraphQLSchema.fromPartial(object.schema)
+      : undefined;
+    message.warning = object.warning ?? "";
+    return message;
+  },
+};
+
+function createBaseClearGraphQLSchemaRequest(): ClearGraphQLSchemaRequest {
+  return { collectionId: "", requestId: "" };
+}
+
+export const ClearGraphQLSchemaRequest: MessageFns<ClearGraphQLSchemaRequest> = {
+  encode(message: ClearGraphQLSchemaRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.collectionId !== "") {
+      writer.uint32(10).string(message.collectionId);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(18).string(message.requestId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ClearGraphQLSchemaRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseClearGraphQLSchemaRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.collectionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ClearGraphQLSchemaRequest {
+    return {
+      collectionId: isSet(object.collectionId)
+        ? globalThis.String(object.collectionId)
+        : isSet(object.collection_id)
+        ? globalThis.String(object.collection_id)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ClearGraphQLSchemaRequest): unknown {
+    const obj: any = {};
+    if (message.collectionId !== "") {
+      obj.collectionId = message.collectionId;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ClearGraphQLSchemaRequest>, I>>(base?: I): ClearGraphQLSchemaRequest {
+    return ClearGraphQLSchemaRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ClearGraphQLSchemaRequest>, I>>(object: I): ClearGraphQLSchemaRequest {
+    const message = createBaseClearGraphQLSchemaRequest();
+    message.collectionId = object.collectionId ?? "";
+    message.requestId = object.requestId ?? "";
+    return message;
+  },
+};
+
+function createBaseClearGraphQLSchemaResponse(): ClearGraphQLSchemaResponse {
+  return {};
+}
+
+export const ClearGraphQLSchemaResponse: MessageFns<ClearGraphQLSchemaResponse> = {
+  encode(_: ClearGraphQLSchemaResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ClearGraphQLSchemaResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseClearGraphQLSchemaResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ClearGraphQLSchemaResponse {
+    return {};
+  },
+
+  toJSON(_: ClearGraphQLSchemaResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ClearGraphQLSchemaResponse>, I>>(base?: I): ClearGraphQLSchemaResponse {
+    return ClearGraphQLSchemaResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ClearGraphQLSchemaResponse>, I>>(_: I): ClearGraphQLSchemaResponse {
+    const message = createBaseClearGraphQLSchemaResponse();
+    return message;
+  },
+};
 
 function createBaseResolveRequestRequest(): ResolveRequestRequest {
   return { collectionId: "", request: undefined, insecureSkipVerify: undefined };
@@ -1269,12 +2256,60 @@ export const RuntimeServiceService = {
       Buffer.from(ResolveRequestResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): ResolveRequestResponse => ResolveRequestResponse.decode(value),
   },
+  introspectGraphQl: {
+    path: "/apitester.v1.RuntimeService/IntrospectGraphQL" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: IntrospectGraphQLRequest): Buffer =>
+      Buffer.from(IntrospectGraphQLRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): IntrospectGraphQLRequest => IntrospectGraphQLRequest.decode(value),
+    responseSerialize: (value: IntrospectGraphQLResponse): Buffer =>
+      Buffer.from(IntrospectGraphQLResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): IntrospectGraphQLResponse => IntrospectGraphQLResponse.decode(value),
+  },
+  getGraphQlSchema: {
+    path: "/apitester.v1.RuntimeService/GetGraphQLSchema" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetGraphQLSchemaRequest): Buffer =>
+      Buffer.from(GetGraphQLSchemaRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetGraphQLSchemaRequest => GetGraphQLSchemaRequest.decode(value),
+    responseSerialize: (value: GetGraphQLSchemaResponse): Buffer =>
+      Buffer.from(GetGraphQLSchemaResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetGraphQLSchemaResponse => GetGraphQLSchemaResponse.decode(value),
+  },
+  importGraphQlSchema: {
+    path: "/apitester.v1.RuntimeService/ImportGraphQLSchema" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ImportGraphQLSchemaRequest): Buffer =>
+      Buffer.from(ImportGraphQLSchemaRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ImportGraphQLSchemaRequest => ImportGraphQLSchemaRequest.decode(value),
+    responseSerialize: (value: ImportGraphQLSchemaResponse): Buffer =>
+      Buffer.from(ImportGraphQLSchemaResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ImportGraphQLSchemaResponse => ImportGraphQLSchemaResponse.decode(value),
+  },
+  clearGraphQlSchema: {
+    path: "/apitester.v1.RuntimeService/ClearGraphQLSchema" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ClearGraphQLSchemaRequest): Buffer =>
+      Buffer.from(ClearGraphQLSchemaRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ClearGraphQLSchemaRequest => ClearGraphQLSchemaRequest.decode(value),
+    responseSerialize: (value: ClearGraphQLSchemaResponse): Buffer =>
+      Buffer.from(ClearGraphQLSchemaResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ClearGraphQLSchemaResponse => ClearGraphQLSchemaResponse.decode(value),
+  },
 } as const;
 
 export interface RuntimeServiceServer extends UntypedServiceImplementation {
   execute: handleUnaryCall<ExecuteRequest, ExecuteResponse>;
   runPreScript: handleUnaryCall<RunPreScriptRequest, RunPreScriptResponse>;
   resolveRequest: handleUnaryCall<ResolveRequestRequest, ResolveRequestResponse>;
+  introspectGraphQl: handleUnaryCall<IntrospectGraphQLRequest, IntrospectGraphQLResponse>;
+  getGraphQlSchema: handleUnaryCall<GetGraphQLSchemaRequest, GetGraphQLSchemaResponse>;
+  importGraphQlSchema: handleUnaryCall<ImportGraphQLSchemaRequest, ImportGraphQLSchemaResponse>;
+  clearGraphQlSchema: handleUnaryCall<ClearGraphQLSchemaRequest, ClearGraphQLSchemaResponse>;
 }
 
 export interface RuntimeServiceClient extends Client {
@@ -1323,6 +2358,66 @@ export interface RuntimeServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: ResolveRequestResponse) => void,
   ): ClientUnaryCall;
+  introspectGraphQl(
+    request: IntrospectGraphQLRequest,
+    callback: (error: ServiceError | null, response: IntrospectGraphQLResponse) => void,
+  ): ClientUnaryCall;
+  introspectGraphQl(
+    request: IntrospectGraphQLRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: IntrospectGraphQLResponse) => void,
+  ): ClientUnaryCall;
+  introspectGraphQl(
+    request: IntrospectGraphQLRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: IntrospectGraphQLResponse) => void,
+  ): ClientUnaryCall;
+  getGraphQlSchema(
+    request: GetGraphQLSchemaRequest,
+    callback: (error: ServiceError | null, response: GetGraphQLSchemaResponse) => void,
+  ): ClientUnaryCall;
+  getGraphQlSchema(
+    request: GetGraphQLSchemaRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetGraphQLSchemaResponse) => void,
+  ): ClientUnaryCall;
+  getGraphQlSchema(
+    request: GetGraphQLSchemaRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetGraphQLSchemaResponse) => void,
+  ): ClientUnaryCall;
+  importGraphQlSchema(
+    request: ImportGraphQLSchemaRequest,
+    callback: (error: ServiceError | null, response: ImportGraphQLSchemaResponse) => void,
+  ): ClientUnaryCall;
+  importGraphQlSchema(
+    request: ImportGraphQLSchemaRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ImportGraphQLSchemaResponse) => void,
+  ): ClientUnaryCall;
+  importGraphQlSchema(
+    request: ImportGraphQLSchemaRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ImportGraphQLSchemaResponse) => void,
+  ): ClientUnaryCall;
+  clearGraphQlSchema(
+    request: ClearGraphQLSchemaRequest,
+    callback: (error: ServiceError | null, response: ClearGraphQLSchemaResponse) => void,
+  ): ClientUnaryCall;
+  clearGraphQlSchema(
+    request: ClearGraphQLSchemaRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ClearGraphQLSchemaResponse) => void,
+  ): ClientUnaryCall;
+  clearGraphQlSchema(
+    request: ClearGraphQLSchemaRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ClearGraphQLSchemaResponse) => void,
+  ): ClientUnaryCall;
 }
 
 export const RuntimeServiceClient = makeGenericClientConstructor(
@@ -1348,6 +2443,17 @@ export type Exact<P, I> = P extends Builtin ? P
     & P
     & { [K in keyof P as Extract<K, keyof I>]: Exact<P[K], I[K & keyof I]> }
     & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function longToNumber(int64: { toString(): string }): number {
+  const num = globalThis.Number(int64.toString());
+  if (num > globalThis.Number.MAX_SAFE_INTEGER) {
+    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
+  }
+  if (num < globalThis.Number.MIN_SAFE_INTEGER) {
+    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
+  }
+  return num;
+}
 
 function isObject(value: any): boolean {
   return typeof value === "object" && value !== null;

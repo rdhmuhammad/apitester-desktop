@@ -14,6 +14,10 @@ import (
 type RuntimeUsecase interface {
 	Execute(ctx context.Context, in service.ExecuteRequest) (service.ExecuteResponse, error)
 	ResolveRequest(ctx context.Context, in service.ExecuteRequest) (service.ResolvedRequest, error)
+	IntrospectGraphQL(ctx context.Context, in service.ExecuteRequest) (service.IntrospectResult, error)
+	GetGraphQLSchema(ctx context.Context, collectionID, requestID string) (*service.GraphQLSchema, error)
+	ImportGraphQLSchema(ctx context.Context, collectionID, requestID, filePath string) (service.ImportResult, error)
+	ClearGraphQLSchema(ctx context.Context, collectionID, requestID string) error
 }
 
 type PreScriptRunner interface {
@@ -62,6 +66,60 @@ func (h *RuntimeHandler) ResolveRequest(ctx context.Context, req *apitesterv1.Re
 		InsecureSkipVerify: res.InsecureSkipVerify,
 		Error:              res.Error,
 	}, nil
+}
+
+func (h *RuntimeHandler) IntrospectGraphQL(ctx context.Context, req *apitesterv1.IntrospectGraphQLRequest) (*apitesterv1.IntrospectGraphQLResponse, error) {
+	res, err := h.usecase.IntrospectGraphQL(ctx, service.ExecuteRequest{
+		CollectionID:       req.GetCollectionId(),
+		Request:            protoToRestRequestResponse(req.GetRequest()),
+		InsecureSkipVerify: req.InsecureSkipVerify,
+	})
+	if err != nil {
+		return nil, mapError(h.logger, err)
+	}
+	return &apitesterv1.IntrospectGraphQLResponse{
+		Schema:     graphQLSchemaToProto(res.Schema),
+		Error:      res.Error,
+		StatusCode: int32(res.StatusCode),
+	}, nil
+}
+
+func (h *RuntimeHandler) GetGraphQLSchema(ctx context.Context, req *apitesterv1.GetGraphQLSchemaRequest) (*apitesterv1.GetGraphQLSchemaResponse, error) {
+	schema, err := h.usecase.GetGraphQLSchema(ctx, req.GetCollectionId(), req.GetRequestId())
+	if err != nil {
+		return nil, mapError(h.logger, err)
+	}
+	return &apitesterv1.GetGraphQLSchemaResponse{Schema: graphQLSchemaToProto(schema)}, nil
+}
+
+func (h *RuntimeHandler) ImportGraphQLSchema(ctx context.Context, req *apitesterv1.ImportGraphQLSchemaRequest) (*apitesterv1.ImportGraphQLSchemaResponse, error) {
+	res, err := h.usecase.ImportGraphQLSchema(ctx, req.GetCollectionId(), req.GetRequestId(), req.GetFilePath())
+	if err != nil {
+		return nil, mapError(h.logger, err)
+	}
+	return &apitesterv1.ImportGraphQLSchemaResponse{Schema: graphQLSchemaToProto(res.Schema), Warning: res.Warning}, nil
+}
+
+func (h *RuntimeHandler) ClearGraphQLSchema(ctx context.Context, req *apitesterv1.ClearGraphQLSchemaRequest) (*apitesterv1.ClearGraphQLSchemaResponse, error) {
+	if err := h.usecase.ClearGraphQLSchema(ctx, req.GetCollectionId(), req.GetRequestId()); err != nil {
+		return nil, mapError(h.logger, err)
+	}
+	return &apitesterv1.ClearGraphQLSchemaResponse{}, nil
+}
+
+func graphQLSchemaToProto(s *service.GraphQLSchema) *apitesterv1.GraphQLSchema {
+	if s == nil {
+		return nil
+	}
+	return &apitesterv1.GraphQLSchema{
+		CollectionId:      s.CollectionID,
+		RequestId:         s.RequestID,
+		Source:            s.Source,
+		Origin:            s.Origin,
+		FetchedAt:         s.FetchedAt,
+		IntrospectionJson: s.IntrospectionJSON,
+		Sdl:               s.SDL,
+	}
 }
 
 func (h *RuntimeHandler) RunPreScript(ctx context.Context, req *apitesterv1.RunPreScriptRequest) (*apitesterv1.RunPreScriptResponse, error) {
