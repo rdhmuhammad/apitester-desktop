@@ -206,6 +206,16 @@ test("socket editor creates, saves, connects, sends and receives", {timeout: 900
         page.on("console", msg => { if (msg.type() === "error") console.error("renderer console.error:", msg.text()) })
         page.on("pageerror", err => console.error("renderer pageerror:", err))
         page.setDefaultTimeout(15000)
+        await page.waitForLoadState("domcontentloaded")
+        // In dev mode main.ts docks DevTools on dom-ready, leaving the page ~645px wide: below the md
+        // breakpoint, so <main> loses md:pl-64 and the fixed w-64 sidebar covers the editor tabs.
+        // Production never opens DevTools; close them, now or when they open. (maximize() is a no-op
+        // under xvfb-run: there is no window manager.)
+        await app.evaluate(({BrowserWindow}) => {
+            const {webContents} = BrowserWindow.getAllWindows()[0]
+            webContents.on("devtools-opened", () => webContents.closeDevTools())
+            if (webContents.isDevToolsOpened()) webContents.closeDevTools()
+        })
         await page.getByRole("button", {name: "New Tab"}).click()
         await page.getByRole("menuitem", {name: "New WebSocket"}).click()
         await page.getByRole("textbox", {name: "Endpoint path"}).fill("/echo")
