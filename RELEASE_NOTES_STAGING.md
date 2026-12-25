@@ -1,4 +1,4 @@
-### Apitester Staging 0.6.0-staging.1
+### Apitester Staging 0.6.0-staging.2
 
 This is a **staging build** for testing the new engine before it reaches production. It installs as a
 separate app, **Apitester Staging**, and does not touch an existing **Apitester** install:
@@ -10,7 +10,11 @@ separate app, **Apitester Staging**, and does not touch an existing **Apitester*
 - Updates only from newer staging prereleases; production installs never see staging builds.
 - A **Staging** badge in the title bar tells the two apps apart.
 
-### What's new
+### Changes since 0.6.0-staging.1
+
+- No changes to the app. This build only adds a fix to an internal UI test.
+
+### What's new compared with Apitester 0.5.0
 
 - The backend now talks to the app over gRPC instead of local HTTP/Socket.IO. Electron starts and supervises it
   directly, so the separate Windows service from v0.5.0 and earlier is gone.
