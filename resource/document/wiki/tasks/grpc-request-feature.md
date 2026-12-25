@@ -2,7 +2,7 @@
 
 **Summary**: Specification and task breakdown (GRPC-00 to GRPC-08) for a new **gRPC** request type: load the schema via server reflection or `.proto` files, pick a service method, edit the message as JSON, and send unary and streaming calls from the Go engine with metadata, TLS, deadlines, and scripts.
 **Sources**: User request on 2026-12-25 (voice call: add GraphQL and gRPC request features in staging, write a backlog with specs and tasks in the wiki before coding); code read on `feat/migration-wassm` at `35640bf`: `internal/service/collection/dto.go`, `internal/service/restrequest/usecase.go`, `internal/service/requestruntime/*`, `frontend/electron/socketSessions.ts`, `frontend/src/pages/editor/components/SocketRequestEditor.tsx`, `frontend/src/layout/view/SidebarLayout.tsx`, `proto/apitester/v1/*.proto`, `go.mod`
-**Last updated**: 2026-12-25 (Q1–Q4 decided)
+**Last updated**: 2026-12-25 (all open questions decided)
 
 ---
 
@@ -55,7 +55,7 @@ A user can add a gRPC request to a collection and point it at `host:port`. They 
 8. **Streaming**: server streaming shows each message in a transcript with timestamps. Client and bidi streaming let the user send saved or ad-hoc messages, then **End stream** (half-close) or **Cancel**. Status and trailers show when the call ends. Transcripts are not saved to the collection.
 9. **Scripts**:
    - Pre-request scripts can read and set variables, edit metadata (`pm.request.headers`), and replace the message (`pm.request.body` exposed as `{mode:"grpc", raw: json}`).
-   - Post-response scripts (unary only in the first release) can use `pm.response.json()` (the response message), `pm.response.code` (the numeric gRPC status), `pm.response.headers` (metadata + trailers), and `pm.test`.
+   - Post-response scripts (unary only in the first release, decided 2026-12-25) can use `pm.response.json()` (the response message), `pm.response.code` (the numeric gRPC status), `pm.response.headers` (metadata + trailers), and `pm.test`.
    - Same sandbox and limits as HTTP ([[decisions/extism-wasm-script-runtime]]).
 10. **Examples** (decided 2026-12-25: included): a unary response can be saved as an example, like HTTP responses. It is stored in the item's Postman `response[]` with the gRPC status name in `status`, the numeric code in `code`, the response message JSON as `body`, metadata and trailers as headers, and the request snapshot (address, method, metadata, message) as `originalRequest`. Examples open read-only and can be loaded back into the editor. Task GRPC-08.
 
@@ -188,8 +188,8 @@ Tasks follow the template in `AGENTS.md` (Task Management). GRPC-00 is a gate. T
 2. ~~Streaming in the first release?~~ **Decided 2026-12-25: include it if quick; otherwise unary first.** GRPC-00 makes the call (see the streaming rule).
 3. ~~mTLS?~~ **Decided 2026-12-25: skip for now.**
 4. ~~Save unary responses as examples?~~ **Decided 2026-12-25: yes** (GRPC-08).
-5. **Scripts on streams**: is unary-only post-response scripting acceptable at first?
-6. **Compatibility**: gRPC items live in the same Postman-format collection file. Postman and older Apitester builds will ignore them and may drop them if they rewrite the file. Is that acceptable?
+5. ~~Scripts on streams?~~ **Decided 2026-12-25: unary first.** Post-response scripts run for unary calls only in the first release (GRPC-05). Stream scripting can be specified later.
+6. ~~Compatibility with older builds?~~ **Decided 2026-12-25: acceptable.** The target is the latest Apitester version. Older builds are beta, and major changes are still expected, so it's fine if they or Postman drop gRPC items when rewriting a collection file.
 
 ## Related pages
 
