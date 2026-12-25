@@ -2,7 +2,7 @@
 
 **Summary**: Specification and task breakdown (GQL-01 to GQL-06) for first-class GraphQL requests: a GraphQL body editor, schema introspection with autocomplete, GraphQL-aware responses, script support, and subscriptions (required in the first release). The Go engine already sends GraphQL bodies; what's missing is mainly the editor.
 **Sources**: User request on 2026-12-25 (voice call: add GraphQL and gRPC request features in staging, write a backlog with specs and tasks in the wiki before coding); code read on `feat/migration-wassm` at `35640bf`: `internal/service/collection/dto.go`, `internal/service/requestruntime/resolver.go`, `internal/service/scriptruntime/scripthost/index.js`, `frontend/src/pages/editor/components/RequestConfig/index.tsx`, `frontend/src/pages/editor/components/RequestConfig/BodyEditor.tsx`, `frontend/src/pages/editor/types/api.ts`, `proto/apitester/v1/restrequest.proto`
-**Last updated**: 2026-12-25 (Q1–Q2 decided)
+**Last updated**: 2026-12-25 (all open questions decided)
 
 ---
 
@@ -33,7 +33,7 @@ A user can create, edit, and send a GraphQL query or mutation with variables. Th
 1. **Body mode**: the Content-Type selector gains **GraphQL**. Choosing it sets `Content-Type: application/json`, switches `body.mode` to `graphql`, and shows a two-pane editor: **Query** (left or top) and **Variables (JSON)** (right or bottom). Switching back to JSON or form-data keeps the GraphQL fields in the file (as Postman does) but sends the selected mode.
 2. **Saving**: debounced like the other editors ([[decisions/debounced-request-config-mutations]]) through a new `UpdateGraphQLBody` RPC (`query`, `variables`). History entries work as for other body edits ([[decisions/collection-history-for-restrequest-mutations]]).
 3. **Variables**: `{{var}}` works in the query, variables JSON, URL, and headers (already resolved by the engine). Invalid variables JSON shows an inline warning but can still be sent: the engine falls back to sending the string, as it does today.
-4. **Schema**: a **Fetch schema** button (and a "schema fetched 5 min ago" status) sends the standard introspection query. On success the schema is cached and powers autocomplete, validation squiggles, hover docs, and an optional **Docs** side panel (types, fields, arguments). On failure the error shows inline and editing still works without a schema.
+4. **Schema** (decided 2026-12-25: automatic fetch + schema file import): when a GraphQL request is opened with a URL and no cached schema, or its endpoint changes, the app automatically sends the standard introspection query once (debounced; never on every keystroke). A **Refresh** button and a "schema fetched 5 min ago" status allow manual refetch. **Import schema…** loads an SDL (`.graphql`/`.graphqls`) or introspection JSON file for servers with introspection turned off. An imported schema takes priority over introspection until it is cleared. On success the schema is cached and powers autocomplete, validation squiggles, hover docs, and an optional **Docs** side panel (types, fields, arguments). On failure the error shows inline and editing still works without a schema.
 5. **Operation name**: when the query has several operations, a dropdown selects one and sends `operationName`. This needs a new optional `operationName` field in `body.graphql`; Postman ignores unknown fields.
 6. **Response**: if the JSON response has a non-empty top-level `errors` array, the response header shows a **GraphQL errors (n)** badge even on HTTP 200, and the errors are listed with `message`, `path`, and `locations`.
 7. **Sidebar and tabs**: GraphQL requests show a **GQL** method label (still `POST` on the wire). The create menu has **New GraphQL Request**.
@@ -83,7 +83,8 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 
 **Acceptance Criteria**
 - `RuntimeService.IntrospectGraphQL(collectionId, request)` sends the standard introspection query with the request's resolved URL, auth, headers, and TLS. It returns the schema (introspection JSON) or an isolated error, following the [[decisions/usecase-rules-of-engagement]].
-- The result is cached per collection + request with the fetch time and endpoint. `GetGraphQLSchema` returns the cached copy. Scripts do not run for introspection.
+- The result is cached per collection + request with the fetch time, endpoint, and source (`introspection` | `file`). `GetGraphQLSchema` returns the cached copy. Scripts do not run for introspection.
+- `ImportGraphQLSchema(collectionId, requestId, filePath)` reads an SDL or introspection JSON file, validates it (`gqlparser` or `graphql-go`; parse errors with line numbers), and stores it with source `file`. `ClearGraphQLSchema` removes it.
 - Go tests cover success, introspection disabled (a GraphQL `errors` reply), a non-JSON reply, and a timeout or cancel.
 
 **Flow**
@@ -96,7 +97,9 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 
 **Acceptance Criteria**
 - With a fetched schema, the query editor autocompletes fields, arguments, and types, underlines invalid fields, and shows hover docs.
-- A **Fetch schema** button with last-fetched status. Without a schema the editor still works and shows no false errors.
+- The schema is fetched automatically on first open (or on an endpoint change, debounced) when nothing is cached. A **Refresh** button shows the last-fetched status. A failed automatic fetch shows a quiet inline notice, not a toast.
+- **Import schema…** (file picker) and **Clear imported schema** work, and the status shows whether the schema came from introspection or a file.
+- Without a schema the editor still works and shows no false errors.
 - The operation selector appears when the query has more than one operation and sends `operationName` (engine and storage updated, with a Go test).
 - The Docs panel browses the query, mutation, and subscription root types.
 
@@ -134,8 +137,8 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 
 1. ~~GraphQL as a body mode or a separate request type?~~ **Decided 2026-12-25: body mode, like Postman.**
 2. ~~Are subscriptions needed in the first release?~~ **Decided 2026-12-25: yes. GQL-06 is required, right after GQL-01.**
-3. Should the schema be fetched **automatically** on first open (one extra request to the server), or only when the user clicks Fetch schema?
-4. Is **importing a schema file** (SDL or introspection JSON) needed for servers that disable introspection?
+3. ~~Fetch the schema automatically?~~ **Decided 2026-12-25: yes, via introspection, with a Refresh button.**
+4. ~~Import a schema file?~~ **Decided 2026-12-25: yes, SDL or introspection JSON, for servers with introspection turned off.**
 
 ## Related pages
 

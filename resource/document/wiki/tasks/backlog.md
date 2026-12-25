@@ -16,8 +16,8 @@ GraphQL requests: [[tasks/graphql-request-feature]]
 - [ ] GQL-01 · GraphQL body editor and persistence (UpdateGraphQLBody RPC; stop GraphQL bodies turning into raw JSON)
 - [ ] GQL-06 · GraphQL subscriptions over WebSocket, required in the first release (needs GQL-01)
 - [ ] GQL-02 · New GraphQL Request shortcut and GQL label (needs GQL-01)
-- [ ] GQL-03 · Schema introspection RPC and BoltDB cache (needs GQL-01)
-- [ ] GQL-04 · Schema-aware editor: autocomplete, validation, docs, operationName (needs GQL-03)
+- [ ] GQL-03 · Schema introspection (automatic + Refresh), schema file import, and BoltDB cache (needs GQL-01)
+- [ ] GQL-04 · Schema-aware editor: automatic fetch, autocomplete, validation, docs, import UI, operationName (needs GQL-03)
 - [ ] GQL-05 · GraphQL-aware response (errors badge), script tests, decision page (needs GQL-01)
 
 gRPC requests: [[tasks/grpc-request-feature]]
