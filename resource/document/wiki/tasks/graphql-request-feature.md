@@ -2,7 +2,7 @@
 
 **Summary**: Specification and task breakdown (GQL-01 to GQL-06) for first-class GraphQL requests: a GraphQL body editor, schema introspection with autocomplete, GraphQL-aware responses, and script support. The Go engine already sends GraphQL bodies; what's missing is mainly the editor.
 **Sources**: User request on 2026-12-25 (voice call: add GraphQL and gRPC request features in staging, write a backlog with specs and tasks in the wiki before coding); code read on `feat/migration-wassm` at `35640bf`: `internal/service/collection/dto.go`, `internal/service/requestruntime/resolver.go`, `internal/service/scriptruntime/scripthost/index.js`, `frontend/src/pages/editor/components/RequestConfig/index.tsx`, `frontend/src/pages/editor/components/RequestConfig/BodyEditor.tsx`, `frontend/src/pages/editor/types/api.ts`, `proto/apitester/v1/restrequest.proto`
-**Last updated**: 2026-12-25
+**Last updated**: 2026-12-25 (Q1 decided)
 
 ---
 
@@ -20,9 +20,9 @@ A user can create, edit, and send a GraphQL query or mutation with variables. Th
 | Editor UI | **Missing.** The body editor offers only JSON (`raw`) and form-data. An imported GraphQL request shows an empty JSON body. Editing it calls `UpdateJSONBody`, which switches the mode to `raw` and silently loses the GraphQL query on the wire. |
 | Persistence RPC | **Missing.** There is `UpdateJSONBody` and `UpdateFormDataBody`, but no GraphQL body update. |
 
-## Design decisions (proposed; confirm the open questions)
+## Design decisions
 
-- **GraphQL is an HTTP body mode, not a new request type.** This matches Postman (`body.mode = "graphql"`), keeps import and export compatible, and reuses URL, auth, headers, scripts, examples, and history. A "New GraphQL Request" shortcut creates a `POST` request already in GraphQL mode.
+- **GraphQL is an HTTP body mode, not a new request type.** *Decided by the user on 2026-12-25 ("kita bikin kayak postman aja biar lebih cepat").* This matches Postman (`body.mode = "graphql"`), keeps import and export compatible, and reuses URL, auth, headers, scripts, examples, and history. A "New GraphQL Request" shortcut creates a `POST` request already in GraphQL mode.
 - **Same storage shape as Postman**: `{query: string, variables: string}`. `variables` stays a string so `{{var}}` placeholders and half-typed JSON survive saving.
 - **Introspection runs in Go** through the same `requestruntime` path as Send. It uses the request's URL, base URL, auth, headers, and TLS settings, so it works behind auth exactly like the real request.
 - **The schema cache lives in BoltDB**, keyed by collection + request ID (with fetch time and endpoint), never in the collection file. It is refreshed on demand.
@@ -130,7 +130,7 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 
 ## Open questions for the user
 
-1. Is GraphQL as a **body mode of an HTTP request** (Postman-compatible) acceptable, or do you want a separate request type like WebSocket?
+1. ~~GraphQL as a body mode or a separate request type?~~ **Decided 2026-12-25: body mode, like Postman.**
 2. Are **subscriptions** needed in the first release, or can GQL-06 wait?
 3. Should the schema be fetched **automatically** on first open (one extra request to the server), or only when the user clicks Fetch schema?
 4. Is **importing a schema file** (SDL or introspection JSON) needed for servers that disable introspection?
