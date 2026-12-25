@@ -2,7 +2,7 @@
 
 **Summary**: Specification and task breakdown (GQL-01 to GQL-06) for first-class GraphQL requests: a GraphQL body editor, schema introspection with autocomplete, GraphQL-aware responses, script support, and subscriptions (required in the first release). The Go engine already sends GraphQL bodies; what's missing is mainly the editor.
 **Sources**: User request on 2026-12-25 (voice call: add GraphQL and gRPC request features in staging, write a backlog with specs and tasks in the wiki before coding); code read on `feat/migration-wassm` at `35640bf`: `internal/service/collection/dto.go`, `internal/service/requestruntime/resolver.go`, `internal/service/scriptruntime/scripthost/index.js`, `frontend/src/pages/editor/components/RequestConfig/index.tsx`, `frontend/src/pages/editor/components/RequestConfig/BodyEditor.tsx`, `frontend/src/pages/editor/types/api.ts`, `proto/apitester/v1/restrequest.proto`
-**Last updated**: 2026-12-25 (all open questions decided)
+**Last updated**: 2026-12-25 (GQL-01 to GQL-06 done; the result is described in [[decisions/graphql-requests]])
 
 ---
 
@@ -10,7 +10,7 @@
 
 A user can create, edit, and send a GraphQL query or mutation with variables. They get autocomplete from the server's schema, see GraphQL errors clearly, and script against GraphQL requests. Collections stay Postman v2.1 compatible.
 
-## What exists today (2026-12-25)
+## Starting point (before GQL-01, 2026-12-25)
 
 | Layer | State |
 |---|---|
@@ -125,6 +125,8 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 **Flow**
 - Detect GraphQL responses (request mode `graphql` and a JSON body) and render the badge.
 - Add script tests. Rebuild `scripthost.wasm` only if the JS changes (keep `scripthost.sha256` fresh).
+
+**Status**: Done on 2026-12-25. A GraphQL request whose response has top-level `errors` shows a **GraphQL errors (n)** badge next to the HTTP status (also on 200). The badge opens a GraphQL errors tab with message, code, path, locations and extensions. The script host already handled GraphQL bodies, so `scripthost.wasm` was not rebuilt. `graphql_scripts_test.go` runs the real WASM engine: a pre-request `pm.request.body.update({mode: "graphql", …})` changes what is sent, and a test reads `pm.response.json().errors`. Object `variables` (as scripts set them) now get `{{vars}}` resolved too. The decision page is [[decisions/graphql-requests]].
 
 ### GQL-06 · GraphQL subscriptions over WebSocket (required, first release)
 - **dependency**: GQL-01. Schema-aware completion for subscription fields comes later with GQL-04.

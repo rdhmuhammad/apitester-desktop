@@ -32,6 +32,7 @@ import type {ScriptLog} from "@/types/response.ts";
 import {cn} from "@/lib/utils.ts";
 import {useDebouncedCallback} from "use-debounce";
 import {getHttpStatusText, HTTP_STATUS_TEXTS} from "@/lib/httpStatusCodes.ts";
+import {formatGraphQLErrorPath, readGraphQLErrors, type GraphQLResponseError} from "@/pages/editor/utils/graphqlResponse.ts";
 
 const EMPTY_LOGS: ScriptLog[] = []
 const EMPTY_MUTATIONS: Record<string, string | null> = {}
@@ -195,6 +196,39 @@ const formatHeaderKey = (key: string): string => {
         .join("-")
 }
 
+/** The top-level `errors` of a GraphQL response: message, path, locations, extensions. */
+const GraphQLErrorList: React.FC<{errors: GraphQLResponseError[]}> = ({errors}) => (
+    <ol className="space-y-2" data-testid="graphql-errors-list">
+        {errors.map((error, index) => {
+            const code = typeof error.extensions?.code === "string" ? error.extensions.code : undefined
+            const otherExtensions = error.extensions
+                ? Object.fromEntries(Object.entries(error.extensions).filter(([key]) => key !== "code"))
+                : {}
+            return (
+                <li key={index} className="rounded-md border border-red-200 bg-red-50/60 px-3 py-2 text-xs dark:border-red-900/50 dark:bg-red-950/30"
+                    data-testid="graphql-error-item">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-red-800 dark:text-red-200">{error.message}</span>
+                        {code && <Badge variant="outline" className="h-5 px-1.5 font-mono text-[10px]">{code}</Badge>}
+                    </div>
+                    {(error.path || error.locations) && (
+                        <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+                            {error.path && <>at {formatGraphQLErrorPath(error.path)}</>}
+                            {error.path && error.locations && " · "}
+                            {error.locations?.map((loc) => `line ${loc.line}, column ${loc.column}`).join("; ")}
+                        </p>
+                    )}
+                    {Object.keys(otherExtensions).length > 0 && (
+                        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-[11px] text-muted-foreground">
+                            {JSON.stringify(otherExtensions, null, 2)}
+                        </pre>
+                    )}
+                </li>
+            )
+        })}
+    </ol>
+)
+
 const ResponseView: React.FC = () => {
     const dispatch = useAppDispatch()
     const activeTabId = useAppSelector(selectEditorActiveTabId)
@@ -217,7 +251,6 @@ const ResponseView: React.FC = () => {
 
     const sourceTab = activeExampleId ?? "actual"
 
-    console.log(currResponse)
     const responseCode = activeExample?.code ?? currResponse?.statusCode
     const responseStatus = activeExample?.status || getHttpStatusText(currResponse?.statusCode, currResponse?.statusText) || "OK"
     const badgeColor = getStatusBadgeColor(responseCode)
@@ -400,6 +433,15 @@ const ResponseView: React.FC = () => {
     }
 
     const [responseOpen, setResponseOpen] = useState(true)
+
+    // GraphQL servers report errors in the body, often with HTTP 200.
+    const isGraphQLRequest = request?.body?.mode === "graphql" && !request.body.disabled
+    const graphqlErrors = useMemo(
+        () => (isGraphQLRequest ? readGraphQLErrors(activeExample ? activeExample.body : currResponse?.data) : []),
+        [activeExample, currResponse?.data, isGraphQLRequest],
+    )
+    const [bodyTab, setBodyTab] = useState("pretty")
+    const effectiveBodyTab = bodyTab === "graphql-errors" && graphqlErrors.length === 0 ? "pretty" : bodyTab
     const [rawResponseOpen, setRawResponseOpen] = useState(true)
     const [resultOpen, setResultOpen] = useState(true)
     const [mutationsOpen, setMutationsOpen] = useState(true)
@@ -690,6 +732,16 @@ const ResponseView: React.FC = () => {
                             </Badge>
                         )
                     )}
+                    {graphqlErrors.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => setBodyTab("graphql-errors")}
+                            className="h-[22px] rounded-md border border-red-200 bg-red-50 px-2 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+                            data-testid="graphql-errors-badge"
+                        >
+                            GraphQL errors ({graphqlErrors.length})
+                        </button>
+                    )}
                 </div>
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                     {sourceTab === "actual" && (
@@ -765,11 +817,17 @@ const ResponseView: React.FC = () => {
                 </Tabs>
             </div>
 
-            <Tabs defaultValue="pretty" className="flex-1 overflow-hidden p-4">
+            <Tabs value={effectiveBodyTab} onValueChange={setBodyTab} className="flex-1 overflow-hidden p-4">
                 <div className="mb-3 flex items-center justify-between">
                     <TabsList className="h-9 rounded-lg bg-muted">
                         <TabsTrigger value="pretty">Pretty</TabsTrigger>
                         <TabsTrigger value="console">Console</TabsTrigger>
+                        {graphqlErrors.length > 0 && (
+                            <TabsTrigger value="graphql-errors" data-testid="graphql-errors-tab">
+                                GraphQL errors
+                                <Badge variant="destructive" className="ml-1 h-4 px-1 text-[10px]">{graphqlErrors.length}</Badge>
+                            </TabsTrigger>
+                        )}
                     </TabsList>
                     <div className="flex items-center gap-2">
                         <Button
@@ -861,6 +919,12 @@ const ResponseView: React.FC = () => {
                         )}
                     </div>
                 </TabsContent>
+
+                {graphqlErrors.length > 0 && (
+                    <TabsContent value="graphql-errors" className="h-[calc(100%-3.2rem)] overflow-auto">
+                        <GraphQLErrorList errors={graphqlErrors}/>
+                    </TabsContent>
+                )}
 
                 <TabsContent value="console" className="h-[calc(100%-3.2rem)] overflow-auto">
                     {activeExample ? (

@@ -8,7 +8,6 @@
 
 ## In Progress
 
-- [~] GQL-05 · GraphQL-aware response (errors badge), script tests, decision page ([[tasks/graphql-request-feature]])
 
 ## Todo
 
@@ -29,6 +28,7 @@ gRPC requests: [[tasks/grpc-request-feature]]
 
 ## Done
 
+- [x] GQL-05 · GraphQL errors badge and list, script tests, decision page ([[decisions/graphql-requests]])
 - [x] GQL-04 · Schema-aware editor: automatic fetch, autocomplete, validation, hover docs, Docs panel, import UI, operation selector ([[decisions/graphql-requests]])
 - [x] GQL-03 · Schema introspection, schema file import, and BoltDB cache (IntrospectGraphQL, Get/Import/ClearGraphQLSchema RPCs)
 - [x] GQL-02 · New GraphQL Request shortcut and GQL label

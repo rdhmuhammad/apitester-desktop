@@ -122,10 +122,11 @@ export const REQUEST_COMPLETION_NODES: CompletionNode[] = [
             { label: "file", detail: "{ src?: string }" },
             {
                 label: "graphql",
-                detail: "{ query?: string, variables?: string }",
+                detail: "{ query?: string, variables?: string | object, operationName?: string }",
                 children: [
                     { label: "query", detail: "string" },
-                    { label: "variables", detail: "string" },
+                    { label: "variables", detail: "string (JSON) | object; {{vars}} are resolved" },
+                    { label: "operationName", detail: "string (which operation to run)" },
                 ],
             },
             { label: "options", detail: "Record<string, any>" },

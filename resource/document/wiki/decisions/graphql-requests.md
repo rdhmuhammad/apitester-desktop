@@ -1,7 +1,7 @@
 # GraphQL Requests
 
-**Summary**: How GraphQL works in Apitester: a body mode of an HTTP request (like Postman), saved through `UpdateGraphQLBody`, created with a New GraphQL Request shortcut, and edited in a schema-aware CodeMirror editor. The schema comes from introspection or an imported file and is cached in BoltDB.
-**Sources**: User decisions on 2026-12-25 in [[tasks/graphql-request-feature]]; code on `claude/lucid-wright-1pfvt9`: `internal/service/restrequest/usecase.go`, `internal/service/requestruntime/graphql_schema.go`, `internal/service/requestruntime/resolver.go`, `frontend/src/pages/editor/components/RequestConfig/GraphQLBodyEditor.tsx`, `GraphQLSchemaBar.tsx`, `GraphQLDocsPanel.tsx`, `frontend/src/pages/editor/hooks/useGraphQLSchema.ts`, `frontend/src/pages/editor/utils/graphqlSchemaTools.ts`, `frontend/src/pages/editor/utils/graphqlEditorExtensions.ts`, `frontend/src/pages/editor/utils/graphqlOperations.ts`, `frontend/testing/scenario/graphql-*.spec.ts`
+**Summary**: How GraphQL works in Apitester: a body mode of an HTTP request (like Postman), saved through `UpdateGraphQLBody`, created with a New GraphQL Request shortcut, and edited in a schema-aware CodeMirror editor. The schema comes from introspection or an imported file and is cached in BoltDB. Responses show GraphQL errors even on HTTP 200, and scripts read and change GraphQL bodies the Postman way.
+**Sources**: User decisions on 2026-12-25 in [[tasks/graphql-request-feature]]; code on `claude/lucid-wright-1pfvt9`: `internal/service/restrequest/usecase.go`, `internal/service/requestruntime/graphql_schema.go`, `internal/service/requestruntime/resolver.go`, `frontend/src/pages/editor/components/RequestConfig/GraphQLBodyEditor.tsx`, `GraphQLSchemaBar.tsx`, `GraphQLDocsPanel.tsx`, `frontend/src/pages/editor/hooks/useGraphQLSchema.ts`, `frontend/src/pages/editor/utils/graphqlSchemaTools.ts`, `frontend/src/pages/editor/utils/graphqlEditorExtensions.ts`, `frontend/src/pages/editor/utils/graphqlOperations.ts`, `frontend/src/pages/editor/utils/graphqlResponse.ts`, `frontend/src/pages/editor/components/RequestConfig/ResponseView.tsx`, `internal/service/requestruntime/graphql_scripts_test.go`, `frontend/testing/scenario/graphql-*.spec.ts`
 **Last updated**: 2026-12-25
 
 ---
@@ -52,12 +52,20 @@ Four `RuntimeService` RPCs fetch, read, import and clear a request's schema. The
 
 **Operation selector.** It appears when the query has more than one operation, and the choice is saved as `operationName`. When a second operation is typed, the first named one is chosen and saved, so Send works. Renaming the chosen operation keeps it selected (matched by position). Going back to one operation clears the name. Half-typed documents keep the stored name. The selector also decides Send versus Subscribe ([[decisions/graphql-subscriptions-over-websocket]]).
 
+## Responses and scripts (GQL-05)
+
+- **Errors badge.** For a GraphQL request, a response whose body has a non-empty top-level `errors` shows a red **GraphQL errors (n)** badge next to the HTTP status, even on HTTP 200 (the usual case: GraphQL servers report errors in the body, often next to partial `data`). The badge opens a GraphQL errors tab beside Pretty and Console. It lists each error's message, `extensions.code`, path (`user.friends[0]`), locations (line and column) and other extensions. Saved examples get the same treatment. `readGraphQLErrors` (`utils/graphqlResponse.ts`) reads parsed JSON or JSON text and shows at most 200 errors.
+- **Scripts.** No script host change was needed. A pre-request script can read `pm.request.body.mode` and `pm.request.body.graphql`, and replace them with `pm.request.body.update({mode: "graphql", graphql: {query, variables, operationName}})`. Tests read `pm.response.json().errors`.
+- **Object variables.** A script (or an imported collection) may set `graphql.variables` to an object instead of a JSON string. The engine now resolves `{{vars}}` in every string value of the object (`resolveVarsDeep`), as it already did for the string form. Keys are left alone.
+- Script completions list `graphql.operationName` and say that `variables` may be an object.
+
 ## Tests
 
-- Go: `graphql_payload_test.go` (payload and `operationName`), `graphql_schema_test.go` (introspection, import, cache), `resolve_test.go`, and the gRPC adapter round trips.
-- Renderer units: `graphqlBody.test.ts`, `graphqlOperations.test.ts`, `graphqlSchemaTools.test.ts` (build, lint with placeholders, hover, completion, operation auto-select, Docs model).
+- Go: `graphql_payload_test.go` (payload, `operationName`, object variables), `graphql_scripts_test.go` (a pre-request script replaces the GraphQL body; a test reads `errors` on HTTP 200; real WASM script engine), `graphql_schema_test.go` (introspection, import, cache), `resolve_test.go`, and the gRPC adapter round trips.
+- Renderer units: `graphqlBody.test.ts`, `graphqlOperations.test.ts`, `graphqlSchemaTools.test.ts` (build, lint with placeholders, hover, completion, operation auto-select, Docs model), `graphqlResponse.test.ts` (errors parsing, paths).
 - Playwright:
   - `graphql-body.spec.ts`, `graphql-create.spec.ts` and `graphql-subscription.spec.ts`.
+  - `graphql-response.spec.ts`: the errors badge and list on HTTP 200, a test script reading `errors`, and no badge without errors.
   - `graphql-schema.spec.ts`: automatic fetch, lint, hover, completion, Docs, Ctrl+click, operation selection with Send, refetch on an endpoint change, the disabled-introspection notice, import (stubbed file picker), a broken file with line and column, and clear.
 
 ## Limits

@@ -416,7 +416,9 @@ func graphQLPayload(raw any, vars map[string]string) string {
 			}
 		case nil:
 		default:
-			variables = rawVars
+			// An object set by a script (pm.request.body.update) or an imported
+			// collection: resolve {{vars}} in its string values.
+			variables = resolveVarsDeep(rawVars, vars)
 		}
 		if op, ok := gqlMap["operationName"].(string); ok && strings.TrimSpace(op) != "" {
 			payload["operationName"] = resolveVars(strings.TrimSpace(op), vars)
@@ -426,6 +428,29 @@ func graphQLPayload(raw any, vars map[string]string) string {
 	payload["variables"] = variables
 	b, _ := json.Marshal(payload)
 	return string(b)
+}
+
+// resolveVarsDeep resolves {{vars}} in every string of a decoded JSON value
+// (keys stay as they are) and returns a copy.
+func resolveVarsDeep(value any, vars map[string]string) any {
+	switch v := value.(type) {
+	case string:
+		return resolveVars(v, vars)
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for key, item := range v {
+			out[key] = resolveVarsDeep(item, vars)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = resolveVarsDeep(item, vars)
+		}
+		return out
+	default:
+		return value
+	}
 }
 
 func buildQueryString(params []collection.Property) string {

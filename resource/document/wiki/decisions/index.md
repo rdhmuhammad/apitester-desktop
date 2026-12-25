@@ -25,7 +25,7 @@
 - [[decisions/project-folder-discovery-and-collection-hierarchy]] - Project-based folder discovery, parent-child collection hierarchy, inline creation, and disk file deletion.
 - [[decisions/documentation-management-and-markdown-editor]] - Pure filesystem `.md`/`.html` documentation tree discovery, file-only drag-and-drop relocation, and live Markdown editor with 500ms debounced UTF-16 slice synchronization over gRPC.
 - [[decisions/websocket-and-socketio-collection-requests]] - Mixed HTTP and socket collection format, reusable messages and listeners, and independent desktop tab sessions.
-- [[decisions/graphql-requests]] - GraphQL as a body mode of HTTP requests: UpdateGraphQLBody, New GraphQL Request, schema introspection/import cache, schema-aware editor (masked `{{var}}` lint, hover, completion, Docs panel, operation selector).
+- [[decisions/graphql-requests]] - GraphQL as a body mode of HTTP requests: UpdateGraphQLBody, New GraphQL Request, schema introspection/import cache, schema-aware editor (masked `{{var}}` lint, hover, completion, Docs panel, operation selector), GraphQL errors badge, scripts.
 - [[decisions/graphql-subscriptions-over-websocket]] - GraphQL subscriptions as a mode of the GraphQL HTTP request: Go `ResolveRequest` (same resolution as Send, no scripts), Electron `graphql-transport-ws`/legacy adapter, optional subscription URL, tab-scoped transcript.
 - [[decisions/collection-discovery-watcher]] - Incremental `fsnotify` `TreeWatcher`, standalone `TreeSync` DB sync, DB-backed `ListCollections` with opt-in `rescan`, backend-chained project watch lifecycle, self-write suppression, and `WatchCollectionRefresh` list events.
 

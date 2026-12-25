@@ -49,7 +49,7 @@ This index lists the maintained knowledge pages for the API Tester codebase. Rep
 - [[decisions/project-folder-discovery-and-collection-hierarchy]] - GoLand-style project switcher, folder discovery, standalone project selection, scoped collection manager, and disk file deletion.
 - [[decisions/documentation-management-and-markdown-editor]] - Filesystem documentation discovery and a cursor-stable live Markdown editor with debounced UTF-16 synchronization over gRPC.
 - [[decisions/websocket-and-socketio-collection-requests]] - Mixed HTTP and socket collections, shared request header controls, tabular socket headers and listeners, and live transcripts.
-- [[decisions/graphql-requests]] - GraphQL as a body mode of HTTP requests: UpdateGraphQLBody, New GraphQL Request, schema introspection/import cache, schema-aware editor (masked `{{var}}` lint, hover, completion, Docs panel, operation selector).
+- [[decisions/graphql-requests]] - GraphQL as a body mode of HTTP requests: UpdateGraphQLBody, New GraphQL Request, schema introspection/import cache, schema-aware editor (masked `{{var}}` lint, hover, completion, Docs panel, operation selector), GraphQL errors badge, scripts.
 - [[decisions/graphql-subscriptions-over-websocket]] - GraphQL subscriptions on the GraphQL HTTP request: Go `ResolveRequest`, Electron `graphql-transport-ws` adapter, optional subscription URL, tab-scoped transcript.
 - [[decisions/collection-discovery-watcher]] - Incremental `fsnotify` `TreeWatcher`, standalone `TreeSync` DB sync, DB-backed `ListCollections` with opt-in `rescan`, backend-chained project watch lifecycle, self-write suppression, and `WatchCollectionRefresh` list events.
 

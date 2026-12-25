@@ -19,6 +19,17 @@ func TestGraphQLPayload(t *testing.T) {
 			want: map[string]any{"query": "query($id: ID!) { user(id: $id) { name } }", "variables": map[string]any{"id": "42"}},
 		},
 		{
+			name: "object variables (set by a script) get {{vars}} resolved in their strings",
+			in: map[string]any{"query": "{ a }", "variables": map[string]any{
+				"id": "{{userId}}", "{{userId}}": "key kept", "list": []any{"{{op}}", float64(1), true, nil},
+				"nested": map[string]any{"note": "user {{userId}}"},
+			}},
+			want: map[string]any{"query": "{ a }", "variables": map[string]any{
+				"id": "42", "{{userId}}": "key kept", "list": []any{"GetUser", float64(1), true, nil},
+				"nested": map[string]any{"note": "user 42"},
+			}},
+		},
+		{
 			name: "empty variables become an object",
 			in:   map[string]any{"query": "{ me { id } }", "variables": "  "},
 			want: map[string]any{"query": "{ me { id } }", "variables": map[string]any{}},
