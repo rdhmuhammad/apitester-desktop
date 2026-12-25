@@ -1,8 +1,8 @@
 # Feature Spec: GraphQL Requests
 
-**Summary**: Specification and task breakdown (GQL-01 to GQL-06) for first-class GraphQL requests: a GraphQL body editor, schema introspection with autocomplete, GraphQL-aware responses, and script support. The Go engine already sends GraphQL bodies; what's missing is mainly the editor.
+**Summary**: Specification and task breakdown (GQL-01 to GQL-06) for first-class GraphQL requests: a GraphQL body editor, schema introspection with autocomplete, GraphQL-aware responses, script support, and subscriptions (required in the first release). The Go engine already sends GraphQL bodies; what's missing is mainly the editor.
 **Sources**: User request on 2026-12-25 (voice call: add GraphQL and gRPC request features in staging, write a backlog with specs and tasks in the wiki before coding); code read on `feat/migration-wassm` at `35640bf`: `internal/service/collection/dto.go`, `internal/service/requestruntime/resolver.go`, `internal/service/scriptruntime/scripthost/index.js`, `frontend/src/pages/editor/components/RequestConfig/index.tsx`, `frontend/src/pages/editor/components/RequestConfig/BodyEditor.tsx`, `frontend/src/pages/editor/types/api.ts`, `proto/apitester/v1/restrequest.proto`
-**Last updated**: 2026-12-25 (Q1 decided)
+**Last updated**: 2026-12-25 (Q1–Q2 decided)
 
 ---
 
@@ -42,13 +42,12 @@ A user can create, edit, and send a GraphQL query or mutation with variables. Th
 
 ## Out of scope (first release)
 
-- **Subscriptions** (GraphQL over WebSocket: the `graphql-transport-ws` and `subscriptions-transport-ws` protocols). Tracked as optional task GQL-06.
 - **GraphQL over `GET`** (persisted queries, APQ).
 - **File uploads** (the multipart request spec).
 
 ## Task breakdown
 
-Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then GQL-02 and GQL-03 (either order), then GQL-04, then GQL-05. GQL-06 is optional.
+Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then GQL-06 (subscriptions, required; decided 2026-12-25), then GQL-02 and GQL-03 (either order), then GQL-04, then GQL-05.
 
 ### GQL-01 · GraphQL body editor and persistence
 - **dependency**: none
@@ -118,12 +117,15 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 - Detect GraphQL responses (request mode `graphql` and a JSON body) and render the badge.
 - Add script tests. Rebuild `scripthost.wasm` only if the JS changes (keep `scripthost.sha256` fresh).
 
-### GQL-06 · (Optional) GraphQL subscriptions over WebSocket
-- **dependency**: GQL-04
+### GQL-06 · GraphQL subscriptions over WebSocket (required, first release)
+- **dependency**: GQL-01. Schema-aware completion for subscription fields comes later with GQL-04.
 - **files**: `frontend/electron/socketSessions.ts`, `frontend/src/pages/editor/components/SocketRequestEditor.tsx` (or a new editor), collection model
 
 **Acceptance Criteria**
 - A subscription operation connects with the `graphql-transport-ws` protocol (with a `connection_init` payload), streams `next` messages into a transcript, and handles `complete` and errors. Stop unsubscribes.
+- The WebSocket URL comes from the request URL (`http`→`ws`, `https`→`wss`), or from an explicit subscription URL field when the server uses a separate endpoint. Request headers and auth go into the handshake and the `connection_init` payload.
+- Closing the tab ends the subscription. Transcripts are not saved to the collection, the same as socket sessions.
+- E2E against a local `graphql-transport-ws` test server.
 
 **Flow**
 - Decide first: a new request type `graphql-ws` vs reusing WebSocket sessions with a protocol adapter. Record the choice in a decision page.
@@ -131,7 +133,7 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 ## Open questions for the user
 
 1. ~~GraphQL as a body mode or a separate request type?~~ **Decided 2026-12-25: body mode, like Postman.**
-2. Are **subscriptions** needed in the first release, or can GQL-06 wait?
+2. ~~Are subscriptions needed in the first release?~~ **Decided 2026-12-25: yes. GQL-06 is required, right after GQL-01.**
 3. Should the schema be fetched **automatically** on first open (one extra request to the server), or only when the user clicks Fetch schema?
 4. Is **importing a schema file** (SDL or introspection JSON) needed for servers that disable introspection?
 

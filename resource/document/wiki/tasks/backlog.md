@@ -14,18 +14,18 @@ Feature specs with full task details (acceptance criteria, flow, files) live in 
 
 GraphQL requests: [[tasks/graphql-request-feature]]
 - [ ] GQL-01 · GraphQL body editor and persistence (UpdateGraphQLBody RPC; stop GraphQL bodies turning into raw JSON)
+- [ ] GQL-06 · GraphQL subscriptions over WebSocket, required in the first release (needs GQL-01)
 - [ ] GQL-02 · New GraphQL Request shortcut and GQL label (needs GQL-01)
 - [ ] GQL-03 · Schema introspection RPC and BoltDB cache (needs GQL-01)
 - [ ] GQL-04 · Schema-aware editor: autocomplete, validation, docs, operationName (needs GQL-03)
 - [ ] GQL-05 · GraphQL-aware response (errors badge), script tests, decision page (needs GQL-01)
-- [ ] GQL-06 · (Optional) GraphQL subscriptions over WebSocket (needs GQL-04)
 
 gRPC requests: [[tasks/grpc-request-feature]]
-- [ ] GRPC-00 · [Gate] Spike + decision: Go dynamic gRPC client (reflection, protocompile, dynamicpb) and streaming bridge
+- [ ] GRPC-00 · [Gate] Spike + decision: Go dynamic gRPC client (reflection, protocompile, dynamicpb), streaming bridge, and streaming go/no-go
 - [ ] GRPC-01 · Collection model (`request.type = "grpc"`), create flow and editor shell (needs GRPC-00)
 - [ ] GRPC-02 · Schema loading: server reflection and .proto files (needs GRPC-01)
 - [ ] GRPC-03 · Unary invocation in the Go engine (needs GRPC-02)
-- [ ] GRPC-04 · Streaming calls: server, client, bidi sessions (needs GRPC-03)
+- [ ] GRPC-04 · Streaming calls: server, client, bidi sessions (needs GRPC-03; in the first release only if GRPC-00 finds it quick)
 - [ ] GRPC-05 · Scripts for gRPC requests (needs GRPC-03)
 - [ ] GRPC-06 · Auth, grpc(s):// base URL and polish (needs GRPC-03)
 - [ ] GRPC-07 · E2E suite, docs and wiki (needs GRPC-04, GRPC-05, GRPC-06)

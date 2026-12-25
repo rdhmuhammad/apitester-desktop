@@ -68,6 +68,6 @@ This index lists the maintained knowledge pages for the API Tester codebase. Rep
 ## Tasks
 
 - [[tasks/backlog]] - Living checklist of pending, in-progress, and done tasks for the project.
-- [[tasks/graphql-request-feature]] - Feature spec and tasks GQL-01 to GQL-06: GraphQL body editor, schema introspection and autocomplete, errors badge, scripts, optional subscriptions.
+- [[tasks/graphql-request-feature]] - Feature spec and tasks GQL-01 to GQL-06: GraphQL body editor, subscriptions, schema introspection and autocomplete, errors badge, scripts.
 - [[tasks/grpc-request-feature]] - Feature spec and tasks GRPC-00 to GRPC-07: new gRPC request type with reflection or .proto schemas, unary and streaming calls in Go, metadata, TLS, scripts.
 

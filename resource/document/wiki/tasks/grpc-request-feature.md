@@ -2,7 +2,7 @@
 
 **Summary**: Specification and task breakdown (GRPC-00 to GRPC-07) for a new **gRPC** request type: load the schema via server reflection or `.proto` files, pick a service method, edit the message as JSON, and send unary and streaming calls from the Go engine with metadata, TLS, deadlines, and scripts.
 **Sources**: User request on 2026-12-25 (voice call: add GraphQL and gRPC request features in staging, write a backlog with specs and tasks in the wiki before coding); code read on `feat/migration-wassm` at `35640bf`: `internal/service/collection/dto.go`, `internal/service/restrequest/usecase.go`, `internal/service/requestruntime/*`, `frontend/electron/socketSessions.ts`, `frontend/src/pages/editor/components/SocketRequestEditor.tsx`, `frontend/src/layout/view/SidebarLayout.tsx`, `proto/apitester/v1/*.proto`, `go.mod`
-**Last updated**: 2026-12-25
+**Last updated**: 2026-12-25 (Q1–Q3 decided)
 
 ---
 
@@ -62,13 +62,13 @@ A user can add a gRPC request to a collection and point it at `host:port`. They 
 ## Out of scope (first release)
 
 - gRPC-Web and Connect protocol.
-- mTLS client certificates (open question).
+- mTLS client certificates (decided 2026-12-25: skip for now).
 - Importing Postman gRPC collections (Postman stores them outside v2.1 collections).
 - Load and benchmark runs.
 
 ## Task breakdown
 
-Tasks follow the template in `AGENTS.md` (Task Management). GRPC-00 is a gate. Then GRPC-01, then GRPC-02, then GRPC-03, then GRPC-04 and GRPC-05 (either order), then GRPC-06 and GRPC-07.
+Tasks follow the template in `AGENTS.md` (Task Management). GRPC-00 is a gate. Then GRPC-01, then GRPC-02, then GRPC-03, then GRPC-04 and GRPC-05 (either order), then GRPC-06 and GRPC-07. **Streaming rule (decided 2026-12-25):** GRPC-00 estimates the streaming effort. If streaming turns out quick, GRPC-04 ships in the first release. If it needs a lot of research, the first release is unary only (GRPC-00 to GRPC-03, GRPC-05, GRPC-06, and GRPC-07 without its streaming scenarios), and GRPC-04 follows in a later release.
 
 ### GRPC-00 · Spike and decision: Go dynamic gRPC client and streaming bridge
 - **dependency**: none
@@ -78,6 +78,7 @@ Tasks follow the template in `AGENTS.md` (Task Management). GRPC-00 is a gate. T
 - A Go spike loads descriptors via reflection **and** via `protocompile` from a `.proto` with imports. It invokes unary, server-, client-, and bidi-streaming methods against a local test server, with JSON ↔ `dynamicpb` conversion, metadata, a deadline, and TLS skip-verify.
 - It proves the Electron ↔ Go bidi bridge shape (`GrpcSession`) carries messages both ways and cancels cleanly when the tab closes.
 - A decision page records the libraries, the bridge, and anything that changes this spec. Windows builds still cross-compile (`GOOS=windows go build ./cmd/api`).
+- The decision page gives a **streaming go/no-go**: the estimated effort for GRPC-04 and whether it fits the first release (see the streaming rule above). Update [[tasks/backlog]] to match.
 
 **Flow**
 - Write a small Go test server (`helloworld` + a streaming service) to reuse as a test fixture later.
@@ -171,9 +172,9 @@ Tasks follow the template in `AGENTS.md` (Task Management). GRPC-00 is a gate. T
 
 ## Open questions for the user
 
-1. **Schema source priority**: is server reflection enough for the first release, or are `.proto` files equally important? Where do your `.proto` files usually live (inside the project folder or elsewhere)?
-2. **Streaming in the first release**, or ship unary first (GRPC-00 to GRPC-03 + GRPC-05) and streaming after?
-3. **mTLS** (client certificate and key): needed now?
+1. ~~Schema source priority?~~ **Decided 2026-12-25: support both server reflection and `.proto` files** (GRPC-02). Still useful to know: where your `.proto` files usually live (inside the project folder or elsewhere).
+2. ~~Streaming in the first release?~~ **Decided 2026-12-25: include it if quick; otherwise unary first.** GRPC-00 makes the call (see the streaming rule).
+3. ~~mTLS?~~ **Decided 2026-12-25: skip for now.**
 4. **Examples and history**: should unary responses be saveable as examples like HTTP responses?
 5. **Scripts on streams**: is unary-only post-response scripting acceptable at first?
 6. **Compatibility**: gRPC items live in the same Postman-format collection file. Postman and older Apitester builds will ignore them and may drop them if they rewrite the file. Is that acceptable?
