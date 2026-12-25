@@ -12,6 +12,8 @@ export interface LaunchAppOptions {
     baseUrl?: string
     bearerToken?: string
     seedCollection?: boolean
+    /** Extra top-level items (Postman v2.1 shape) appended to the seed collection. */
+    extraItems?: Record<string, unknown>[]
 }
 
 export interface LaunchedApp {
@@ -111,6 +113,7 @@ function buildSeedCollectionJson(options: LaunchAppOptions): Record<string, unkn
                     },
                 ],
             },
+            ...(options.extraItems ?? []),
         ],
         event: [],
     }

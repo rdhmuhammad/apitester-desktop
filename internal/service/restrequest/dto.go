@@ -133,6 +133,14 @@ type UpdateFormDataBodyRequest struct {
 	FormData []collectionService.Property `json:"formdata"`
 }
 
+// UpdateGraphQLBodyRequest stores a GraphQL body. A nil OperationName keeps the
+// stored one; an empty string clears it.
+type UpdateGraphQLBodyRequest struct {
+	Query         string  `json:"query"`
+	Variables     string  `json:"variables"`
+	OperationName *string `json:"operationName,omitempty"`
+}
+
 type UpdatePostRequestScriptRequest struct {
 	Exec []string `json:"exec"`
 	Type string   `json:"type"`

@@ -166,6 +166,17 @@ export const RequestConfigServices = {
         return toUiRequestResponse(requireProtoField(res.request, "request"))
     },
 
+    updateGraphQLBody: async (collectionId: string, requestId: string, data: Versioned & {query: string; variables: string; operationName?: string}) => {
+        const res = await rpcInvoke("RestRequestService", "updateGraphQlBody", {
+            collectionId,
+            requestId,
+            query: data.query,
+            variables: data.variables,
+            ...(data.operationName !== undefined ? {operationName: data.operationName} : {}),
+        })
+        return toUiRequestResponse(requireProtoField(res.request, "request"))
+    },
+
     updatePostRequestScript: async (collectionId: string, requestId: string, data: Versioned & {exec: string[]; type?: string}) => {
         const res = await rpcInvoke("RestRequestService", "updatePostRequestScript", {collectionId, requestId, exec: data.exec, type: data.type ?? ""})
         return toUiRequestResponse(requireProtoField(res.request, "request"))

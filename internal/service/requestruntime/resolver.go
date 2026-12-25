@@ -360,27 +360,7 @@ func applyBodyToConfig(cfg *preparedConfig, body *collection.RequestBody, vars m
 			cfg.ContentType = "application/x-www-form-urlencoded"
 		}
 	case "graphql":
-		gqlMap, _ := body.GraphQL.(map[string]any)
-		query := ""
-		var variables any
-		if gqlMap != nil {
-			if q, ok := gqlMap["query"].(string); ok {
-				query = resolveVars(q, vars)
-			}
-			if rawVars, ok := gqlMap["variables"].(string); ok {
-				resolvedV := resolveVars(rawVars, vars)
-				var parsed any
-				if json.Unmarshal([]byte(resolvedV), &parsed) == nil {
-					variables = parsed
-				} else {
-					variables = resolvedV
-				}
-			} else {
-				variables = gqlMap["variables"]
-			}
-		}
-		b, _ := json.Marshal(map[string]any{"query": query, "variables": variables})
-		cfg.RawBody = string(b)
+		cfg.RawBody = graphQLPayload(body.GraphQL, vars)
 		if cfg.ContentType == "" {
 			cfg.ContentType = "application/json"
 		}
@@ -406,6 +386,46 @@ func applyBodyToConfig(cfg *preparedConfig, body *collection.RequestBody, vars m
 	default:
 		cfg.RawBody = resolveVars(body.Raw, vars)
 	}
+}
+
+// graphQLPayload builds the GraphQL-over-HTTP JSON body from Postman's
+// body.graphql {query, variables[, operationName]}. variables is a JSON string
+// with {{vars}} resolved first. Empty variables are sent as {} (as Postman
+// does), because servers such as Apollo reject a string there. Variables that
+// are still invalid JSON after resolution are sent as the string, so the
+// server's error explains the problem.
+func graphQLPayload(raw any, vars map[string]string) string {
+	gqlMap, _ := raw.(map[string]any)
+	query := ""
+	var variables any = map[string]any{}
+	payload := map[string]any{}
+	if gqlMap != nil {
+		if q, ok := gqlMap["query"].(string); ok {
+			query = resolveVars(q, vars)
+		}
+		switch rawVars := gqlMap["variables"].(type) {
+		case string:
+			resolvedV := strings.TrimSpace(resolveVars(rawVars, vars))
+			if resolvedV != "" {
+				var parsed any
+				if json.Unmarshal([]byte(resolvedV), &parsed) == nil {
+					variables = parsed
+				} else {
+					variables = resolvedV
+				}
+			}
+		case nil:
+		default:
+			variables = rawVars
+		}
+		if op, ok := gqlMap["operationName"].(string); ok && strings.TrimSpace(op) != "" {
+			payload["operationName"] = resolveVars(strings.TrimSpace(op), vars)
+		}
+	}
+	payload["query"] = query
+	payload["variables"] = variables
+	b, _ := json.Marshal(payload)
+	return string(b)
 }
 
 func buildQueryString(params []collection.Property) string {

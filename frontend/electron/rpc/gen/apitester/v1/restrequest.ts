@@ -220,6 +220,24 @@ export interface UpdateFormDataBodyResponse {
   request?: RequestResponse | undefined;
 }
 
+/**
+ * UpdateGraphQLBodyRequest switches the body to GraphQL mode and stores the
+ * Postman v2.1 shape {query, variables}. variables stays a string so {{var}}
+ * placeholders and half-typed JSON survive saving. operation_name is left
+ * unchanged when unset and cleared when set to "".
+ */
+export interface UpdateGraphQLBodyRequest {
+  collectionId: string;
+  requestId: string;
+  query: string;
+  variables: string;
+  operationName?: string | undefined;
+}
+
+export interface UpdateGraphQLBodyResponse {
+  request?: RequestResponse | undefined;
+}
+
 export interface UpdatePostRequestScriptRequest {
   collectionId: string;
   requestId: string;
@@ -3517,6 +3535,220 @@ export const UpdateFormDataBodyResponse: MessageFns<UpdateFormDataBodyResponse> 
   },
 };
 
+function createBaseUpdateGraphQLBodyRequest(): UpdateGraphQLBodyRequest {
+  return { collectionId: "", requestId: "", query: "", variables: "", operationName: undefined };
+}
+
+export const UpdateGraphQLBodyRequest: MessageFns<UpdateGraphQLBodyRequest> = {
+  encode(message: UpdateGraphQLBodyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.collectionId !== "") {
+      writer.uint32(10).string(message.collectionId);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(18).string(message.requestId);
+    }
+    if (message.query !== "") {
+      writer.uint32(26).string(message.query);
+    }
+    if (message.variables !== "") {
+      writer.uint32(34).string(message.variables);
+    }
+    if (message.operationName !== undefined) {
+      writer.uint32(42).string(message.operationName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateGraphQLBodyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateGraphQLBodyRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.collectionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.query = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.variables = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.operationName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateGraphQLBodyRequest {
+    return {
+      collectionId: isSet(object.collectionId)
+        ? globalThis.String(object.collectionId)
+        : isSet(object.collection_id)
+        ? globalThis.String(object.collection_id)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+      query: isSet(object.query) ? globalThis.String(object.query) : "",
+      variables: isSet(object.variables) ? globalThis.String(object.variables) : "",
+      operationName: isSet(object.operationName)
+        ? globalThis.String(object.operationName)
+        : isSet(object.operation_name)
+        ? globalThis.String(object.operation_name)
+        : undefined,
+    };
+  },
+
+  toJSON(message: UpdateGraphQLBodyRequest): unknown {
+    const obj: any = {};
+    if (message.collectionId !== "") {
+      obj.collectionId = message.collectionId;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    if (message.query !== "") {
+      obj.query = message.query;
+    }
+    if (message.variables !== "") {
+      obj.variables = message.variables;
+    }
+    if (message.operationName !== undefined) {
+      obj.operationName = message.operationName;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateGraphQLBodyRequest>, I>>(base?: I): UpdateGraphQLBodyRequest {
+    return UpdateGraphQLBodyRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateGraphQLBodyRequest>, I>>(object: I): UpdateGraphQLBodyRequest {
+    const message = createBaseUpdateGraphQLBodyRequest();
+    message.collectionId = object.collectionId ?? "";
+    message.requestId = object.requestId ?? "";
+    message.query = object.query ?? "";
+    message.variables = object.variables ?? "";
+    message.operationName = object.operationName ?? undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateGraphQLBodyResponse(): UpdateGraphQLBodyResponse {
+  return { request: undefined };
+}
+
+export const UpdateGraphQLBodyResponse: MessageFns<UpdateGraphQLBodyResponse> = {
+  encode(message: UpdateGraphQLBodyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.request !== undefined) {
+      RequestResponse.encode(message.request, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateGraphQLBodyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateGraphQLBodyResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.request = RequestResponse.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateGraphQLBodyResponse {
+    return { request: isSet(object.request) ? RequestResponse.fromJSON(object.request) : undefined };
+  },
+
+  toJSON(message: UpdateGraphQLBodyResponse): unknown {
+    const obj: any = {};
+    if (message.request !== undefined) {
+      obj.request = RequestResponse.toJSON(message.request);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateGraphQLBodyResponse>, I>>(base?: I): UpdateGraphQLBodyResponse {
+    return UpdateGraphQLBodyResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateGraphQLBodyResponse>, I>>(object: I): UpdateGraphQLBodyResponse {
+    const message = createBaseUpdateGraphQLBodyResponse();
+    message.request = (object.request !== undefined && object.request !== null)
+      ? RequestResponse.fromPartial(object.request)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseUpdatePostRequestScriptRequest(): UpdatePostRequestScriptRequest {
   return { collectionId: "", requestId: "", exec: [], type: "" };
 }
@@ -4514,6 +4746,17 @@ export const RestRequestServiceService = {
       Buffer.from(UpdateFormDataBodyResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): UpdateFormDataBodyResponse => UpdateFormDataBodyResponse.decode(value),
   },
+  updateGraphQlBody: {
+    path: "/apitester.v1.RestRequestService/UpdateGraphQLBody" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: UpdateGraphQLBodyRequest): Buffer =>
+      Buffer.from(UpdateGraphQLBodyRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateGraphQLBodyRequest => UpdateGraphQLBodyRequest.decode(value),
+    responseSerialize: (value: UpdateGraphQLBodyResponse): Buffer =>
+      Buffer.from(UpdateGraphQLBodyResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateGraphQLBodyResponse => UpdateGraphQLBodyResponse.decode(value),
+  },
   updatePostRequestScript: {
     path: "/apitester.v1.RestRequestService/UpdatePostRequestScript" as const,
     requestStream: false as const,
@@ -4567,6 +4810,7 @@ export interface RestRequestServiceServer extends UntypedServiceImplementation {
   updateQuery: handleUnaryCall<UpdateQueryRequest, UpdateQueryResponse>;
   updateJsonBody: handleUnaryCall<UpdateJSONBodyRequest, UpdateJSONBodyResponse>;
   updateFormDataBody: handleUnaryCall<UpdateFormDataBodyRequest, UpdateFormDataBodyResponse>;
+  updateGraphQlBody: handleUnaryCall<UpdateGraphQLBodyRequest, UpdateGraphQLBodyResponse>;
   updatePostRequestScript: handleUnaryCall<UpdatePostRequestScriptRequest, UpdatePostRequestScriptResponse>;
   saveResponse: handleUnaryCall<SaveResponseRequest, SaveResponseResponse>;
   savePostRequestScript: handleUnaryCall<SavePostRequestScriptRequest, SavePostRequestScriptResponse>;
@@ -4827,6 +5071,21 @@ export interface RestRequestServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateFormDataBodyResponse) => void,
+  ): ClientUnaryCall;
+  updateGraphQlBody(
+    request: UpdateGraphQLBodyRequest,
+    callback: (error: ServiceError | null, response: UpdateGraphQLBodyResponse) => void,
+  ): ClientUnaryCall;
+  updateGraphQlBody(
+    request: UpdateGraphQLBodyRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateGraphQLBodyResponse) => void,
+  ): ClientUnaryCall;
+  updateGraphQlBody(
+    request: UpdateGraphQLBodyRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateGraphQLBodyResponse) => void,
   ): ClientUnaryCall;
   updatePostRequestScript(
     request: UpdatePostRequestScriptRequest,

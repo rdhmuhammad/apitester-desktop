@@ -92,6 +92,7 @@ func (w *colWatcherStub) Stop(_ context.Context) error { w.started = false; retu
 
 type restStub struct {
 	saveRespReq restSvc.SaveResponseRequest
+	gqlReq      restSvc.UpdateGraphQLBodyRequest
 	colID       string
 	reqID       string
 	err         error
@@ -164,6 +165,11 @@ func (r *restStub) UpdateJSONBody(_ context.Context, cid, rid string, req restSv
 func (r *restStub) UpdateFormDataBody(_ context.Context, cid, rid string, req restSvc.UpdateFormDataBodyRequest) (restSvc.RequestResponse, error) {
 	r.colID, r.reqID = cid, rid
 	return restSvc.RequestResponse{ID: rid, Body: &colSvc.RequestBody{Mode: "formdata", FormData: req.FormData}}, r.err
+}
+func (r *restStub) UpdateGraphQLBody(_ context.Context, cid, rid string, req restSvc.UpdateGraphQLBodyRequest) (restSvc.RequestResponse, error) {
+	r.colID, r.reqID = cid, rid
+	r.gqlReq = req
+	return restSvc.RequestResponse{ID: rid, Body: &colSvc.RequestBody{Mode: "graphql", GraphQL: map[string]any{"query": req.Query, "variables": req.Variables}}}, r.err
 }
 func (r *restStub) UpdatePostRequestScript(_ context.Context, cid, rid string, _ restSvc.UpdatePostRequestScriptRequest) (restSvc.RequestResponse, error) {
 	r.colID, r.reqID = cid, rid
@@ -273,6 +279,17 @@ func TestSlices234Services_UnaryStreamsAndMappers(t *testing.T) {
 	}
 	if _, err := restClient.SaveResponse(ctx, &apitesterv1.SaveResponseRequest{CollectionId: "c-1", RequestId: "r-1", HasResponses: true}); err != nil || restMock.saveRespReq.Responses == nil {
 		t.Fatalf("SaveResponse HasResponses err=%v req=%+v", err, restMock.saveRespReq)
+	}
+	gqlRes, err := restClient.UpdateGraphQLBody(ctx, &apitesterv1.UpdateGraphQLBodyRequest{CollectionId: "c-1", RequestId: "r-1", Query: "{ me { id } }", Variables: `{"a":1}`})
+	if err != nil || restMock.gqlReq.Query != "{ me { id } }" || restMock.gqlReq.Variables != `{"a":1}` || restMock.gqlReq.OperationName != nil {
+		t.Fatalf("UpdateGraphQLBody err=%v req=%+v", err, restMock.gqlReq)
+	}
+	if body := gqlRes.GetRequest().GetBody(); body.GetMode() != "graphql" || body.GetGraphql().GetStructValue().GetFields()["query"].GetStringValue() != "{ me { id } }" {
+		t.Fatalf("UpdateGraphQLBody body = %+v", body)
+	}
+	op := "Named"
+	if _, err := restClient.UpdateGraphQLBody(ctx, &apitesterv1.UpdateGraphQLBodyRequest{RequestId: "r-1", Query: "query Named { a }", OperationName: &op}); err != nil || restMock.gqlReq.OperationName == nil || *restMock.gqlReq.OperationName != "Named" {
+		t.Fatalf("UpdateGraphQLBody operationName err=%v req=%+v", err, restMock.gqlReq)
 	}
 
 	// Documentation EditContent UTF-16 splice + stream

@@ -95,13 +95,20 @@ export interface SocketListener {
   enabled: boolean;
 }
 
+/** Postman v2.1 body.graphql. variables is a JSON string so {{var}} placeholders survive. */
+export interface GraphQLBody {
+  query?: string;
+  variables?: string;
+  operationName?: string;
+}
+
 export interface RequestBody {
   mode: ColtBodyType;
   raw?: string;
   formdata?: ItemUrl[];
   urlencoded?: ItemUrl[];
   file?: { src?: string } | Record<string, unknown>;
-  graphql?: { query?: string; variables?: string } | Record<string, unknown>;
+  graphql?: GraphQLBody | Record<string, unknown>;
   options?: Record<string, unknown>;
   disabled?: boolean;
 }

@@ -1,29 +1,32 @@
-import React, {useEffect, useState} from "react"
+import React, {useEffect, useRef, useState} from "react"
 import {Badge} from "@/components/ui/badge.tsx"
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs.tsx"
 import {Button} from "@/components/ui/button.tsx"
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select.tsx"
-import {FileJson2, FileText, ToggleLeft, ToggleRight} from "lucide-react"
+import {FileJson2, FileText, ToggleLeft, ToggleRight, Waypoints} from "lucide-react"
 import AuthContent from "@/pages/editor/components/RequestConfig/AuthContent.tsx"
 import ParamsContent from "@/pages/editor/components/RequestConfig/ParamsContent.tsx"
 import HeadersContent from "@/pages/editor/components/RequestConfig/HeadersContent.tsx"
-import {BodyEditor, type ContentType} from "@/pages/editor/components/RequestConfig/BodyEditor.tsx"
+import {BodyEditor, type BodyEditorHandle} from "@/pages/editor/components/RequestConfig/BodyEditor.tsx"
+import {contentTypeHeaderValue, type ContentType} from "@/pages/editor/utils/bodyContentType.ts"
 import ScriptEditor from "@/pages/editor/components/RequestConfig/ScriptEditor.tsx"
 import {useAppDispatch, useAppSelector} from "@/app/store/hooks.ts"
 import {selectEditorActiveTabId, setActiveExampleId} from "@/app/slices/editorTabsSlice.ts"
 import {useCollection} from "@/layout/hooks/useCollection.ts"
 import {useRequestConfig} from "@/pages/editor/hooks/useRequestConfig.ts"
 import type {ItemUrl} from "@/pages/editor/types/api.ts"
+import {readGraphQLBody} from "@/pages/editor/utils/graphqlBody.ts"
 
 const RequestConfigTabs: React.FC = () => {
     const dispatch = useAppDispatch()
     const activeTabId = useAppSelector(selectEditorActiveTabId)
     const {activeCollection} = useCollection()
     const {
-        request, activeExample, isExampleMode, requestQuery, updateHeaders,
-        updateJsonBody, updateFormDataBody,
+        request, activeExample, activeExampleId, isExampleMode, requestQuery, updateHeaders,
+        updateJsonBody, updateFormDataBody, updateGraphQLBody,
         saveScript,
     } = useRequestConfig(activeCollection?.id ?? "", activeTabId)
+    const bodyEditorRef = useRef<BodyEditorHandle>(null)
 
     const headers = request?.headers ?? []
     const contentTypeHeader = headers.find((item) => item.key.toLowerCase() === "content-type")
@@ -36,6 +39,10 @@ const RequestConfigTabs: React.FC = () => {
         const val = headerValue?.toLowerCase().trim() ?? ""
         if (val.includes("form-data") || val.includes("multipart")) {
             return "multipart/form-data"
+        }
+        // GraphQL is a body mode sent as application/json, so the mode decides.
+        if (bodyMode === "graphql") {
+            return "graphql"
         }
         if (val.includes("json")) {
             return "application/json"
@@ -52,35 +59,43 @@ const RequestConfigTabs: React.FC = () => {
     }, [contentTypeHeader?.value, request?.body?.mode])
 
     const handleContentTypeChange = async (newType: ContentType) => {
+        if (newType === contentType) return
+        // Save pending edits of the current body type first, so a late
+        // debounced save cannot switch the mode back after this change.
+        await bodyEditorRef.current?.flush()
         setContentType(newType)
+        const headerValue = contentTypeHeaderValue(newType)
         const currentHeaders = request?.headers ?? []
-        const hasHeader = currentHeaders.some(
+        const existing = currentHeaders.find(
             (item) => item.key.toLowerCase() === "content-type"
         )
-        let updatedHeaders: ItemUrl[]
-        if (hasHeader) {
-            updatedHeaders = currentHeaders.map((item) =>
-                item.key.toLowerCase() === "content-type"
-                    ? { ...item, value: newType }
-                    : item
-            )
-        } else {
-            updatedHeaders = [
-                ...currentHeaders,
-                {
-                    id: crypto.randomUUID(),
-                    key: "Content-Type",
-                    value: newType,
-                    disabled: false,
-                },
-            ]
+        if (!existing || existing.value !== headerValue) {
+            const updatedHeaders: ItemUrl[] = existing
+                ? currentHeaders.map((item) =>
+                    item.key.toLowerCase() === "content-type"
+                        ? {...item, value: headerValue}
+                        : item
+                )
+                : [
+                    ...currentHeaders,
+                    {
+                        id: crypto.randomUUID(),
+                        key: "Content-Type",
+                        value: headerValue,
+                        disabled: false,
+                    },
+                ]
+            await updateHeaders(updatedHeaders)
         }
-        await updateHeaders(updatedHeaders)
 
-        if (newType === "multipart/form-data" && request?.body?.mode !== "formdata") {
-            await updateFormDataBody(request?.body?.formdata ?? [])
-        } else if (newType === "application/json" && request?.body?.mode !== "raw") {
-            await updateJsonBody(request?.body?.raw ?? "")
+        const body = request?.body
+        if (newType === "multipart/form-data" && body?.mode !== "formdata") {
+            await updateFormDataBody(body?.formdata ?? [])
+        } else if (newType === "application/json" && body?.mode !== "raw") {
+            await updateJsonBody(body?.raw ?? "")
+        } else if (newType === "graphql" && body?.mode !== "graphql") {
+            const {query, variables} = readGraphQLBody(body)
+            await updateGraphQLBody({query, variables})
         }
     }
 
@@ -90,7 +105,7 @@ const RequestConfigTabs: React.FC = () => {
             updateHeaders(
                 headers.map((item) =>
                     item.key.toLowerCase() === "content-type"
-                        ? {...item, disabled: hasBody, value: !hasBody ? contentType : item.value}
+                        ? {...item, disabled: hasBody, value: !hasBody ? contentTypeHeaderValue(contentType) : item.value}
                         : item
                 )
             )
@@ -100,14 +115,13 @@ const RequestConfigTabs: React.FC = () => {
                 {
                     id: crypto.randomUUID(),
                     key: "Content-Type",
-                    value: contentType,
+                    value: contentTypeHeaderValue(contentType),
                     disabled: false,
                 },
             ])
         }
     }
 
-    console.log(isExampleMode)
     return (
         <section className="rounded-b-xl border border-border bg-card shadow-sm">
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -206,11 +220,14 @@ const RequestConfigTabs: React.FC = () => {
                                         value="multipart/form-data"><FileText className="h-4 w-4 text-indigo-500"/>
                                         Multipart Form
                                     </SelectItem>
+                                    <SelectItem value="graphql"><Waypoints className="h-4 w-4 text-pink-500"/>
+                                        GraphQL
+                                    </SelectItem>
                                 </SelectContent>
                             </Select>
                             <div className="flex items-center gap-2">
                                 <Badge variant="outline"
-                                       className="text-slate-600">{contentType}</Badge>
+                                       className="text-slate-600">{contentTypeHeaderValue(contentType)}</Badge>
                                 <Button
                                     type="button" variant="ghost" size="sm"
                                     onClick={handleToggleBody}
@@ -221,8 +238,10 @@ const RequestConfigTabs: React.FC = () => {
                             </div>
                         </div>
                         {hasBody ?
-                            <BodyEditor contentType={contentType} body={request?.body} onJsonChange={updateJsonBody}
-                                        onFormDataChange={updateFormDataBody} onContentTypeChange={handleContentTypeChange}/> :
+                            <BodyEditor key={`${activeTabId}:${activeExampleId ?? ""}`} ref={bodyEditorRef}
+                                        contentType={contentType} body={request?.body} onJsonChange={updateJsonBody}
+                                        onFormDataChange={updateFormDataBody} onGraphQLChange={updateGraphQLBody}
+                                        onContentTypeChange={handleContentTypeChange}/> :
                             <div className="flex items-center justify-center py-12 text-sm text-slate-400">
                                 Body disabled
                             </div>

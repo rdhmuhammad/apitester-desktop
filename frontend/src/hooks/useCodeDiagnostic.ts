@@ -78,6 +78,55 @@ export function getJsonDiagnostic(value: string): CodeDiagnostic | null {
     }
 }
 
+/**
+ * Replaces each {{placeholder}} that sits outside a JSON string with a
+ * same-length JSON string, so `{"id": {{id}}}` parses while error positions
+ * still point at the right characters. Placeholders inside strings are left
+ * alone; they are already valid JSON.
+ */
+export function maskJsonPlaceholders(value: string): string {
+    let out = ""
+    let inString = false
+    for (let i = 0; i < value.length; i++) {
+        const ch = value[i]
+        if (inString) {
+            out += ch
+            if (ch === "\\" && i + 1 < value.length) {
+                out += value[++i]
+            } else if (ch === '"') {
+                inString = false
+            }
+            continue
+        }
+        if (ch === '"') {
+            inString = true
+            out += ch
+            continue
+        }
+        if (ch === "{" && value[i + 1] === "{") {
+            const end = value.indexOf("}}", i + 2)
+            if (end !== -1 && !value.slice(i + 2, end).includes("\n")) {
+                const len = end + 2 - i
+                out += '"' + " ".repeat(len - 2) + '"'
+                i = end + 1
+                continue
+            }
+        }
+        out += ch
+    }
+    return out
+}
+
+export function getJsonTemplateDiagnostic(value: string): CodeDiagnostic | null {
+    return getJsonDiagnostic(maskJsonPlaceholders(value))
+}
+
+const diagnose = (language: CodeDiagnosticOptions["language"], value: string, globals: string[]) => {
+    if (language === "json") return getJsonDiagnostic(value)
+    if (language === "json-template") return getJsonTemplateDiagnostic(value)
+    return getJavaScriptDiagnostic(value, globals)
+}
+
 export function useCodeDiagnostic(
     value: string,
     options: CodeDiagnosticOptions
@@ -93,20 +142,12 @@ export function useCodeDiagnostic(
         [globalsKey]
     )
 
-    const diagnostic = useMemo(() => {
-        return language === "json"
-            ? getJsonDiagnostic(value)
-            : getJavaScriptDiagnostic(value, stableGlobals)
-    }, [language, stableGlobals, value])
+    const diagnostic = useMemo(() => diagnose(language, value, stableGlobals), [language, stableGlobals, value])
 
     const linterExtension = useMemo(() => {
         return linter(
             (view) => {
-                const docText = view.state.doc.toString()
-                const diag =
-                    language === "json"
-                        ? getJsonDiagnostic(docText)
-                        : getJavaScriptDiagnostic(docText, stableGlobals)
+                const diag = diagnose(language, view.state.doc.toString(), stableGlobals)
                 return diag ? [diag] : []
             },
             { delay }

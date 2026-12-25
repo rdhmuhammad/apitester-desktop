@@ -3,7 +3,7 @@ import {Input} from "@/components/ui/input.tsx";
 import {Button} from "@/components/ui/button.tsx";
 import {SandpackScriptEditor} from "@/components/ui/sandpack-script-editor.tsx";
 import {cn} from "@/lib/utils.ts";
-import React, {useCallback, useMemo, useRef, useState} from "react";
+import React, {useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState} from "react";
 import {useDebouncedCallback} from "use-debounce";
 import type {ItemUrl} from "@/pages/editor/types/api.ts";
 import {setFile, removeFile} from "@/lib/fileStore.ts";
@@ -13,10 +13,13 @@ import {useCodeDiagnostic} from "@/hooks/useCodeDiagnostic.ts";
 import {VariableDialog} from "./VariableDialog.tsx";
 import {VariableInput} from "./VariableInput.tsx";
 import {createVariableExtensions, type VariableTriggerInfo} from "./codeMirrorVariableExtensions.ts";
+import {GraphQLBodyEditor, type BodyEditorHandle, type GraphQLBodyChange} from "./GraphQLBodyEditor.tsx";
 
 import {EditorView} from "@codemirror/view";
 
-export type ContentType = "application/json" | "multipart/form-data";
+import type {ContentType} from "@/pages/editor/utils/bodyContentType.ts";
+
+export type {BodyEditorHandle, ContentType};
 
 const getFileDisplayName = (src?: string): string =>
     src ? src.split(/[/\\]/).pop() || src : ""
@@ -27,19 +30,21 @@ const getSelectedFilePath = (file: File): string =>
 interface IBodyEditor {
     contentType: ContentType
     body?: RequestBody
-    onJsonChange: (value: string) => void
-    onFormDataChange: (value: ItemUrl[]) => void
+    onJsonChange: (value: string) => unknown
+    onFormDataChange: (value: ItemUrl[]) => unknown
+    onGraphQLChange: (value: GraphQLBodyChange) => unknown
     onContentTypeChange?: (contentType: ContentType) => void
 }
 
-export const BodyEditor: React.FC<IBodyEditor> = (
+export const BodyEditor = React.forwardRef<BodyEditorHandle, IBodyEditor>((
     {
         contentType,
         body,
         onJsonChange,
         onFormDataChange,
+        onGraphQLChange,
         onContentTypeChange: _onContentTypeChange,
-    }) => {
+    }, ref) => {
 
     const selectBody = body
     const { variables } = useCollectionVariables()
@@ -104,6 +109,26 @@ export const BodyEditor: React.FC<IBodyEditor> = (
     const jsonExtensions = useMemo(() => [jsonLinter, ...cmVarExtensions], [jsonLinter, cmVarExtensions])
     const debouncedJsonChange = useDebouncedCallback(onJsonChange, 400)
     const debouncedFormDataChange = useDebouncedCallback(onFormDataChange, 350)
+    const graphqlRef = useRef<BodyEditorHandle>(null)
+
+    // Pending (debounced) edits are saved before the parent switches body type,
+    // so a late save cannot switch the mode back.
+    useImperativeHandle(ref, () => ({
+        flush: async () => {
+            await Promise.all([
+                debouncedJsonChange.flush(),
+                debouncedFormDataChange.flush(),
+                graphqlRef.current?.flush(),
+            ])
+        },
+    }), [debouncedJsonChange, debouncedFormDataChange])
+
+    // The parent remounts this editor per request tab, so pending edits still
+    // target the request they were typed into: save them rather than drop them.
+    useEffect(() => () => {
+        void debouncedJsonChange.flush()
+        void debouncedFormDataChange.flush()
+    }, [debouncedJsonChange, debouncedFormDataChange])
 
     const toggleMultipartField = (field: keyof ItemUrl, pId: string, idx?: number) => {
         const body = (selectBody?.formdata ?? []).map((item, i) => {
@@ -168,6 +193,8 @@ export const BodyEditor: React.FC<IBodyEditor> = (
     const newFileRef = useRef<File | null>(null)
 
     switch (contentType) {
+        case "graphql":
+            return <GraphQLBodyEditor ref={graphqlRef} body={selectBody} onChange={onGraphQLChange}/>
         case "application/json":
             return (
                 <div className="relative rounded-lg overflow-hidden">
@@ -426,4 +453,6 @@ export const BodyEditor: React.FC<IBodyEditor> = (
         default:
             return null
     }
-}
+})
+
+BodyEditor.displayName = "BodyEditor"

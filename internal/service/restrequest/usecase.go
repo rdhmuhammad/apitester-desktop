@@ -264,36 +264,71 @@ func (u *Usecase) UpdateQuery(ctx context.Context, collectionID, requestID strin
 	})
 }
 
-func (u *Usecase) UpdateJSONBody(ctx context.Context, collectionID, requestID string, req UpdateJSONBodyRequest) (RequestResponse, error) {
-	body := &collectionService.RequestBody{Mode: "raw", Raw: req.Raw}
+// nextBody returns a copy of the stored body switched to mode. The other
+// modes' content stays in the file, as in Postman, so switching between JSON,
+// form-data and GraphQL loses nothing. Editing a body also re-enables it.
+func nextBody(old *collectionService.RequestBody, mode string) *collectionService.RequestBody {
+	next := collectionService.RequestBody{}
+	if old != nil {
+		next = *old
+	}
+	next.Mode = mode
+	next.Disabled = false
+	return &next
+}
+
+func (u *Usecase) updateBody(ctx context.Context, collectionID, requestID, operation, mode string, fill func(next, old *collectionService.RequestBody)) (RequestResponse, error) {
+	var body *collectionService.RequestBody
 	return u.update(ctx, updateReq{
 		CollectionID: collectionID,
 		RequestID:    requestID,
-		Operation:    "update_body_json",
+		Operation:    operation,
 		Field:        "request.body",
-		NewValue:     body,
+		NewValue:     func() any { return body },
 		Apply: func(item *collectionService.CollectionItem) any {
 			old := item.Request.Body
+			body = nextBody(old, mode)
+			fill(body, old)
 			item.Request.Body = body
 			return old
 		},
 	})
 }
 
-func (u *Usecase) UpdateFormDataBody(ctx context.Context, collectionID, requestID string, req UpdateFormDataBodyRequest) (RequestResponse, error) {
-	body := &collectionService.RequestBody{Mode: "formdata", FormData: req.FormData}
-	return u.update(ctx, updateReq{
-		CollectionID: collectionID,
-		RequestID:    requestID,
-		Operation:    "update_body_formdata",
-		Field:        "request.body",
-		NewValue:     body,
-		Apply: func(item *collectionService.CollectionItem) any {
-			old := item.Request.Body
-			item.Request.Body = body
-			return old
-		},
+func (u *Usecase) UpdateJSONBody(ctx context.Context, collectionID, requestID string, req UpdateJSONBodyRequest) (RequestResponse, error) {
+	return u.updateBody(ctx, collectionID, requestID, "update_body_json", "raw", func(next, _ *collectionService.RequestBody) {
+		next.Raw = req.Raw
 	})
+}
+
+func (u *Usecase) UpdateFormDataBody(ctx context.Context, collectionID, requestID string, req UpdateFormDataBodyRequest) (RequestResponse, error) {
+	return u.updateBody(ctx, collectionID, requestID, "update_body_formdata", "formdata", func(next, _ *collectionService.RequestBody) {
+		next.FormData = req.FormData
+	})
+}
+
+// UpdateGraphQLBody stores {query, variables[, operationName]} in Postman's
+// body.graphql shape and switches the body to GraphQL mode.
+func (u *Usecase) UpdateGraphQLBody(ctx context.Context, collectionID, requestID string, req UpdateGraphQLBodyRequest) (RequestResponse, error) {
+	return u.updateBody(ctx, collectionID, requestID, "update_body_graphql", "graphql", func(next, old *collectionService.RequestBody) {
+		next.GraphQL = graphQLBodyValue(old, req)
+	})
+}
+
+func graphQLBodyValue(old *collectionService.RequestBody, req UpdateGraphQLBodyRequest) map[string]any {
+	gql := map[string]any{"query": req.Query, "variables": req.Variables}
+	operationName := ""
+	if req.OperationName != nil {
+		operationName = strings.TrimSpace(*req.OperationName)
+	} else if old != nil {
+		if prev, ok := old.GraphQL.(map[string]any); ok {
+			operationName, _ = prev["operationName"].(string)
+		}
+	}
+	if operationName != "" {
+		gql["operationName"] = operationName
+	}
+	return gql
 }
 
 func (u *Usecase) UpdatePostRequestScript(ctx context.Context, collectionID, requestID string, req UpdatePostRequestScriptRequest) (RequestResponse, error) {

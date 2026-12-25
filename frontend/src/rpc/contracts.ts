@@ -99,6 +99,8 @@ import type {
     SaveResponseResponse,
     UpdateFormDataBodyRequest,
     UpdateFormDataBodyResponse,
+    UpdateGraphQLBodyRequest,
+    UpdateGraphQLBodyResponse,
     UpdateHeadersRequest,
     UpdateHeadersResponse,
     UpdateJSONBodyRequest,
@@ -212,6 +214,7 @@ export interface RpcContracts {
         updateQuery: UnaryContract<UpdateQueryRequest, UpdateQueryResponse>
         updateJsonBody: UnaryContract<UpdateJSONBodyRequest, UpdateJSONBodyResponse>
         updateFormDataBody: UnaryContract<UpdateFormDataBodyRequest, UpdateFormDataBodyResponse>
+        updateGraphQlBody: UnaryContract<UpdateGraphQLBodyRequest, UpdateGraphQLBodyResponse>
         updatePostRequestScript: UnaryContract<UpdatePostRequestScriptRequest, UpdatePostRequestScriptResponse>
         saveResponse: UnaryContract<SaveResponseRequest, SaveResponseResponse>
         savePostRequestScript: UnaryContract<SavePostRequestScriptRequest, SavePostRequestScriptResponse>

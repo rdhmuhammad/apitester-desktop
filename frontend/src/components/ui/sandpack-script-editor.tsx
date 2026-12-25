@@ -49,6 +49,7 @@ const SandpackScriptEditorInstance: React.FC<SandpackScriptEditorProps> = ({
     dependencies,
     devDependencies,
     extraFiles,
+    additionalLanguages: languages,
 }) => {
     const entryFile = "/__apitester_entry__.js"
     const editorRef = useRef<CodeEditorRef | null>(null)
@@ -89,6 +90,7 @@ const SandpackScriptEditorInstance: React.FC<SandpackScriptEditorProps> = ({
         autoComplete,
         completionSources,
         extensions,
+        languages,
     })
 
     const handleContextMenu = (event: ReactMouseEvent) => {

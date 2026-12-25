@@ -33,6 +33,7 @@ type RestRequestUsecase interface {
 	UpdateQuery(ctx context.Context, collectionID, requestID string, req service.UpdateQueryRequest) (service.RequestResponse, error)
 	UpdateJSONBody(ctx context.Context, collectionID, requestID string, req service.UpdateJSONBodyRequest) (service.RequestResponse, error)
 	UpdateFormDataBody(ctx context.Context, collectionID, requestID string, req service.UpdateFormDataBodyRequest) (service.RequestResponse, error)
+	UpdateGraphQLBody(ctx context.Context, collectionID, requestID string, req service.UpdateGraphQLBodyRequest) (service.RequestResponse, error)
 	UpdatePostRequestScript(ctx context.Context, collectionID, requestID string, req service.UpdatePostRequestScriptRequest) (service.RequestResponse, error)
 	SaveResponse(ctx context.Context, collectionID, requestID string, req service.SaveResponseRequest) (service.RequestResponse, error)
 	SavePostRequestScript(ctx context.Context, collectionID, requestID string, req service.SavePostRequestScriptRequest) (service.RequestResponse, error)
@@ -253,6 +254,19 @@ func (h *RestRequestHandler) UpdateFormDataBody(ctx context.Context, req *apites
 		return nil, mapErrRes
 	}
 	return &apitesterv1.UpdateFormDataBodyResponse{Request: pb}, nil
+}
+
+func (h *RestRequestHandler) UpdateGraphQLBody(ctx context.Context, req *apitesterv1.UpdateGraphQLBodyRequest) (*apitesterv1.UpdateGraphQLBodyResponse, error) {
+	res, err := h.usecase.UpdateGraphQLBody(ctx, h.resolveCollectionID(ctx, req.GetCollectionId()), req.GetRequestId(), service.UpdateGraphQLBodyRequest{
+		Query:         req.GetQuery(),
+		Variables:     req.GetVariables(),
+		OperationName: req.OperationName,
+	})
+	pb, mapErrRes := h.toRestProto(res, err)
+	if mapErrRes != nil {
+		return nil, mapErrRes
+	}
+	return &apitesterv1.UpdateGraphQLBodyResponse{Request: pb}, nil
 }
 
 func (h *RestRequestHandler) UpdatePostRequestScript(ctx context.Context, req *apitesterv1.UpdatePostRequestScriptRequest) (*apitesterv1.UpdatePostRequestScriptResponse, error) {

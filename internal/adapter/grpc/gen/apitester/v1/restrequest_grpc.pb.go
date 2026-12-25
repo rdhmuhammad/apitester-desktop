@@ -36,6 +36,7 @@ const (
 	RestRequestService_UpdateQuery_FullMethodName             = "/apitester.v1.RestRequestService/UpdateQuery"
 	RestRequestService_UpdateJSONBody_FullMethodName          = "/apitester.v1.RestRequestService/UpdateJSONBody"
 	RestRequestService_UpdateFormDataBody_FullMethodName      = "/apitester.v1.RestRequestService/UpdateFormDataBody"
+	RestRequestService_UpdateGraphQLBody_FullMethodName       = "/apitester.v1.RestRequestService/UpdateGraphQLBody"
 	RestRequestService_UpdatePostRequestScript_FullMethodName = "/apitester.v1.RestRequestService/UpdatePostRequestScript"
 	RestRequestService_SaveResponse_FullMethodName            = "/apitester.v1.RestRequestService/SaveResponse"
 	RestRequestService_SavePostRequestScript_FullMethodName   = "/apitester.v1.RestRequestService/SavePostRequestScript"
@@ -62,6 +63,7 @@ type RestRequestServiceClient interface {
 	UpdateQuery(ctx context.Context, in *UpdateQueryRequest, opts ...grpc.CallOption) (*UpdateQueryResponse, error)
 	UpdateJSONBody(ctx context.Context, in *UpdateJSONBodyRequest, opts ...grpc.CallOption) (*UpdateJSONBodyResponse, error)
 	UpdateFormDataBody(ctx context.Context, in *UpdateFormDataBodyRequest, opts ...grpc.CallOption) (*UpdateFormDataBodyResponse, error)
+	UpdateGraphQLBody(ctx context.Context, in *UpdateGraphQLBodyRequest, opts ...grpc.CallOption) (*UpdateGraphQLBodyResponse, error)
 	UpdatePostRequestScript(ctx context.Context, in *UpdatePostRequestScriptRequest, opts ...grpc.CallOption) (*UpdatePostRequestScriptResponse, error)
 	SaveResponse(ctx context.Context, in *SaveResponseRequest, opts ...grpc.CallOption) (*SaveResponseResponse, error)
 	SavePostRequestScript(ctx context.Context, in *SavePostRequestScriptRequest, opts ...grpc.CallOption) (*SavePostRequestScriptResponse, error)
@@ -245,6 +247,16 @@ func (c *restRequestServiceClient) UpdateFormDataBody(ctx context.Context, in *U
 	return out, nil
 }
 
+func (c *restRequestServiceClient) UpdateGraphQLBody(ctx context.Context, in *UpdateGraphQLBodyRequest, opts ...grpc.CallOption) (*UpdateGraphQLBodyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateGraphQLBodyResponse)
+	err := c.cc.Invoke(ctx, RestRequestService_UpdateGraphQLBody_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *restRequestServiceClient) UpdatePostRequestScript(ctx context.Context, in *UpdatePostRequestScriptRequest, opts ...grpc.CallOption) (*UpdatePostRequestScriptResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UpdatePostRequestScriptResponse)
@@ -296,6 +308,7 @@ type RestRequestServiceServer interface {
 	UpdateQuery(context.Context, *UpdateQueryRequest) (*UpdateQueryResponse, error)
 	UpdateJSONBody(context.Context, *UpdateJSONBodyRequest) (*UpdateJSONBodyResponse, error)
 	UpdateFormDataBody(context.Context, *UpdateFormDataBodyRequest) (*UpdateFormDataBodyResponse, error)
+	UpdateGraphQLBody(context.Context, *UpdateGraphQLBodyRequest) (*UpdateGraphQLBodyResponse, error)
 	UpdatePostRequestScript(context.Context, *UpdatePostRequestScriptRequest) (*UpdatePostRequestScriptResponse, error)
 	SaveResponse(context.Context, *SaveResponseRequest) (*SaveResponseResponse, error)
 	SavePostRequestScript(context.Context, *SavePostRequestScriptRequest) (*SavePostRequestScriptResponse, error)
@@ -359,6 +372,9 @@ func (UnimplementedRestRequestServiceServer) UpdateJSONBody(context.Context, *Up
 }
 func (UnimplementedRestRequestServiceServer) UpdateFormDataBody(context.Context, *UpdateFormDataBodyRequest) (*UpdateFormDataBodyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateFormDataBody not implemented")
+}
+func (UnimplementedRestRequestServiceServer) UpdateGraphQLBody(context.Context, *UpdateGraphQLBodyRequest) (*UpdateGraphQLBodyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateGraphQLBody not implemented")
 }
 func (UnimplementedRestRequestServiceServer) UpdatePostRequestScript(context.Context, *UpdatePostRequestScriptRequest) (*UpdatePostRequestScriptResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdatePostRequestScript not implemented")
@@ -696,6 +712,24 @@ func _RestRequestService_UpdateFormDataBody_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RestRequestService_UpdateGraphQLBody_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateGraphQLBodyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RestRequestServiceServer).UpdateGraphQLBody(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RestRequestService_UpdateGraphQLBody_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RestRequestServiceServer).UpdateGraphQLBody(ctx, req.(*UpdateGraphQLBodyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _RestRequestService_UpdatePostRequestScript_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UpdatePostRequestScriptRequest)
 	if err := dec(in); err != nil {
@@ -824,6 +858,10 @@ var RestRequestService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateFormDataBody",
 			Handler:    _RestRequestService_UpdateFormDataBody_Handler,
+		},
+		{
+			MethodName: "UpdateGraphQLBody",
+			Handler:    _RestRequestService_UpdateGraphQLBody_Handler,
 		},
 		{
 			MethodName: "UpdatePostRequestScript",

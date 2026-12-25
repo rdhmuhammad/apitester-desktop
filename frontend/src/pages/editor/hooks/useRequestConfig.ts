@@ -8,6 +8,7 @@ import {
     type Versioned,
 } from "../services/requestConfig.ts"
 import type {ItemUrl, ReqAuth, Request, RequestBody, RequestURL} from "@/pages/editor/types/api.ts"
+import {nextGraphQLBody, withBodyMode} from "@/pages/editor/utils/graphqlBody.ts"
 import {useAppSelector} from "@/app/store/hooks.ts"
 import {selectActiveExampleId} from "@/app/slices/editorTabsSlice.ts"
 
@@ -238,8 +239,15 @@ export const useRequestConfig = (collectionId: string, requestId: string) => {
             }))
     }, [activeExample, collectionId, requestId, saveResponse, update, getBaseOrigRequest, queryClient, queryKey])
 
+    // The body being edited: the example's original request in example mode,
+    // otherwise the cached request (fresher than the render-time snapshot).
+    const currentBody = useCallback((): RequestBody | undefined => {
+        if (activeExample?.id) return getBaseOrigRequest().body
+        return queryClient.getQueryData<RestRequestResponse>(queryKey)?.body ?? rawRequest?.body
+    }, [activeExample, getBaseOrigRequest, queryClient, queryKey, rawRequest])
+
     const updateJsonBody = useCallback((raw: string) => {
-        const body: RequestBody = {mode: "raw", raw}
+        const body: RequestBody = withBodyMode(currentBody(), "raw", {raw})
         if (activeExample?.id) {
             const orig = getBaseOrigRequest()
             const updatedOrig: Request = {...orig, body}
@@ -250,10 +258,10 @@ export const useRequestConfig = (collectionId: string, requestId: string) => {
         }
         return update("body", body, (data) =>
             RequestConfigServices.updateJsonBody(collectionId, requestId, {...data, raw}))
-    }, [activeExample, collectionId, requestId, saveResponse, update, getBaseOrigRequest])
+    }, [activeExample, collectionId, requestId, saveResponse, update, getBaseOrigRequest, currentBody])
 
     const updateFormDataBody = useCallback((formdata: ItemUrl[]) => {
-        const body: RequestBody = {mode: "formdata", formdata}
+        const body: RequestBody = withBodyMode(currentBody(), "formdata", {formdata})
         if (activeExample?.id) {
             const orig = getBaseOrigRequest()
             const updatedOrig: Request = {...orig, body}
@@ -267,7 +275,24 @@ export const useRequestConfig = (collectionId: string, requestId: string) => {
                 ...data,
                 formdata
             }))
-    }, [activeExample, collectionId, requestId, saveResponse, update, getBaseOrigRequest])
+    }, [activeExample, collectionId, requestId, saveResponse, update, getBaseOrigRequest, currentBody])
+
+    // Saves a GraphQL body ({query, variables[, operationName]}) and switches the
+    // body to GraphQL mode. An undefined operationName keeps the stored one.
+    const updateGraphQLBody = useCallback((graphql: {query: string; variables: string; operationName?: string}) => {
+        const base = currentBody()
+        const body: RequestBody = withBodyMode(base, "graphql", {graphql: nextGraphQLBody(base, graphql)})
+        if (activeExample?.id) {
+            const orig = getBaseOrigRequest()
+            const updatedOrig: Request = {...orig, body}
+            return saveResponse({
+                id: activeExample.id,
+                response: {...activeExample, originalRequest: updatedOrig},
+            })
+        }
+        return update("body", body, (data) =>
+            RequestConfigServices.updateGraphQLBody(collectionId, requestId, {...data, ...graphql}))
+    }, [activeExample, collectionId, requestId, saveResponse, update, getBaseOrigRequest, currentBody])
 
     const updateScript = useCallback((script: string) =>
         update("script", script, (data) =>
@@ -370,6 +395,7 @@ export const useRequestConfig = (collectionId: string, requestId: string) => {
         editPathVariable,
         updateJsonBody,
         updateFormDataBody,
+        updateGraphQLBody,
         updateScript,
         saveScript,
         saveResponse,

@@ -15,6 +15,7 @@ import {
     DARK_EDITOR_PALETTE,
     LIGHT_EDITOR_PALETTE,
     type EditorThemePalette,
+    type SandpackAdditionalLanguage,
 } from "@/types/codeEditor"
 
 function createEditorThemeFromPalette(p: EditorThemePalette): Extension {
@@ -309,6 +310,7 @@ export interface UseSandpackEditorExtensionsParams {
     autoComplete?: boolean | CompletionSource[]
     completionSources?: CompletionSource[]
     extensions: Extension[]
+    languages?: SandpackAdditionalLanguage[]
 }
 
 export function useSandpackEditorExtensions({
@@ -318,6 +320,7 @@ export function useSandpackEditorExtensions({
     autoComplete = false,
     completionSources = [],
     extensions,
+    languages,
 }: UseSandpackEditorExtensionsParams) {
     const [isSearchOpen, setIsSearchOpen] = useState(false)
 
@@ -331,15 +334,16 @@ export function useSandpackEditorExtensions({
     }, [fileName])
 
     const additionalLanguages = useMemo(() => {
-        if (!yamlLanguage) return undefined
-        return [
-            {
+        const list: SandpackAdditionalLanguage[] = [...(languages ?? [])]
+        if (yamlLanguage) {
+            list.push({
                 name: "yaml",
                 extensions: ["yml", "yaml"],
                 language: yamlLanguage,
-            },
-        ]
-    }, [yamlLanguage])
+            })
+        }
+        return list.length > 0 ? list : undefined
+    }, [languages, yamlLanguage])
 
     const tooltipExtension = useMemo(() => {
         if (typeof document === "undefined") return []

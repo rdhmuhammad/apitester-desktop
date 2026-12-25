@@ -1926,6 +1926,130 @@ func (x *UpdateFormDataBodyResponse) GetRequest() *RequestResponse {
 	return nil
 }
 
+// UpdateGraphQLBodyRequest switches the body to GraphQL mode and stores the
+// Postman v2.1 shape {query, variables}. variables stays a string so {{var}}
+// placeholders and half-typed JSON survive saving. operation_name is left
+// unchanged when unset and cleared when set to "".
+type UpdateGraphQLBodyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
+	Variables     string                 `protobuf:"bytes,4,opt,name=variables,proto3" json:"variables,omitempty"`
+	OperationName *string                `protobuf:"bytes,5,opt,name=operation_name,json=operationName,proto3,oneof" json:"operation_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateGraphQLBodyRequest) Reset() {
+	*x = UpdateGraphQLBodyRequest{}
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateGraphQLBodyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateGraphQLBodyRequest) ProtoMessage() {}
+
+func (x *UpdateGraphQLBodyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateGraphQLBodyRequest.ProtoReflect.Descriptor instead.
+func (*UpdateGraphQLBodyRequest) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *UpdateGraphQLBodyRequest) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+func (x *UpdateGraphQLBodyRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *UpdateGraphQLBodyRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *UpdateGraphQLBodyRequest) GetVariables() string {
+	if x != nil {
+		return x.Variables
+	}
+	return ""
+}
+
+func (x *UpdateGraphQLBodyRequest) GetOperationName() string {
+	if x != nil && x.OperationName != nil {
+		return *x.OperationName
+	}
+	return ""
+}
+
+type UpdateGraphQLBodyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Request       *RequestResponse       `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateGraphQLBodyResponse) Reset() {
+	*x = UpdateGraphQLBodyResponse{}
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateGraphQLBodyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateGraphQLBodyResponse) ProtoMessage() {}
+
+func (x *UpdateGraphQLBodyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateGraphQLBodyResponse.ProtoReflect.Descriptor instead.
+func (*UpdateGraphQLBodyResponse) Descriptor() ([]byte, []int) {
+	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *UpdateGraphQLBodyResponse) GetRequest() *RequestResponse {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
 type UpdatePostRequestScriptRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"`
@@ -1938,7 +2062,7 @@ type UpdatePostRequestScriptRequest struct {
 
 func (x *UpdatePostRequestScriptRequest) Reset() {
 	*x = UpdatePostRequestScriptRequest{}
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[36]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1950,7 +2074,7 @@ func (x *UpdatePostRequestScriptRequest) String() string {
 func (*UpdatePostRequestScriptRequest) ProtoMessage() {}
 
 func (x *UpdatePostRequestScriptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[36]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1963,7 +2087,7 @@ func (x *UpdatePostRequestScriptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePostRequestScriptRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePostRequestScriptRequest) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{36}
+	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *UpdatePostRequestScriptRequest) GetCollectionId() string {
@@ -2003,7 +2127,7 @@ type UpdatePostRequestScriptResponse struct {
 
 func (x *UpdatePostRequestScriptResponse) Reset() {
 	*x = UpdatePostRequestScriptResponse{}
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[37]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2015,7 +2139,7 @@ func (x *UpdatePostRequestScriptResponse) String() string {
 func (*UpdatePostRequestScriptResponse) ProtoMessage() {}
 
 func (x *UpdatePostRequestScriptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[37]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2028,7 +2152,7 @@ func (x *UpdatePostRequestScriptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePostRequestScriptResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePostRequestScriptResponse) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{37}
+	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *UpdatePostRequestScriptResponse) GetRequest() *RequestResponse {
@@ -2061,7 +2185,7 @@ type SaveResponseRequest struct {
 
 func (x *SaveResponseRequest) Reset() {
 	*x = SaveResponseRequest{}
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[38]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2073,7 +2197,7 @@ func (x *SaveResponseRequest) String() string {
 func (*SaveResponseRequest) ProtoMessage() {}
 
 func (x *SaveResponseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[38]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2086,7 +2210,7 @@ func (x *SaveResponseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveResponseRequest.ProtoReflect.Descriptor instead.
 func (*SaveResponseRequest) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{38}
+	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *SaveResponseRequest) GetCollectionId() string {
@@ -2203,7 +2327,7 @@ type SaveResponseResponse struct {
 
 func (x *SaveResponseResponse) Reset() {
 	*x = SaveResponseResponse{}
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[39]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2215,7 +2339,7 @@ func (x *SaveResponseResponse) String() string {
 func (*SaveResponseResponse) ProtoMessage() {}
 
 func (x *SaveResponseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[39]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2228,7 +2352,7 @@ func (x *SaveResponseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveResponseResponse.ProtoReflect.Descriptor instead.
 func (*SaveResponseResponse) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{39}
+	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SaveResponseResponse) GetRequest() *RequestResponse {
@@ -2251,7 +2375,7 @@ type SavePostRequestScriptRequest struct {
 
 func (x *SavePostRequestScriptRequest) Reset() {
 	*x = SavePostRequestScriptRequest{}
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[40]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2263,7 +2387,7 @@ func (x *SavePostRequestScriptRequest) String() string {
 func (*SavePostRequestScriptRequest) ProtoMessage() {}
 
 func (x *SavePostRequestScriptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[40]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2276,7 +2400,7 @@ func (x *SavePostRequestScriptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SavePostRequestScriptRequest.ProtoReflect.Descriptor instead.
 func (*SavePostRequestScriptRequest) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{40}
+	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SavePostRequestScriptRequest) GetCollectionId() string {
@@ -2323,7 +2447,7 @@ type SavePostRequestScriptResponse struct {
 
 func (x *SavePostRequestScriptResponse) Reset() {
 	*x = SavePostRequestScriptResponse{}
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[41]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2335,7 +2459,7 @@ func (x *SavePostRequestScriptResponse) String() string {
 func (*SavePostRequestScriptResponse) ProtoMessage() {}
 
 func (x *SavePostRequestScriptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_apitester_v1_restrequest_proto_msgTypes[41]
+	mi := &file_apitester_v1_restrequest_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2348,7 +2472,7 @@ func (x *SavePostRequestScriptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SavePostRequestScriptResponse.ProtoReflect.Descriptor instead.
 func (*SavePostRequestScriptResponse) Descriptor() ([]byte, []int) {
-	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{41}
+	return file_apitester_v1_restrequest_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *SavePostRequestScriptResponse) GetRequest() *RequestResponse {
@@ -2487,6 +2611,16 @@ const file_apitester_v1_restrequest_proto_rawDesc = "" +
 	"request_id\x18\x02 \x01(\tR\trequestId\x122\n" +
 	"\bformdata\x18\x03 \x03(\v2\x16.apitester.v1.PropertyR\bformdata\"U\n" +
 	"\x1aUpdateFormDataBodyResponse\x127\n" +
+	"\arequest\x18\x01 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest\"\xd1\x01\n" +
+	"\x18UpdateGraphQLBodyRequest\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x14\n" +
+	"\x05query\x18\x03 \x01(\tR\x05query\x12\x1c\n" +
+	"\tvariables\x18\x04 \x01(\tR\tvariables\x12*\n" +
+	"\x0eoperation_name\x18\x05 \x01(\tH\x00R\roperationName\x88\x01\x01B\x11\n" +
+	"\x0f_operation_name\"T\n" +
+	"\x19UpdateGraphQLBodyResponse\x127\n" +
 	"\arequest\x18\x01 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest\"\x8c\x01\n" +
 	"\x1eUpdatePostRequestScriptRequest\x12#\n" +
 	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x12\x1d\n" +
@@ -2527,7 +2661,7 @@ const file_apitester_v1_restrequest_proto_rawDesc = "" +
 	"\x06script\x18\x04 \x01(\tR\x06script\x12\x12\n" +
 	"\x04type\x18\x05 \x01(\tR\x04type\"X\n" +
 	"\x1dSavePostRequestScriptResponse\x127\n" +
-	"\arequest\x18\x01 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest2\x97\x0f\n" +
+	"\arequest\x18\x01 \x01(\v2\x1d.apitester.v1.RequestResponseR\arequest2\xfd\x0f\n" +
 	"\x12RestRequestService\x12R\n" +
 	"\vGetMockData\x12 .apitester.v1.GetMockDataRequest\x1a!.apitester.v1.GetMockDataResponse\x12d\n" +
 	"\x11CreateRestRequest\x12&.apitester.v1.CreateRestRequestRequest\x1a'.apitester.v1.CreateRestRequestResponse\x12a\n" +
@@ -2546,7 +2680,8 @@ const file_apitester_v1_restrequest_proto_rawDesc = "" +
 	"\x11UpdateRequestAuth\x12&.apitester.v1.UpdateRequestAuthRequest\x1a'.apitester.v1.UpdateRequestAuthResponse\x12R\n" +
 	"\vUpdateQuery\x12 .apitester.v1.UpdateQueryRequest\x1a!.apitester.v1.UpdateQueryResponse\x12[\n" +
 	"\x0eUpdateJSONBody\x12#.apitester.v1.UpdateJSONBodyRequest\x1a$.apitester.v1.UpdateJSONBodyResponse\x12g\n" +
-	"\x12UpdateFormDataBody\x12'.apitester.v1.UpdateFormDataBodyRequest\x1a(.apitester.v1.UpdateFormDataBodyResponse\x12v\n" +
+	"\x12UpdateFormDataBody\x12'.apitester.v1.UpdateFormDataBodyRequest\x1a(.apitester.v1.UpdateFormDataBodyResponse\x12d\n" +
+	"\x11UpdateGraphQLBody\x12&.apitester.v1.UpdateGraphQLBodyRequest\x1a'.apitester.v1.UpdateGraphQLBodyResponse\x12v\n" +
 	"\x17UpdatePostRequestScript\x12,.apitester.v1.UpdatePostRequestScriptRequest\x1a-.apitester.v1.UpdatePostRequestScriptResponse\x12U\n" +
 	"\fSaveResponse\x12!.apitester.v1.SaveResponseRequest\x1a\".apitester.v1.SaveResponseResponse\x12p\n" +
 	"\x15SavePostRequestScript\x12*.apitester.v1.SavePostRequestScriptRequest\x1a+.apitester.v1.SavePostRequestScriptResponseBUZSgithub.com/rdhmuhammad/apitester/internal/adapter/grpc/gen/apitester/v1;apitesterv1b\x06proto3"
@@ -2563,7 +2698,7 @@ func file_apitester_v1_restrequest_proto_rawDescGZIP() []byte {
 	return file_apitester_v1_restrequest_proto_rawDescData
 }
 
-var file_apitester_v1_restrequest_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
+var file_apitester_v1_restrequest_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_apitester_v1_restrequest_proto_goTypes = []any{
 	(*FolderResponse)(nil),                  // 0: apitester.v1.FolderResponse
 	(*UpdateTreeItem)(nil),                  // 1: apitester.v1.UpdateTreeItem
@@ -2601,106 +2736,111 @@ var file_apitester_v1_restrequest_proto_goTypes = []any{
 	(*UpdateJSONBodyResponse)(nil),          // 33: apitester.v1.UpdateJSONBodyResponse
 	(*UpdateFormDataBodyRequest)(nil),       // 34: apitester.v1.UpdateFormDataBodyRequest
 	(*UpdateFormDataBodyResponse)(nil),      // 35: apitester.v1.UpdateFormDataBodyResponse
-	(*UpdatePostRequestScriptRequest)(nil),  // 36: apitester.v1.UpdatePostRequestScriptRequest
-	(*UpdatePostRequestScriptResponse)(nil), // 37: apitester.v1.UpdatePostRequestScriptResponse
-	(*SaveResponseRequest)(nil),             // 38: apitester.v1.SaveResponseRequest
-	(*SaveResponseResponse)(nil),            // 39: apitester.v1.SaveResponseResponse
-	(*SavePostRequestScriptRequest)(nil),    // 40: apitester.v1.SavePostRequestScriptRequest
-	(*SavePostRequestScriptResponse)(nil),   // 41: apitester.v1.SavePostRequestScriptResponse
-	(*structpb.Value)(nil),                  // 42: google.protobuf.Value
-	(*RequestResponse)(nil),                 // 43: apitester.v1.RequestResponse
-	(*RequestURL)(nil),                      // 44: apitester.v1.RequestURL
-	(*Header)(nil),                          // 45: apitester.v1.Header
-	(*SocketMessage)(nil),                   // 46: apitester.v1.SocketMessage
-	(*SocketListener)(nil),                  // 47: apitester.v1.SocketListener
-	(*CollectionItem)(nil),                  // 48: apitester.v1.CollectionItem
-	(*Property)(nil),                        // 49: apitester.v1.Property
-	(*CollectionResponse)(nil),              // 50: apitester.v1.CollectionResponse
-	(*Request)(nil),                         // 51: apitester.v1.Request
-	(*ResponseCookie)(nil),                  // 52: apitester.v1.ResponseCookie
+	(*UpdateGraphQLBodyRequest)(nil),        // 36: apitester.v1.UpdateGraphQLBodyRequest
+	(*UpdateGraphQLBodyResponse)(nil),       // 37: apitester.v1.UpdateGraphQLBodyResponse
+	(*UpdatePostRequestScriptRequest)(nil),  // 38: apitester.v1.UpdatePostRequestScriptRequest
+	(*UpdatePostRequestScriptResponse)(nil), // 39: apitester.v1.UpdatePostRequestScriptResponse
+	(*SaveResponseRequest)(nil),             // 40: apitester.v1.SaveResponseRequest
+	(*SaveResponseResponse)(nil),            // 41: apitester.v1.SaveResponseResponse
+	(*SavePostRequestScriptRequest)(nil),    // 42: apitester.v1.SavePostRequestScriptRequest
+	(*SavePostRequestScriptResponse)(nil),   // 43: apitester.v1.SavePostRequestScriptResponse
+	(*structpb.Value)(nil),                  // 44: google.protobuf.Value
+	(*RequestResponse)(nil),                 // 45: apitester.v1.RequestResponse
+	(*RequestURL)(nil),                      // 46: apitester.v1.RequestURL
+	(*Header)(nil),                          // 47: apitester.v1.Header
+	(*SocketMessage)(nil),                   // 48: apitester.v1.SocketMessage
+	(*SocketListener)(nil),                  // 49: apitester.v1.SocketListener
+	(*CollectionItem)(nil),                  // 50: apitester.v1.CollectionItem
+	(*Property)(nil),                        // 51: apitester.v1.Property
+	(*CollectionResponse)(nil),              // 52: apitester.v1.CollectionResponse
+	(*Request)(nil),                         // 53: apitester.v1.Request
+	(*ResponseCookie)(nil),                  // 54: apitester.v1.ResponseCookie
 }
 var file_apitester_v1_restrequest_proto_depIdxs = []int32{
 	1,  // 0: apitester.v1.UpdateTreeItem.item:type_name -> apitester.v1.UpdateTreeItem
-	42, // 1: apitester.v1.GetMockDataResponse.value:type_name -> google.protobuf.Value
-	43, // 2: apitester.v1.CreateRestRequestResponse.request:type_name -> apitester.v1.RequestResponse
+	44, // 1: apitester.v1.GetMockDataResponse.value:type_name -> google.protobuf.Value
+	45, // 2: apitester.v1.CreateRestRequestResponse.request:type_name -> apitester.v1.RequestResponse
 	0,  // 3: apitester.v1.CreateRestFolderResponse.folder:type_name -> apitester.v1.FolderResponse
 	0,  // 4: apitester.v1.RenameTreeItemResponse.folder:type_name -> apitester.v1.FolderResponse
-	43, // 5: apitester.v1.GetRestRequestResponse.request:type_name -> apitester.v1.RequestResponse
-	44, // 6: apitester.v1.UpdateSocketRequestRequest.url:type_name -> apitester.v1.RequestURL
-	45, // 7: apitester.v1.UpdateSocketRequestRequest.headers:type_name -> apitester.v1.Header
-	46, // 8: apitester.v1.UpdateSocketRequestRequest.messages:type_name -> apitester.v1.SocketMessage
-	47, // 9: apitester.v1.UpdateSocketRequestRequest.listeners:type_name -> apitester.v1.SocketListener
-	43, // 10: apitester.v1.UpdateSocketRequestResponse.request:type_name -> apitester.v1.RequestResponse
-	43, // 11: apitester.v1.DeleteRestRequestResponse.request:type_name -> apitester.v1.RequestResponse
+	45, // 5: apitester.v1.GetRestRequestResponse.request:type_name -> apitester.v1.RequestResponse
+	46, // 6: apitester.v1.UpdateSocketRequestRequest.url:type_name -> apitester.v1.RequestURL
+	47, // 7: apitester.v1.UpdateSocketRequestRequest.headers:type_name -> apitester.v1.Header
+	48, // 8: apitester.v1.UpdateSocketRequestRequest.messages:type_name -> apitester.v1.SocketMessage
+	49, // 9: apitester.v1.UpdateSocketRequestRequest.listeners:type_name -> apitester.v1.SocketListener
+	45, // 10: apitester.v1.UpdateSocketRequestResponse.request:type_name -> apitester.v1.RequestResponse
+	45, // 11: apitester.v1.DeleteRestRequestResponse.request:type_name -> apitester.v1.RequestResponse
 	1,  // 12: apitester.v1.UpdateRequestTreeRequest.item:type_name -> apitester.v1.UpdateTreeItem
-	48, // 13: apitester.v1.UpdateRequestTreeResponse.item:type_name -> apitester.v1.CollectionItem
-	43, // 14: apitester.v1.UpdateMethodResponse.request:type_name -> apitester.v1.RequestResponse
-	43, // 15: apitester.v1.UpdateNameResponse.request:type_name -> apitester.v1.RequestResponse
-	44, // 16: apitester.v1.UpdateURLRequest.url:type_name -> apitester.v1.RequestURL
-	43, // 17: apitester.v1.UpdateURLResponse.request:type_name -> apitester.v1.RequestResponse
-	43, // 18: apitester.v1.EditPathVariableResponse.request:type_name -> apitester.v1.RequestResponse
-	45, // 19: apitester.v1.UpdateHeadersRequest.headers:type_name -> apitester.v1.Header
-	43, // 20: apitester.v1.UpdateHeadersResponse.request:type_name -> apitester.v1.RequestResponse
-	49, // 21: apitester.v1.UpdateRequestAuthRequest.bearer:type_name -> apitester.v1.Property
-	43, // 22: apitester.v1.UpdateRequestAuthResponse.request:type_name -> apitester.v1.RequestResponse
-	49, // 23: apitester.v1.UpdateQueryRequest.query:type_name -> apitester.v1.Property
-	43, // 24: apitester.v1.UpdateQueryResponse.request:type_name -> apitester.v1.RequestResponse
-	43, // 25: apitester.v1.UpdateJSONBodyResponse.request:type_name -> apitester.v1.RequestResponse
-	49, // 26: apitester.v1.UpdateFormDataBodyRequest.formdata:type_name -> apitester.v1.Property
-	43, // 27: apitester.v1.UpdateFormDataBodyResponse.request:type_name -> apitester.v1.RequestResponse
-	43, // 28: apitester.v1.UpdatePostRequestScriptResponse.request:type_name -> apitester.v1.RequestResponse
-	50, // 29: apitester.v1.SaveResponseRequest.responses:type_name -> apitester.v1.CollectionResponse
-	50, // 30: apitester.v1.SaveResponseRequest.response:type_name -> apitester.v1.CollectionResponse
-	51, // 31: apitester.v1.SaveResponseRequest.original_request:type_name -> apitester.v1.Request
-	45, // 32: apitester.v1.SaveResponseRequest.header:type_name -> apitester.v1.Header
-	52, // 33: apitester.v1.SaveResponseRequest.cookie:type_name -> apitester.v1.ResponseCookie
-	43, // 34: apitester.v1.SaveResponseResponse.request:type_name -> apitester.v1.RequestResponse
-	43, // 35: apitester.v1.SavePostRequestScriptResponse.request:type_name -> apitester.v1.RequestResponse
-	2,  // 36: apitester.v1.RestRequestService.GetMockData:input_type -> apitester.v1.GetMockDataRequest
-	4,  // 37: apitester.v1.RestRequestService.CreateRestRequest:input_type -> apitester.v1.CreateRestRequestRequest
-	6,  // 38: apitester.v1.RestRequestService.CreateRestFolder:input_type -> apitester.v1.CreateRestFolderRequest
-	8,  // 39: apitester.v1.RestRequestService.RenameTreeItem:input_type -> apitester.v1.RenameTreeItemRequest
-	10, // 40: apitester.v1.RestRequestService.GetRestRequest:input_type -> apitester.v1.GetRestRequestRequest
-	12, // 41: apitester.v1.RestRequestService.UpdateSocketRequest:input_type -> apitester.v1.UpdateSocketRequestRequest
-	14, // 42: apitester.v1.RestRequestService.DeleteRestRequest:input_type -> apitester.v1.DeleteRestRequestRequest
-	16, // 43: apitester.v1.RestRequestService.UpdateRequestTree:input_type -> apitester.v1.UpdateRequestTreeRequest
-	18, // 44: apitester.v1.RestRequestService.UpdateMethod:input_type -> apitester.v1.UpdateMethodRequest
-	20, // 45: apitester.v1.RestRequestService.UpdateName:input_type -> apitester.v1.UpdateNameRequest
-	22, // 46: apitester.v1.RestRequestService.UpdateURL:input_type -> apitester.v1.UpdateURLRequest
-	24, // 47: apitester.v1.RestRequestService.EditPathVariable:input_type -> apitester.v1.EditPathVariableRequest
-	26, // 48: apitester.v1.RestRequestService.UpdateHeaders:input_type -> apitester.v1.UpdateHeadersRequest
-	28, // 49: apitester.v1.RestRequestService.UpdateRequestAuth:input_type -> apitester.v1.UpdateRequestAuthRequest
-	30, // 50: apitester.v1.RestRequestService.UpdateQuery:input_type -> apitester.v1.UpdateQueryRequest
-	32, // 51: apitester.v1.RestRequestService.UpdateJSONBody:input_type -> apitester.v1.UpdateJSONBodyRequest
-	34, // 52: apitester.v1.RestRequestService.UpdateFormDataBody:input_type -> apitester.v1.UpdateFormDataBodyRequest
-	36, // 53: apitester.v1.RestRequestService.UpdatePostRequestScript:input_type -> apitester.v1.UpdatePostRequestScriptRequest
-	38, // 54: apitester.v1.RestRequestService.SaveResponse:input_type -> apitester.v1.SaveResponseRequest
-	40, // 55: apitester.v1.RestRequestService.SavePostRequestScript:input_type -> apitester.v1.SavePostRequestScriptRequest
-	3,  // 56: apitester.v1.RestRequestService.GetMockData:output_type -> apitester.v1.GetMockDataResponse
-	5,  // 57: apitester.v1.RestRequestService.CreateRestRequest:output_type -> apitester.v1.CreateRestRequestResponse
-	7,  // 58: apitester.v1.RestRequestService.CreateRestFolder:output_type -> apitester.v1.CreateRestFolderResponse
-	9,  // 59: apitester.v1.RestRequestService.RenameTreeItem:output_type -> apitester.v1.RenameTreeItemResponse
-	11, // 60: apitester.v1.RestRequestService.GetRestRequest:output_type -> apitester.v1.GetRestRequestResponse
-	13, // 61: apitester.v1.RestRequestService.UpdateSocketRequest:output_type -> apitester.v1.UpdateSocketRequestResponse
-	15, // 62: apitester.v1.RestRequestService.DeleteRestRequest:output_type -> apitester.v1.DeleteRestRequestResponse
-	17, // 63: apitester.v1.RestRequestService.UpdateRequestTree:output_type -> apitester.v1.UpdateRequestTreeResponse
-	19, // 64: apitester.v1.RestRequestService.UpdateMethod:output_type -> apitester.v1.UpdateMethodResponse
-	21, // 65: apitester.v1.RestRequestService.UpdateName:output_type -> apitester.v1.UpdateNameResponse
-	23, // 66: apitester.v1.RestRequestService.UpdateURL:output_type -> apitester.v1.UpdateURLResponse
-	25, // 67: apitester.v1.RestRequestService.EditPathVariable:output_type -> apitester.v1.EditPathVariableResponse
-	27, // 68: apitester.v1.RestRequestService.UpdateHeaders:output_type -> apitester.v1.UpdateHeadersResponse
-	29, // 69: apitester.v1.RestRequestService.UpdateRequestAuth:output_type -> apitester.v1.UpdateRequestAuthResponse
-	31, // 70: apitester.v1.RestRequestService.UpdateQuery:output_type -> apitester.v1.UpdateQueryResponse
-	33, // 71: apitester.v1.RestRequestService.UpdateJSONBody:output_type -> apitester.v1.UpdateJSONBodyResponse
-	35, // 72: apitester.v1.RestRequestService.UpdateFormDataBody:output_type -> apitester.v1.UpdateFormDataBodyResponse
-	37, // 73: apitester.v1.RestRequestService.UpdatePostRequestScript:output_type -> apitester.v1.UpdatePostRequestScriptResponse
-	39, // 74: apitester.v1.RestRequestService.SaveResponse:output_type -> apitester.v1.SaveResponseResponse
-	41, // 75: apitester.v1.RestRequestService.SavePostRequestScript:output_type -> apitester.v1.SavePostRequestScriptResponse
-	56, // [56:76] is the sub-list for method output_type
-	36, // [36:56] is the sub-list for method input_type
-	36, // [36:36] is the sub-list for extension type_name
-	36, // [36:36] is the sub-list for extension extendee
-	0,  // [0:36] is the sub-list for field type_name
+	50, // 13: apitester.v1.UpdateRequestTreeResponse.item:type_name -> apitester.v1.CollectionItem
+	45, // 14: apitester.v1.UpdateMethodResponse.request:type_name -> apitester.v1.RequestResponse
+	45, // 15: apitester.v1.UpdateNameResponse.request:type_name -> apitester.v1.RequestResponse
+	46, // 16: apitester.v1.UpdateURLRequest.url:type_name -> apitester.v1.RequestURL
+	45, // 17: apitester.v1.UpdateURLResponse.request:type_name -> apitester.v1.RequestResponse
+	45, // 18: apitester.v1.EditPathVariableResponse.request:type_name -> apitester.v1.RequestResponse
+	47, // 19: apitester.v1.UpdateHeadersRequest.headers:type_name -> apitester.v1.Header
+	45, // 20: apitester.v1.UpdateHeadersResponse.request:type_name -> apitester.v1.RequestResponse
+	51, // 21: apitester.v1.UpdateRequestAuthRequest.bearer:type_name -> apitester.v1.Property
+	45, // 22: apitester.v1.UpdateRequestAuthResponse.request:type_name -> apitester.v1.RequestResponse
+	51, // 23: apitester.v1.UpdateQueryRequest.query:type_name -> apitester.v1.Property
+	45, // 24: apitester.v1.UpdateQueryResponse.request:type_name -> apitester.v1.RequestResponse
+	45, // 25: apitester.v1.UpdateJSONBodyResponse.request:type_name -> apitester.v1.RequestResponse
+	51, // 26: apitester.v1.UpdateFormDataBodyRequest.formdata:type_name -> apitester.v1.Property
+	45, // 27: apitester.v1.UpdateFormDataBodyResponse.request:type_name -> apitester.v1.RequestResponse
+	45, // 28: apitester.v1.UpdateGraphQLBodyResponse.request:type_name -> apitester.v1.RequestResponse
+	45, // 29: apitester.v1.UpdatePostRequestScriptResponse.request:type_name -> apitester.v1.RequestResponse
+	52, // 30: apitester.v1.SaveResponseRequest.responses:type_name -> apitester.v1.CollectionResponse
+	52, // 31: apitester.v1.SaveResponseRequest.response:type_name -> apitester.v1.CollectionResponse
+	53, // 32: apitester.v1.SaveResponseRequest.original_request:type_name -> apitester.v1.Request
+	47, // 33: apitester.v1.SaveResponseRequest.header:type_name -> apitester.v1.Header
+	54, // 34: apitester.v1.SaveResponseRequest.cookie:type_name -> apitester.v1.ResponseCookie
+	45, // 35: apitester.v1.SaveResponseResponse.request:type_name -> apitester.v1.RequestResponse
+	45, // 36: apitester.v1.SavePostRequestScriptResponse.request:type_name -> apitester.v1.RequestResponse
+	2,  // 37: apitester.v1.RestRequestService.GetMockData:input_type -> apitester.v1.GetMockDataRequest
+	4,  // 38: apitester.v1.RestRequestService.CreateRestRequest:input_type -> apitester.v1.CreateRestRequestRequest
+	6,  // 39: apitester.v1.RestRequestService.CreateRestFolder:input_type -> apitester.v1.CreateRestFolderRequest
+	8,  // 40: apitester.v1.RestRequestService.RenameTreeItem:input_type -> apitester.v1.RenameTreeItemRequest
+	10, // 41: apitester.v1.RestRequestService.GetRestRequest:input_type -> apitester.v1.GetRestRequestRequest
+	12, // 42: apitester.v1.RestRequestService.UpdateSocketRequest:input_type -> apitester.v1.UpdateSocketRequestRequest
+	14, // 43: apitester.v1.RestRequestService.DeleteRestRequest:input_type -> apitester.v1.DeleteRestRequestRequest
+	16, // 44: apitester.v1.RestRequestService.UpdateRequestTree:input_type -> apitester.v1.UpdateRequestTreeRequest
+	18, // 45: apitester.v1.RestRequestService.UpdateMethod:input_type -> apitester.v1.UpdateMethodRequest
+	20, // 46: apitester.v1.RestRequestService.UpdateName:input_type -> apitester.v1.UpdateNameRequest
+	22, // 47: apitester.v1.RestRequestService.UpdateURL:input_type -> apitester.v1.UpdateURLRequest
+	24, // 48: apitester.v1.RestRequestService.EditPathVariable:input_type -> apitester.v1.EditPathVariableRequest
+	26, // 49: apitester.v1.RestRequestService.UpdateHeaders:input_type -> apitester.v1.UpdateHeadersRequest
+	28, // 50: apitester.v1.RestRequestService.UpdateRequestAuth:input_type -> apitester.v1.UpdateRequestAuthRequest
+	30, // 51: apitester.v1.RestRequestService.UpdateQuery:input_type -> apitester.v1.UpdateQueryRequest
+	32, // 52: apitester.v1.RestRequestService.UpdateJSONBody:input_type -> apitester.v1.UpdateJSONBodyRequest
+	34, // 53: apitester.v1.RestRequestService.UpdateFormDataBody:input_type -> apitester.v1.UpdateFormDataBodyRequest
+	36, // 54: apitester.v1.RestRequestService.UpdateGraphQLBody:input_type -> apitester.v1.UpdateGraphQLBodyRequest
+	38, // 55: apitester.v1.RestRequestService.UpdatePostRequestScript:input_type -> apitester.v1.UpdatePostRequestScriptRequest
+	40, // 56: apitester.v1.RestRequestService.SaveResponse:input_type -> apitester.v1.SaveResponseRequest
+	42, // 57: apitester.v1.RestRequestService.SavePostRequestScript:input_type -> apitester.v1.SavePostRequestScriptRequest
+	3,  // 58: apitester.v1.RestRequestService.GetMockData:output_type -> apitester.v1.GetMockDataResponse
+	5,  // 59: apitester.v1.RestRequestService.CreateRestRequest:output_type -> apitester.v1.CreateRestRequestResponse
+	7,  // 60: apitester.v1.RestRequestService.CreateRestFolder:output_type -> apitester.v1.CreateRestFolderResponse
+	9,  // 61: apitester.v1.RestRequestService.RenameTreeItem:output_type -> apitester.v1.RenameTreeItemResponse
+	11, // 62: apitester.v1.RestRequestService.GetRestRequest:output_type -> apitester.v1.GetRestRequestResponse
+	13, // 63: apitester.v1.RestRequestService.UpdateSocketRequest:output_type -> apitester.v1.UpdateSocketRequestResponse
+	15, // 64: apitester.v1.RestRequestService.DeleteRestRequest:output_type -> apitester.v1.DeleteRestRequestResponse
+	17, // 65: apitester.v1.RestRequestService.UpdateRequestTree:output_type -> apitester.v1.UpdateRequestTreeResponse
+	19, // 66: apitester.v1.RestRequestService.UpdateMethod:output_type -> apitester.v1.UpdateMethodResponse
+	21, // 67: apitester.v1.RestRequestService.UpdateName:output_type -> apitester.v1.UpdateNameResponse
+	23, // 68: apitester.v1.RestRequestService.UpdateURL:output_type -> apitester.v1.UpdateURLResponse
+	25, // 69: apitester.v1.RestRequestService.EditPathVariable:output_type -> apitester.v1.EditPathVariableResponse
+	27, // 70: apitester.v1.RestRequestService.UpdateHeaders:output_type -> apitester.v1.UpdateHeadersResponse
+	29, // 71: apitester.v1.RestRequestService.UpdateRequestAuth:output_type -> apitester.v1.UpdateRequestAuthResponse
+	31, // 72: apitester.v1.RestRequestService.UpdateQuery:output_type -> apitester.v1.UpdateQueryResponse
+	33, // 73: apitester.v1.RestRequestService.UpdateJSONBody:output_type -> apitester.v1.UpdateJSONBodyResponse
+	35, // 74: apitester.v1.RestRequestService.UpdateFormDataBody:output_type -> apitester.v1.UpdateFormDataBodyResponse
+	37, // 75: apitester.v1.RestRequestService.UpdateGraphQLBody:output_type -> apitester.v1.UpdateGraphQLBodyResponse
+	39, // 76: apitester.v1.RestRequestService.UpdatePostRequestScript:output_type -> apitester.v1.UpdatePostRequestScriptResponse
+	41, // 77: apitester.v1.RestRequestService.SaveResponse:output_type -> apitester.v1.SaveResponseResponse
+	43, // 78: apitester.v1.RestRequestService.SavePostRequestScript:output_type -> apitester.v1.SavePostRequestScriptResponse
+	58, // [58:79] is the sub-list for method output_type
+	37, // [37:58] is the sub-list for method input_type
+	37, // [37:37] is the sub-list for extension type_name
+	37, // [37:37] is the sub-list for extension extendee
+	0,  // [0:37] is the sub-list for field type_name
 }
 
 func init() { file_apitester_v1_restrequest_proto_init() }
@@ -2709,14 +2849,15 @@ func file_apitester_v1_restrequest_proto_init() {
 		return
 	}
 	file_apitester_v1_types_proto_init()
-	file_apitester_v1_restrequest_proto_msgTypes[38].OneofWrappers = []any{}
+	file_apitester_v1_restrequest_proto_msgTypes[36].OneofWrappers = []any{}
+	file_apitester_v1_restrequest_proto_msgTypes[40].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_apitester_v1_restrequest_proto_rawDesc), len(file_apitester_v1_restrequest_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   42,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -1,5 +1,6 @@
 import type { Completion, CompletionSource } from "@codemirror/autocomplete"
 import type { Diagnostic } from "@codemirror/lint"
+import type { LanguageSupport } from "@codemirror/language"
 import type { Extension } from "@codemirror/state"
 import type { SandpackThemeProp } from "@codesandbox/sandpack-react"
 
@@ -31,7 +32,8 @@ export interface CompletionNamespaceSchema {
 
 export type ScriptCompletionPreset = "prerequest" | "postrequest" | "none"
 
-export type CodeDiagnosticLanguage = "javascript" | "json"
+/** "json-template" is JSON that may hold unquoted {{var}} placeholders, which resolve before sending. */
+export type CodeDiagnosticLanguage = "javascript" | "json" | "json-template"
 
 export interface CodeDiagnosticOptions {
     language: CodeDiagnosticLanguage
@@ -61,6 +63,14 @@ export interface SandpackScriptEditorProps {
     extraFiles?: Record<string, string | { code: string; hidden?: boolean; active?: boolean }>
     diagnostic?: CodeDiagnostic | null
     diagnosticPrefix?: string
+    /** Extra CodeMirror languages, matched by file extension (Sandpack falls back to JavaScript otherwise). */
+    additionalLanguages?: SandpackAdditionalLanguage[]
+}
+
+export interface SandpackAdditionalLanguage {
+    name: string
+    extensions: string[]
+    language: LanguageSupport
 }
 
 export interface EditorThemePalette {

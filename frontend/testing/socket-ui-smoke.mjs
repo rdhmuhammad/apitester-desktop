@@ -120,6 +120,7 @@ function startMockGrpcServer(state) {
         updateQuery: (_call, cb) => cb(null, {}),
         updateJsonBody: (_call, cb) => cb(null, {}),
         updateFormDataBody: (_call, cb) => cb(null, {}),
+        updateGraphQlBody: (_call, cb) => cb(null, {}),
         updatePostRequestScript: (_call, cb) => cb(null, {}),
         saveResponse: (_call, cb) => cb(null, {}),
         savePostRequestScript: (_call, cb) => cb(null, {}),

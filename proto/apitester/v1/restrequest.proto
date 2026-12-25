@@ -25,6 +25,7 @@ service RestRequestService {
   rpc UpdateQuery(UpdateQueryRequest) returns (UpdateQueryResponse);
   rpc UpdateJSONBody(UpdateJSONBodyRequest) returns (UpdateJSONBodyResponse);
   rpc UpdateFormDataBody(UpdateFormDataBodyRequest) returns (UpdateFormDataBodyResponse);
+  rpc UpdateGraphQLBody(UpdateGraphQLBodyRequest) returns (UpdateGraphQLBodyResponse);
   rpc UpdatePostRequestScript(UpdatePostRequestScriptRequest) returns (UpdatePostRequestScriptResponse);
   rpc SaveResponse(SaveResponseRequest) returns (SaveResponseResponse);
   rpc SavePostRequestScript(SavePostRequestScriptRequest) returns (SavePostRequestScriptResponse);
@@ -211,6 +212,22 @@ message UpdateFormDataBodyRequest {
 }
 
 message UpdateFormDataBodyResponse {
+  RequestResponse request = 1;
+}
+
+// UpdateGraphQLBodyRequest switches the body to GraphQL mode and stores the
+// Postman v2.1 shape {query, variables}. variables stays a string so {{var}}
+// placeholders and half-typed JSON survive saving. operation_name is left
+// unchanged when unset and cleared when set to "".
+message UpdateGraphQLBodyRequest {
+  string collection_id = 1;
+  string request_id = 2;
+  string query = 3;
+  string variables = 4;
+  optional string operation_name = 5;
+}
+
+message UpdateGraphQLBodyResponse {
   RequestResponse request = 1;
 }
 
