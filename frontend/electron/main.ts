@@ -101,10 +101,33 @@ registerSocketSessionIPC(ipcMain)
 ipcMain.handle("update-check", () => checkForUpdate())
 ipcMain.handle("update-start", () => startUpdate())
 
-ipcMain.handle("open-file-dialog", async () => {
+// The renderer may name its own filters and title (for example a GraphQL schema
+// import); anything malformed falls back to the JSON filter.
+function fileDialogOptions(raw: unknown): {filters: Electron.FileFilter[]; title?: string} {
+    const fallback = {filters: [{name: "JSON", extensions: ["json"]}]}
+    if (!raw || typeof raw !== "object") return fallback
+    const {filters, title} = raw as {filters?: unknown; title?: unknown}
+    const validTitle = typeof title === "string" && title.length <= 100 ? title : undefined
+    const validFilters = Array.isArray(filters) && filters.length > 0 && filters.length <= 6 && filters.every((filter) =>
+        filter && typeof filter === "object"
+        && typeof (filter as {name?: unknown}).name === "string"
+        && (filter as {name: string}).name.length <= 60
+        && Array.isArray((filter as {extensions?: unknown}).extensions)
+        && (filter as {extensions: unknown[]}).extensions.length > 0
+        && (filter as {extensions: unknown[]}).extensions.length <= 12
+        && (filter as {extensions: unknown[]}).extensions.every((ext) => typeof ext === "string" && /^(\*|[A-Za-z0-9]{1,12})$/.test(ext)))
+    return {
+        filters: validFilters
+            ? (filters as Electron.FileFilter[]).map(({name, extensions}) => ({name, extensions: [...extensions]}))
+            : fallback.filters,
+        ...(validTitle ? {title: validTitle} : {}),
+    }
+}
+
+ipcMain.handle("open-file-dialog", async (_event, options?: unknown) => {
     const result = await dialog.showOpenDialog(mainWindow!, {
         properties: ["openFile"],
-        filters: [{name: "JSON", extensions: ["json"]}],
+        ...fileDialogOptions(options),
     })
     return result
 })

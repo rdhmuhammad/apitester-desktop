@@ -14,6 +14,11 @@ export interface GraphQLOperationAnalysis {
     syntaxError?: string
 }
 
+export interface PlaceholderRange {
+    from: number
+    to: number
+}
+
 /**
  * Masks {{variable}} placeholders outside strings with underscores of the same
  * length, so the document parses (an underscore run is a valid name and enum
@@ -21,7 +26,13 @@ export interface GraphQLOperationAnalysis {
  * strings are valid GraphQL already and are left alone.
  */
 export function maskGraphQLPlaceholders(query: string): string {
+    return scanGraphQLPlaceholders(query).masked
+}
+
+/** The masked text and the [from, to) offsets of every masked placeholder. */
+export function scanGraphQLPlaceholders(query: string): {masked: string; ranges: PlaceholderRange[]} {
     let out = ""
+    const ranges: PlaceholderRange[] = []
     let i = 0
     while (i < query.length) {
         if (query.startsWith('"""', i)) {
@@ -53,6 +64,7 @@ export function maskGraphQLPlaceholders(query: string): string {
             const end = query.indexOf("}}", i + 2)
             if (end >= 0 && !query.slice(i + 2, end).includes("\n")) {
                 out += "_".repeat(end + 2 - i)
+                ranges.push({from: i, to: end + 2})
                 i = end + 2
                 continue
             }
@@ -60,7 +72,7 @@ export function maskGraphQLPlaceholders(query: string): string {
         out += ch
         i += 1
     }
-    return out
+    return {masked: out, ranges}
 }
 
 /**

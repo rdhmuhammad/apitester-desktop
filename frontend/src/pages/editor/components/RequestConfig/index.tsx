@@ -254,7 +254,13 @@ const RequestConfigTabs: React.FC = () => {
                             <BodyEditor key={`${activeTabId}:${activeExampleId ?? ""}`} ref={bodyEditorRef}
                                         contentType={contentType} body={request?.body} onJsonChange={updateJsonBody}
                                         onFormDataChange={updateFormDataBody} onGraphQLChange={updateGraphQLBody}
-                                        onContentTypeChange={handleContentTypeChange}/> :
+                                        onContentTypeChange={handleContentTypeChange}
+                                        graphqlSchemaContext={activeCollection?.id && activeTabId ? {
+                                            collectionId: activeCollection.id,
+                                            requestId: activeTabId,
+                                            endpoint: request?.url?.raw ?? "",
+                                            autoFetch: !isExampleMode,
+                                        } : undefined}/> :
                             <div className="flex items-center justify-center py-12 text-sm text-slate-400">
                                 Body disabled
                             </div>

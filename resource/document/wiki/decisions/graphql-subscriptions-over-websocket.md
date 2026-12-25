@@ -62,6 +62,7 @@ Pre-request and test scripts **do not run** for subscriptions. A subscription ha
 
 ## Related pages
 
+- [[decisions/graphql-requests]]
 - [[tasks/graphql-request-feature]]
 - [[decisions/websocket-and-socketio-collection-requests]]
 - [[decisions/go-request-runtime]]

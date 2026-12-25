@@ -13,7 +13,7 @@ import {useCodeDiagnostic} from "@/hooks/useCodeDiagnostic.ts";
 import {VariableDialog} from "./VariableDialog.tsx";
 import {VariableInput} from "./VariableInput.tsx";
 import {createVariableExtensions, type VariableTriggerInfo} from "./codeMirrorVariableExtensions.ts";
-import {GraphQLBodyEditor, type BodyEditorHandle, type GraphQLBodyChange} from "./GraphQLBodyEditor.tsx";
+import {GraphQLBodyEditor, type BodyEditorHandle, type GraphQLBodyChange, type GraphQLSchemaContext} from "./GraphQLBodyEditor.tsx";
 
 import {EditorView} from "@codemirror/view";
 
@@ -34,6 +34,7 @@ interface IBodyEditor {
     onFormDataChange: (value: ItemUrl[]) => unknown
     onGraphQLChange: (value: GraphQLBodyChange) => unknown
     onContentTypeChange?: (contentType: ContentType) => void
+    graphqlSchemaContext?: GraphQLSchemaContext
 }
 
 export const BodyEditor = React.forwardRef<BodyEditorHandle, IBodyEditor>((
@@ -44,6 +45,7 @@ export const BodyEditor = React.forwardRef<BodyEditorHandle, IBodyEditor>((
         onFormDataChange,
         onGraphQLChange,
         onContentTypeChange: _onContentTypeChange,
+        graphqlSchemaContext,
     }, ref) => {
 
     const selectBody = body
@@ -194,7 +196,8 @@ export const BodyEditor = React.forwardRef<BodyEditorHandle, IBodyEditor>((
 
     switch (contentType) {
         case "graphql":
-            return <GraphQLBodyEditor ref={graphqlRef} body={selectBody} onChange={onGraphQLChange}/>
+            return <GraphQLBodyEditor ref={graphqlRef} body={selectBody} onChange={onGraphQLChange}
+                                      schemaContext={graphqlSchemaContext}/>
         case "application/json":
             return (
                 <div className="relative rounded-lg overflow-hidden">

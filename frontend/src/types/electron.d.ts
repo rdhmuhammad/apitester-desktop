@@ -25,7 +25,11 @@ interface AppInfo {
 
 interface ElectronAPI {
     getAppInfo?(): Promise<AppInfo>
-    openFileDialog(): Promise<{canceled: boolean; filePaths: string[]}>
+    /** Defaults to a JSON filter; extensions are letters and digits, or "*". */
+    openFileDialog(options?: {
+        title?: string
+        filters?: Array<{name: string; extensions: string[]}>
+    }): Promise<{canceled: boolean; filePaths: string[]}>
     openFolderDialog(): Promise<{canceled: boolean; filePaths: string[]}>
     getPathForFile?(file: File): string
     readLocalFile?(filePath: string): Promise<{data: Uint8Array; name: string} | null>

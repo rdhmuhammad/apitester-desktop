@@ -104,8 +104,10 @@ test.describe('GraphQL body editor', () => {
     const sendBtn = window.getByRole('button', { name: /Send Request/i });
     await expect(sendBtn).toBeEnabled();
     await sendBtn.click();
-    await expect.poll(() => server.requests.length, { timeout: 15000 }).toBe(1);
-    const sent = server.requests[0];
+    // Opening the request also fetches its schema: count only real sends.
+    const sends = () => server.requests.filter((req) => !req.body.includes('"operationName":"IntrospectionQuery"'));
+    await expect.poll(() => sends().length, { timeout: 15000 }).toBe(1);
+    const sent = sends()[0];
     expect(sent.method).toBe('POST');
     expect(sent.url).toBe('/graphql');
     expect(String(sent.headers['content-type'])).toContain('application/json');

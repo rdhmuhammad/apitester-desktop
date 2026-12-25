@@ -8,14 +8,13 @@
 
 ## In Progress
 
-- [~] GQL-04 · Schema-aware editor: automatic fetch, autocomplete, validation, docs, import UI, operationName ([[tasks/graphql-request-feature]])
+- [~] GQL-05 · GraphQL-aware response (errors badge), script tests, decision page ([[tasks/graphql-request-feature]])
 
 ## Todo
 
 Feature specs with full task details (acceptance criteria, flow, files) live in the linked wiki pages. They were written by the agent at the user's request on 2026-12-25, because `raw/tasks/` is user-authored. To run one, say "execute task <code>" and the agent reads the task section of the linked spec.
 
 GraphQL requests: [[tasks/graphql-request-feature]]
-- [ ] GQL-05 · GraphQL-aware response (errors badge), script tests, decision page (needs GQL-01)
 
 gRPC requests: [[tasks/grpc-request-feature]]
 - [ ] GRPC-00 · [Gate] Spike + decision: Go dynamic gRPC client (reflection, protocompile, dynamicpb), streaming bridge, and streaming go/no-go
@@ -30,6 +29,7 @@ gRPC requests: [[tasks/grpc-request-feature]]
 
 ## Done
 
+- [x] GQL-04 · Schema-aware editor: automatic fetch, autocomplete, validation, hover docs, Docs panel, import UI, operation selector ([[decisions/graphql-requests]])
 - [x] GQL-03 · Schema introspection, schema file import, and BoltDB cache (IntrospectGraphQL, Get/Import/ClearGraphQLSchema RPCs)
 - [x] GQL-02 · New GraphQL Request shortcut and GQL label
 - [x] GQL-06 · GraphQL subscriptions over WebSocket ([[decisions/graphql-subscriptions-over-websocket]])

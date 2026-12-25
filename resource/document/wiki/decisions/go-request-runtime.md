@@ -67,6 +67,7 @@ Four RPCs give the GraphQL editor its schema. They live in `graphql_schema.go`.
 - **The cache** is the BoltDB bucket `GraphQLSchema`, keyed `collectionId/requestId`, never the collection file. Each entry records `source` (`introspection` or `file`), `origin` (the resolved URL or the file path), `fetched_at` (Unix ms), and either `introspection_json` (`{"__schema": …}`, for graphql-js `buildClientSchema`) or `sdl` (for `buildSchema`). `GetGraphQLSchema` returns it, or no schema. `ClearGraphQLSchema` deletes it.
 - **An imported file wins.** While a `file` schema is cached, `IntrospectGraphQL` returns it with an explanation and fetches nothing, until the user clears it.
 - **`ImportGraphQLSchema`** reads one file of up to 50 MiB. Text starting with `{` is introspection JSON (`{"data": {"__schema"}}` or `{"__schema"}`); anything else is SDL, syntax-checked with `github.com/vektah/gqlparser/v2`. Syntax errors are `InvalidData` (gRPC InvalidArgument) with line and column. Semantic problems, such as an unknown type, still import, with a `warning`. A failed import keeps the previous schema.
+- The editor side (when it fetches, the status bar, the Docs panel) is in [[decisions/graphql-requests]].
 
 ## Known gaps
 
@@ -80,6 +81,7 @@ Four RPCs give the GraphQL editor its schema. They live in `graphql_schema.go`.
 - [[decisions/extism-wasm-script-runtime]]
 - [[decisions/grpc-ipc-contract]]
 - [[decisions/graphql-subscriptions-over-websocket]]
+- [[decisions/graphql-requests]]
 - [[concepts/base-url-lifecycle]]
 - [[concepts/backend/postman-prerequest-script-dto]]
 - [[patterns/usecase/usecase-rules-of-engagement]]

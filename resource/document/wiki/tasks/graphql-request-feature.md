@@ -111,6 +111,8 @@ Tasks follow the template in `AGENTS.md` (Task Management). Order: GQL-01, then 
 - Build a `GraphQLSchema` from the cached introspection JSON (`buildClientSchema`) and pass it to `cm6-graphql`.
 - Add `operationName` to `body.graphql` handling in `resolver.go` (optional field).
 
+**Status**: Done on 2026-12-25. The query editor completes, validates and shows hover docs through `graphql-language-service`, after masking `{{var}}` placeholders, so they never show as errors. The schema bar fetches the schema automatically when nothing is cached or the resolved URL changed (never replacing an imported file). It shows "fetched N min ago" or the imported file name, with Refresh, Import schema… and Clear imported schema, and failures appear as an inline notice. The Docs panel browses root types and every type, and Ctrl/Cmd+click opens a field in it. The operation selector appears for multi-operation queries and saves `operationName` (the engine support and its Go test came with GQL-01). Design notes are in [[decisions/graphql-requests]].
+
 ### GQL-05 · GraphQL-aware response, scripts and docs
 - **dependency**: GQL-01
 - **files**: `frontend/src/pages/editor/components/RequestConfig/ResponseView.tsx`, `internal/service/scriptruntime/scripthost/index.js` (if gaps are found), `frontend/src/types/scriptCompletionSchemas.ts`, wiki
